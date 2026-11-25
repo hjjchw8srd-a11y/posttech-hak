@@ -17,8 +17,10 @@ HISTORY = ["past_intensity", "past_heat_estimate"]
 WEATHER = ["cold_share", "month_cos", "month_sin"]
 
 
-def make_split(archive, year):
+def make_split(archive, year, *, through_year=None):
+    """Freeze history at the start of year, optionally scoring several years."""
     cutoff = f"{year}-01-01"
+    last_year = year if through_year is None else through_year
     intervals = table(archive, "heat_intervals")
     donors = intervals[intervals.end_date.le(cutoff) & intervals.is_individual_comparable
                        & intervals.meter_scope.eq("heating_only")]
@@ -42,7 +44,7 @@ def make_split(archive, year):
     angle = 2 * np.pi * pd.to_datetime(f.start_date).dt.month / 12
     f["month_cos"], f["month_sin"] = np.cos(angle), np.sin(angle)
     train = f[f.end_date.le(cutoff)].copy()
-    test = f[f.start_date.ge(cutoff) & f.end_date.le(f"{year+1}-01-01")].copy()
+    test = f[f.start_date.ge(cutoff) & f.end_date.le(f"{last_year+1}-01-01")].copy()
     for col in CATEGORIES:
         dtype = pd.CategoricalDtype(categories=sorted(train[col].unique()))
         train[col], test[col] = train[col].astype(dtype), test[col].astype(dtype)

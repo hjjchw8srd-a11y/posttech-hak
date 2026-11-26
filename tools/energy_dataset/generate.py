@@ -1,5 +1,6 @@
 import argparse
 import csv
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 import json
@@ -9,6 +10,7 @@ import sys
 
 from tools.energy_dataset.config import (
     DEFAULT_CONFIG,
+    DEMO_PASSPORT_COMPLETENESS,
     DatasetConfig,
     PUBLIC_TABLE_SCHEMAS,
     SYNTHETIC_TRUE_TOKEN,
@@ -527,7 +529,10 @@ def generate_dataset(
         config.total_branches != DEFAULT_CONFIG.total_branches
         or config.total_locations != DEFAULT_CONFIG.total_locations
     )
-    report = validate_dataset(output_dir, allow_custom_scale=allow_custom_scale)
+    report = validate_dataset(
+        output_dir, allow_custom_scale=allow_custom_scale,
+        require_core_passports=config.require_core_passports,
+    )
     manual_example = build_manual_verification_example(output_dir, scenarios_truth)
     write_validation_report(output_dir, report, seed, manual_example)
     return report
@@ -539,10 +544,35 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--seed", type=int, default=42, help="Deterministic PRNG seed")
     parser.add_argument("--output", required=True, help="Output directory path")
+    parser.add_argument(
+        "--min-branches-per-location", type=int, default=DEFAULT_CONFIG.min_branches_per_location,
+        help="Minimum number of synthetic branches assigned to each settlement",
+    )
+    passport_mode = parser.add_mutually_exclusive_group()
+    passport_mode.add_argument(
+        "--preserve-heat-passports", action="store_true",
+        help="Keep the fields needed for comparison at individually metered heating branches",
+    )
+    passport_mode.add_argument(
+        "--require-core-passports", action="store_true",
+        help="Keep required fields for every branch and mask only optional details",
+    )
     args = parser.parse_args(argv)
 
     output_dir = Path(args.output)
-    report = generate_dataset(seed=args.seed, output_dir=output_dir)
+    config = replace(
+        DEFAULT_CONFIG,
+        min_branches_per_location=args.min_branches_per_location,
+        preserve_heat_passports=args.preserve_heat_passports,
+        require_core_passports=args.require_core_passports,
+        target_passport_completeness=(
+            DEMO_PASSPORT_COMPLETENESS if args.require_core_passports
+            else DEFAULT_CONFIG.target_passport_completeness
+        ),
+    )
+    if not 1 <= config.min_branches_per_location <= config.total_branches // config.total_locations:
+        parser.error("--min-branches-per-location exceeds the branch budget or is below one")
+    report = generate_dataset(seed=args.seed, output_dir=output_dir, config=config)
     print(format_validation_summary(report))
     return 0 if report.passed else 1
 

@@ -23,6 +23,9 @@ class DatasetConfig:
     reading_decimals: int = 3
     cost_decimals: int = 2
     coord_precision_label: str = "city_centroid"
+    min_branches_per_location: int = 4
+    preserve_heat_passports: bool = False
+    require_core_passports: bool = False
 
 
 DEFAULT_CONFIG = DatasetConfig()
@@ -43,6 +46,20 @@ DESCRIPTIVE_PASSPORT_FIELDS = (
     "weather_automation",
     "weekly_schedule",
 )
+
+REQUIRED_PASSPORT_FIELDS = (
+    "location_id",
+    "synthetic_address",
+    "object_type",
+    "placement_type",
+    "total_area_m2",
+    "heated_area_m2",
+    "building_floors",
+    "heating_type",
+    "weekly_schedule",
+)
+
+DEMO_PASSPORT_COMPLETENESS = 0.85
 
 NOT_APPLICABLE_TOKEN = "not_applicable"
 SYNTHETIC_TRUE_TOKEN = "true"

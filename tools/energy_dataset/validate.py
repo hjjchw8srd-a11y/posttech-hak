@@ -13,6 +13,7 @@ from tools.energy_dataset.config import (
     FORBIDDEN_PUBLIC_COLUMNS,
     NOT_APPLICABLE_TOKEN,
     PUBLIC_TABLE_SCHEMAS,
+    REQUIRED_PASSPORT_FIELDS,
     SYNTHETIC_FALSE_TOKEN,
     SYNTHETIC_TRUE_TOKEN,
     VALID_ACCOUNTING_BOUNDARIES,
@@ -95,6 +96,8 @@ def _read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
 def validate_dataset(
     input_dir: Path,
     allow_custom_scale: bool = False,
+    *,
+    require_core_passports: bool = False,
 ) -> ValidationReport:
     rule_names = (
         "required_files_and_schemas",
@@ -343,7 +346,11 @@ def validate_dataset(
 
     for row in branches:
         bid = row.get("branch_id", "")
-        if not row.get("synthetic_address"):
+        if require_core_passports:
+            for field_name in REQUIRED_PASSPORT_FIELDS:
+                if (row.get(field_name) or "").strip() in ("", NOT_APPLICABLE_TOKEN):
+                    record("passport_physical_invariants", f"{bid} missing required {field_name}")
+        elif not row.get("synthetic_address"):
             record("passport_physical_invariants", f"{bid} missing synthetic_address")
 
         for field_name in DESCRIPTIVE_PASSPORT_FIELDS:
@@ -855,10 +862,15 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Skip fixed 100-location / 2000-branch count checks.",
     )
+    parser.add_argument(
+        "--require-core-passports", action="store_true",
+        help="Require the fields used to create every branch passport.",
+    )
     args = parser.parse_args(argv)
     report = validate_dataset(
         Path(args.input),
         allow_custom_scale=args.allow_custom_scale,
+        require_core_passports=args.require_core_passports,
     )
     print(format_validation_summary(report))
     return 0 if report.passed else 1

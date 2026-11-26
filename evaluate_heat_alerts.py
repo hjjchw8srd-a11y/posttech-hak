@@ -44,7 +44,7 @@ def fit_point(train, frame, settings):
 def verify_reproduction(archive, settings):
     train, test = make_split(archive, 2025)
     _, refit = fit_point(train, test, settings)
-    saved = lgb.Booster(model_file=str(PREVIOUS / "model.txt"))
+    saved = lgb.Booster(model_str=(PREVIOUS / "model.txt").read_text(encoding="utf-8"))
     loaded = saved.predict(test[columns("history")], num_threads=3).clip(min=0)
     reference = pd.read_csv(PREVIOUS / "predictions_2025.csv").set_index(
         "interval_id", verify_integrity=True)
@@ -115,6 +115,16 @@ def apply_bounds(frame, corrections):
     return frame
 
 
+def fit_alert_models(train, calibration, settings):
+    point, _ = fit_point(train, calibration, settings)
+    quantile = lgb.LGBMRegressor(**point.get_params()).set_params(objective="quantile", alpha=0.95)
+    feature_columns = columns("history")
+    quantile.fit(train[feature_columns], train[TARGET])
+    calibrated = score(point, quantile, calibration)
+    corrections, sizes = calibrate(calibrated)
+    return point, quantile, calibrated, corrections, sizes
+
+
 def alert_rates(frame):
     return {name: {
         "alerts": int(frame[TARGET].gt(frame[name]).sum()),
@@ -141,7 +151,7 @@ def tariff_records(archive):
 def per_gcal_rate(row, tariffs):
     if row.cost_status != "exact" or row.payment_scheme not in {"gcal_metered", "two_part_gcal"}:
         return None
-    periods = [period for period in tariffs[row.contract_id]
+    periods = [period for period in tariffs.get(row.contract_id, ())
                if period["valid_from"] <= row.start_date and row.end_date <= period["valid_to"]]
     if len(periods) != 1:
         return None
@@ -273,16 +283,13 @@ def run(original_path, holdout_path):
         train, future = make_split(original, 2024, through_year=2025)
         calibration = future[future.end_date.le("2025-01-01")]
         demo = future[future.start_date.ge("2025-01-01")]
+        point, quantile, calibrated, corrections, sizes = fit_alert_models(
+            train, calibration, settings
+        )
+        demo = apply_bounds(score(point, quantile, demo), corrections)
         _, holdout_demo = make_split(holdout, 2024, through_year=2025)
         holdout_demo = holdout_demo[holdout_demo.start_date.ge("2025-01-01")]
 
-        point, _ = fit_point(train, calibration, settings)
-        quantile = lgb.LGBMRegressor(**point.get_params()).set_params(objective="quantile", alpha=0.95)
-        feature_columns = columns("history")
-        quantile.fit(train[feature_columns], train[TARGET])
-        calibrated = score(point, quantile, calibration)
-        corrections, sizes = calibrate(calibrated)
-        demo = apply_bounds(score(point, quantile, demo), corrections)
         holdout_demo = apply_bounds(score(point, quantile, holdout_demo), corrections)
         return {
             "versions": {package: version(package) for package in ("lightgbm", "numpy", "pandas", "scikit-learn", "scipy")},

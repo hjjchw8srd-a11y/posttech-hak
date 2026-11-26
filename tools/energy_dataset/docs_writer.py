@@ -8,6 +8,13 @@ from tools.energy_dataset.validate import ValidationReport
 
 def write_data_dictionary(output_dir: Path, config: DatasetConfig) -> Path:
     descriptive_list = ", ".join(f"`{f}`" for f in DESCRIPTIVE_PASSPORT_FIELDS)
+    core_missing = "нет" if config.require_core_passports else '`""`'
+    knn_note = (
+        "пустая контрольная таблица для профиля с обязательными площадями."
+        if config.require_core_passports else
+        f"контрольная выборка из {config.knn_holdout_count} объектов с известной `total_area_m2` "
+        "и скрытой в `public/branches.csv` `heated_area_m2` для воспроизводимой проверки KNN."
+    )
     content = f"""# Словарь данных `energy_v1` (PostCode Challenge 2.0)
 
 Все данные в наборе `energy_v1` являются **синтетическими** (`is_synthetic = true`).
@@ -18,7 +25,7 @@ def write_data_dictionary(output_dir: Path, config: DatasetConfig) -> Path:
 - **Кодировка и разделители (в `public/` и `evaluation/`)**: UTF-8, разделитель `,`, перенос строки `\\n`, десятичный разделитель `.`.
 - **Интервалы дат**: полуоткрытые `[start_date, end_date)` (включая `start_date`, исключая `end_date`). Весь горизонт наблюдения: `[2023-01-01, 2026-01-01)` (1 096 календарных дней, включая `2024-02-29`, 36 полных месяцев).
 - **Обозначение пропусков и «не применимо»**:
-  - `""` (пустая строка) — **пропуск / утерянное или неизвестное значение** (например, незаполненное поле паспорта, скрытая для KNN `heated_area_m2`, пропущенное показание счётчика при `reading_status = missing`, неопределённая стоимость при пропуске через смену тарифа).
+  - `""` (пустая строка) — **пропуск / утерянное или неизвестное значение**. Например, незаполненное поле паспорта, пропущенное показание счётчика при `reading_status = missing` или неопределённая стоимость при пропуске через смену тарифа.
   - `"not_applicable"` — **не применимо** по физической/договорной природе объекта (например, `adjacent_heated_spaces` для отдельно стоящего здания, `weather_automation` при исключительно электрическом отоплении, тариф/единица начисления тепла в Гкал при `electric_only`).
   - `0.000` — **измеренный ноль** (достоверное нулевое потребление тепла в летний неотопительный период при `meter_scope = heating_only`).
 
@@ -59,21 +66,21 @@ def write_data_dictionary(output_dir: Path, config: DatasetConfig) -> Path:
 | `filial_name` | string | — | нет | Наименование филиала (синтетический маркер) |
 | `location_id` | string | — | нет | FK -> `locations.location_id` |
 | `synthetic_address` | string | — | нет | Условный синтетический адрес |
-| `object_type` | enum | — | `""` | Тип объекта (`urban_main`, `urban_standard`, `urban_compact`, `district_hub`, `rural_standard`, `rural_small`) |
-| `placement_type` | enum | — | `""` | Размещение (`embedded` — встроенное, `detached` — отдельно стоящее) |
+| `object_type` | enum | — | {core_missing} | Тип объекта (`urban_main`, `urban_standard`, `urban_compact`, `district_hub`, `rural_standard`, `rural_small`) |
+| `placement_type` | enum | — | {core_missing} | Размещение (`embedded` — встроенное, `detached` — отдельно стоящее) |
 | `building_archetype` | enum | — | `""` | Повторяющийся типовой конструктив здания (маскируется при пропуске материала стен/размещения) |
-| `total_area_m2` | decimal(1) | м² | `""` | Общая площадь самого ОПС |
-| `heated_area_m2` | decimal(1) | м² | `""` | Отапливаемая площадь самого ОПС (`0 < heated <= total`) |
+| `total_area_m2` | decimal(1) | м² | {core_missing} | Общая площадь самого ОПС |
+| `heated_area_m2` | decimal(1) | м² | {core_missing} | Отапливаемая площадь самого ОПС (`0 < heated <= total`) |
 | `avg_ceiling_height_m` | decimal(2) | м | `""` | Средняя высота потолков ОПС (объём = `heated_area_m2 * avg_ceiling_height_m`) |
-| `building_floors` | int | этажи | `""` | Этажность всего здания (не умножать на неё площадь ОПС) |
+| `building_floors` | int | этажи | {core_missing} | Этажность всего здания (не умножать на неё площадь ОПС) |
 | `build_year` | int | год | `""` | Год постройки (`<= 2023`) |
 | `wall_material` | enum | — | `""` | Материал стен (`brick`, `panel`, `monolith`, `wood`, `aerated_concrete`, `modular_sandwich`) |
 | `insulation_level` | enum | — | `""` | Уровень утепления (`none`, `basic`, `modern_standard`, `high_retrofitted`) |
 | `window_type` | enum | — | `""` | Тип окон (`old_wood_double`, `pvc_double_pane`, `pvc_triple_energy_saving`) |
 | `adjacent_heated_spaces` | enum | — | `""` / `not_applicable` | Смежные отапливаемые помещения (`not_applicable` для `detached`) |
-| `heating_type` | enum | — | `""` | Тип отопления (`central_water`, `own_boiler_gas`, `own_boiler_solid_fuel`, `electric_only`) |
+| `heating_type` | enum | — | {core_missing} | Тип отопления (`central_water`, `own_boiler_gas`, `own_boiler_solid_fuel`, `electric_only`) |
 | `weather_automation` | enum | — | `""` / `not_applicable` | Наличие погодозависимой автоматики (`yes`, `no`, `not_applicable` при `electric_only`) |
-| `weekly_schedule` | enum | — | `""` | Недельный график работы ОПС |
+| `weekly_schedule` | enum | — | {core_missing} | Недельный график работы ОПС |
 | `is_synthetic` | const | — | нет | Всегда `true` |
 
 ### 1.3 `public/weather_daily.csv`
@@ -185,7 +192,7 @@ def write_data_dictionary(output_dir: Path, config: DatasetConfig) -> Path:
 ## 2. Закрытая разметка оценки (`evaluation/`)
 
 - `evaluation/branches_full_truth.csv` — полные эталонные паспорта до маскирования, включая скрытые латентные факторы генерации.
-- `evaluation/knn_heated_area_truth.csv` — контрольная выборка из {config.knn_holdout_count} объектов с известной `total_area_m2` и скрытой в `public/branches.csv` `heated_area_m2` для воспроизводимой проверки KNN.
+- `evaluation/knn_heated_area_truth.csv` — {knn_note}
 - `evaluation/missing_readings_truth.csv` — истинные значения пропущенных месячных показаний и фактического расхода за смежные месяцы.
 - `evaluation/scenarios_truth.json` — точные ID, даты, эталонные сопоставимые ОПС и расчёт базового и избыточного расхода/стоимости (для перетопа в 2025 г.).
 
@@ -207,11 +214,30 @@ def write_assumptions(
     sc2 = scenarios_truth["scenario_2_thaw_overheating"]
     sc3 = scenarios_truth["scenario_3_tariff_hike"]
     sc4 = scenarios_truth["scenario_4_missed_reading"]
+    demo_passport_note = (
+        " Для ОПС с индивидуальным учётом отопления площадь и тип размещения сохраняются в "
+        "паспорте. В контрольной группе KNN отапливаемая площадь скрывается."
+        if config.preserve_heat_passports else ""
+    )
+    if config.require_core_passports:
+        masking_note = (
+            "- Обязательный минимум заполнен у каждого ОПС. Это населённый пункт, адрес, "
+            "тип объекта и размещения, общая и отапливаемая площади, этажность, тип отопления "
+            "и график работы. Профили пропусков по филиалам применяются к дополнительным полям.\n"
+            "- Отапливаемая площадь берётся из паспорта. Таблица контрольных пропусков для KNN пуста."
+        )
+    else:
+        masking_note = (
+            "- Региональные группы филиалов различаются по частоте пропусков в характеристиках.\n"
+            f"- Для проверки KNN выделена контрольная группа из {config.knn_holdout_count} ОПС "
+            "с известной `total_area_m2` и скрытой `heated_area_m2`. Истинные значения хранятся "
+            "в `evaluation/knn_heated_area_truth.csv`."
+        )
     content = f"""# Методика генерации и допущения (`energy_v1`)
 
 ## 1. Порядок генерации и физическая согласованность
 
-1. **География и климат**: 100 реальных населённых пунктов в 30 субъектах РФ. Координаты заданы на уровне центра населённого пункта (`coord_precision = city_centroid`). Распределение 2 000 ОПС по локациям неравномерное (взвешено по рангу города с сохранением минимальной представленности).
+1. **География и климат**: 100 реальных населённых пунктов в 30 субъектах РФ. Координаты заданы на уровне центра населённого пункта (`coord_precision = city_centroid`). Число синтетических ОПС взвешено по рангу населённого пункта. Минимум на локацию — {config.min_branches_per_location}.{demo_passport_note}
 2. **Полный паспорт ОПС**: характеристики генерируются иерархически и условно друг от друга:
    `тип объекта и размещение -> тип здания -> площадь и геометрия -> конструктив и утепление -> отопление, автоматика и договор учёта`.
    - Повторяющиеся типы зданий (`embedded_panel_mkd`, `embedded_brick_mkd`, `embedded_monolith_modern`, `detached_brick_soviet`, `detached_wood_rural`, `detached_aerated_concrete`, `detached_modular_modern`) представлены в разных климатических зонах.
@@ -234,9 +260,8 @@ def write_assumptions(
 
 ## 2. Неполные данные и проверка KNN
 
-- В публичном `public/branches.csv` маскируется часть применимых описательных полей так, чтобы целевая заполненность составляла около **70%** (без учёта `not_applicable` в знаменателе).
-- Разные региональные группы филиалов имеют смещённые профили пропусков (у одних чаще отсутствуют утепление/окна, у других — высота потолков/этажность, материал стен, автоматика или отапливаемая площадь).
-- Для воспроизводимой оценки будущего KNN по `heated_area_m2` выделена контрольная группа из {config.knn_holdout_count} ОПС, у которых `total_area_m2` сохранена, `heated_area_m2` скрыта, а среди похожих ОПС оставлено достаточно полных паспортов. Истинные значения хранятся только в `evaluation/knn_heated_area_truth.csv`.
+- Целевая заполненность применимых описательных полей в `public/branches.csv` составляет около **{config.target_passport_completeness:.0%}**. Знаменатель исключает значения `not_applicable`.
+{masking_note}
 - В `public/heat_intervals.csv` поле `heated_area_m2` берётся строго из наблюдаемого `public/branches.csv`, без подстановки из закрытого эталона.
 
 ## 3. Сценарии 2025 года для защиты (детали в `evaluation/scenarios_truth.json`)

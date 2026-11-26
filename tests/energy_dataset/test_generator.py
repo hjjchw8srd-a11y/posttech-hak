@@ -5,7 +5,14 @@ import random
 import tempfile
 import unittest
 
-from tools.energy_dataset.config import DEFAULT_CONFIG, DESCRIPTIVE_PASSPORT_FIELDS, DatasetConfig
+from tools.energy_dataset.config import (
+    DEFAULT_CONFIG,
+    DEMO_PASSPORT_COMPLETENESS,
+    DESCRIPTIVE_PASSPORT_FIELDS,
+    DatasetConfig,
+    NOT_APPLICABLE_TOKEN,
+    REQUIRED_PASSPORT_FIELDS,
+)
 from tools.energy_dataset.generate import generate_dataset
 from tools.energy_dataset.geography import LOCATIONS_CATALOG, REGIONS
 from tools.energy_dataset.physics import allocate_branches_per_location, quantize_decimal
@@ -74,6 +81,33 @@ class TestReproducibilityAndSeeds(unittest.TestCase):
                 (dir_a / "public" / "branches.csv").read_bytes(),
                 (dir_b / "public" / "branches.csv").read_bytes(),
             )
+
+
+class TestPassportProfiles(unittest.TestCase):
+    def test_required_passport_fields_are_never_masked_in_demo(self) -> None:
+        config = DatasetConfig(
+            total_branches=450,
+            min_peers_per_scenario=2,
+            target_passport_completeness=DEMO_PASSPORT_COMPLETENESS,
+            require_core_passports=True,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report = generate_dataset(seed=77, output_dir=root, config=config)
+            self.assertTrue(report.passed, report.violation_samples)
+            self.assertAlmostEqual(
+                report.metrics["completeness_ratio"], DEMO_PASSPORT_COMPLETENESS, places=3,
+            )
+            with (root / "public/branches.csv").open(encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            for row in rows:
+                for name in REQUIRED_PASSPORT_FIELDS:
+                    self.assertNotIn(row[name], ("", NOT_APPLICABLE_TOKEN), (row["branch_id"], name))
+            self.assertTrue(any(row["insulation_level"] == "" for row in rows))
+            with (root / "evaluation/knn_heated_area_truth.csv").open(
+                encoding="utf-8", newline="",
+            ) as stream:
+                self.assertEqual(list(csv.DictReader(stream)), [])
 
 
 class TestDomainRulesAndScenarios(unittest.TestCase):

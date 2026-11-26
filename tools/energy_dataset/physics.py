@@ -265,9 +265,11 @@ def allocate_branches_per_location(
     locations: tuple[LocationSeed, ...],
     total_branches: int,
     rng: random.Random,
+    min_per_loc: int = 4,
 ) -> dict[str, int]:
-    min_per_loc = 4
     remaining = total_branches - min_per_loc * len(locations)
+    if min_per_loc < 1 or remaining < 0:
+        raise ValueError("Invalid minimum branch count per location for this dataset size")
     noisy_weights: dict[str, float] = {}
     for loc in locations:
         noisy_weights[loc.location_id] = max(1.0, loc.base_weight * rng.uniform(0.88, 1.12))
@@ -629,7 +631,9 @@ def generate_full_passports(
     config: DatasetConfig,
     rng: random.Random,
 ) -> list[BranchFullPassport]:
-    loc_counts = allocate_branches_per_location(locations, config.total_branches, rng)
+    loc_counts = allocate_branches_per_location(
+        locations, config.total_branches, rng, config.min_branches_per_location
+    )
     passports: list[BranchFullPassport] = []
     branch_counter = 1
     for loc in locations:

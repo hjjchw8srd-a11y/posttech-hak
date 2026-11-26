@@ -8,6 +8,7 @@ from tools.energy_dataset.config import (
     DESCRIPTIVE_PASSPORT_FIELDS,
     DatasetConfig,
     NOT_APPLICABLE_TOKEN,
+    REQUIRED_PASSPORT_FIELDS,
 )
 from tools.energy_dataset.geography import LocationSeed
 from tools.energy_dataset.physics import (
@@ -393,14 +394,12 @@ def create_observable_branches_and_knn_truth(
         if p.branch_id not in plan.protected_branch_ids
         and p.accounting_boundary == "branch_individual"
     ]
-    knn_holdout_ids = set(
-        rng.sample(eligible_knn, min(config.knn_holdout_count, len(eligible_knn)))
-    )
+    holdout_count = 0 if config.require_core_passports else config.knn_holdout_count
+    knn_holdout_ids = set(rng.sample(eligible_knn, min(holdout_count, len(eligible_knn))))
 
     observable_rows: list[dict[str, str]] = []
     applicable_slots: list[tuple[int, str, float]] = []
     total_applicable = 0
-    already_locked_filled = 0
 
     for row_idx, p in enumerate(passports):
         full_dict = {
@@ -431,6 +430,11 @@ def create_observable_branches_and_knn_truth(
         profile_weights = _FILIAL_MISSINGNESS_WEIGHTS[p.missingness_profile]
         is_protected = p.branch_id in plan.protected_branch_ids
         is_knn_target = p.branch_id in knn_holdout_ids
+        preserve_heat_fields = (
+            config.preserve_heat_passports
+            and p.accounting_boundary == "branch_individual"
+            and p.meter_scope == "heating_only"
+        )
 
         for field_name in DESCRIPTIVE_PASSPORT_FIELDS:
             if full_dict[field_name] == NOT_APPLICABLE_TOKEN:
@@ -445,10 +449,12 @@ def create_observable_branches_and_knn_truth(
                 "placement_type",
                 "wall_material",
             ):
-                already_locked_filled += 1
                 continue
             if is_protected:
-                already_locked_filled += 1
+                continue
+            if config.require_core_passports and field_name in REQUIRED_PASSPORT_FIELDS:
+                continue
+            if preserve_heat_fields and field_name in ("heated_area_m2", "total_area_m2", "placement_type"):
                 continue
             applicable_slots.append((row_idx, field_name, profile_weights[field_name]))
 

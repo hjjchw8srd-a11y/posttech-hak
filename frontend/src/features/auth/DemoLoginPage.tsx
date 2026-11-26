@@ -8,6 +8,7 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { sanitizeRedirectTarget } from "../../shared/lib/format";
 import { getRoleLabel } from "../../shared/lib/roles";
 import { DemoBanner } from "../../shared/ui/DemoBanner";
+import { PostBrand } from "../../shared/ui/PostBrand";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "./authContext";
@@ -78,14 +79,12 @@ export function DemoLoginPage() {
     <div className="login-shell">
       <header className="app-topbar">
         <div className="topbar-brand-group">
-          <div>
-            <p className="brand-title">Почта. Энергоконтроль</p>
-            <p className="brand-subtitle">Демонстрационный контур управления сетью</p>
-          </div>
+          <PostBrand />
         </div>
       </header>
       <DemoBanner isDemo={isDemoMode} />
       <main id="main-content" className="login-main" tabIndex={-1}>
+        <div className="login-eyebrow">Единое рабочее пространство</div>
         <h1 className="page-title">Вход в систему</h1>
         <p className="page-subtitle">
           Выберите демонстрационную роль для проверки области доступа и сценариев эксплуатации.

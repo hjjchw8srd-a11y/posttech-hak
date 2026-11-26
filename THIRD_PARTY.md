@@ -60,3 +60,6 @@
 ## Типографика
 
 Используется системный стек шрифтов `Arial, sans-serif` в соответствии с `docs/DESIGN_SYSTEM.md`; сторонние шрифты в текущем пакете не распространяются.
+
+## Логотип интерфейса
+frontend/public/brand/russian-post.svg — АО Почта России. Источник: https://commons.wikimedia.org/wiki/File:Russian_Post_wordmark.svg (PD-textlogo по карточке источника). Сохранён локально для демонстрационного интерфейса.

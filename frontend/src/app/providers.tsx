@@ -2,6 +2,8 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import "../styles.css";
+import "../modern.css";
+import "../final.css";
 import { AuthProvider } from "../features/auth/AuthProvider";
 import { createApiClient, type ApiClient } from "../shared/api/client";
 import { createAppQueryClient } from "../shared/api/queries";

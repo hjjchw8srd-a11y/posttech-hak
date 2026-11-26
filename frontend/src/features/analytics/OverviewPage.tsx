@@ -276,7 +276,12 @@ export function OverviewPage() {
   const topRecommendation = topRecommendationQuery.data?.items[0] ?? null;
 
   return (
-    <div>
+    <div className="overview-page">
+      <section className="overview-hero" aria-label="Энергоконтроль сети">
+        <p className="overview-eyebrow"><span aria-hidden="true" />Вся сеть. В одном пространстве.</p>
+        <p className="overview-statement">Энергия под контролем.<br /><span>Всё остальное — проще.</span></p>
+        <p className="overview-intro">Замечайте главное. Снижайте расходы.<br />Принимайте решения на основе данных.</p>
+      </section>
       <div className="feature-header">
         <div>
           <h1 className="page-title">Обзор сети</h1>
@@ -459,13 +464,19 @@ export function OverviewPage() {
               </div>
             </article>
 
-            <article className="kpi-card">
+            <article className="kpi-card kpi-card-featured">
               <div className="kpi-label">Расходы за месяц ({dashboard.month})</div>
-              <div className="kpi-value">{formatCurrencyValue(dashboard.total_cost_rub)}</div>
+              <div className={dashboard.total_cost_rub === null ? "kpi-value kpi-value-unavailable" : "kpi-value"}>{formatCurrencyValue(dashboard.total_cost_rub)}</div>
               <div className="kpi-note">
                 {dashboard.total_cost_rub === null
                   ? `Известно по заполненным данным: ${dashboard.known_total_rub} ₽ (неполный итог)`
                   : `Подтверждённая сумма: ${dashboard.known_total_rub} ₽`}
+              </div>
+              <div className="featured-card-footer">
+                <span>Решения на основе данных.<br />Эффективность в каждой детали.</span>
+                <svg width="82" height="36" viewBox="0 0 82 36" fill="none" aria-hidden="true">
+                  <path d="M5 29V19M18 29V12M31 29V21M44 29V8M57 29V15M70 29V5" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+                </svg>
               </div>
             </article>
 

@@ -1,3 +1,4 @@
+import { Activity, BarChart3, Building2, ChevronRight, FileDown, LayoutDashboard, Settings2, Trophy, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -9,6 +10,18 @@ import {
   getRoleLabel,
 } from "../shared/lib/roles";
 import { DemoBanner } from "../shared/ui/DemoBanner";
+import { PostBrand } from "../shared/ui/PostBrand";
+
+const SECTION_ICONS = {
+  overview: LayoutDashboard,
+  branches: Building2,
+  readings: Activity,
+  maintenance: Wrench,
+  analytics: BarChart3,
+  rating: Trophy,
+  reports: FileDown,
+  admin: Settings2,
+};
 
 export function AppShell() {
   const { user, isDemoMode, logout } = useAuth();
@@ -82,10 +95,7 @@ export function AppShell() {
           >
             Меню
           </button>
-          <div>
-            <p className="brand-title">Почта. Энергоконтроль</p>
-            <p className="brand-subtitle">Энергоконтроль и эксплуатация сети</p>
-          </div>
+          <PostBrand />
         </div>
 
         <div className="topbar-actions">
@@ -127,8 +137,11 @@ export function AppShell() {
           aria-label="Основная навигация"
           className={isMobileNavOpen ? "app-sidebar app-sidebar-open" : "app-sidebar"}
         >
+          <div className="sidebar-caption">Рабочее пространство</div>
           <ul className="app-nav-list">
-            {navItems.map((item) => (
+            {navItems.map((item) => {
+              const Icon = SECTION_ICONS[item.key];
+              return (
               <li key={item.key}>
                 <NavLink
                   to={item.path}
@@ -138,11 +151,18 @@ export function AppShell() {
                   }
                   onClick={closeMobileNav}
                 >
-                  {item.label}
+                  <Icon size={19} strokeWidth={1.65} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  <ChevronRight className="nav-chevron" size={15} aria-hidden="true" />
                 </NavLink>
               </li>
-            ))}
+              );
+            })}
           </ul>
+          <div className="sidebar-footer">
+            <span className="local-status-dot" aria-hidden="true" />
+            <div><strong>Локальный контур</strong><span>Энергия под контролем</span></div>
+          </div>
         </nav>
 
         <main id="main-content" className="app-main" tabIndex={-1}>

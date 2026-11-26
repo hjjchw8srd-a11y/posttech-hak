@@ -3,13 +3,14 @@
 import argparse
 import hashlib
 import json
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
 
-from evaluate_heat_alerts import money, per_gcal_rate, tariff_records
+from evaluate_heat_alerts import money, per_gcal_rate, tariff_for_interval, tariff_records
 from heat_investment import add_local_context, investment_screen
 from heat_norm import BUNDLE, periods, score_bundle
 from tune_heat import TARGET, table
@@ -21,15 +22,63 @@ RECOMMENDATIONS = {
     "review_tariff": "Сверить повышенную ставку с договором и счётом поставщика.",
     "colder_weather": "Сопоставить рост расхода с похолоданием за месяц.",
 }
+CENT = Decimal("0.01")
+BILL_EFFECTS = ("bill_volume_effect_rub", "bill_variable_rate_effect_rub", "bill_fixed_charge_effect_rub")
 
 
 def estimate_cost(row, tariffs):
     if row.payment_scheme == "fixed_rent_all_inclusive":
         return 0.0, 0.0, "fixed_rent"
     rate = per_gcal_rate(row, tariffs)
-    if rate is None or not rate.is_finite() or rate < 0:
+    if rate is None:
         return None, None, "rate_unavailable"
     return float(rate), money(row.excess_gcal, rate), "single_variable_rate"
+
+
+def bill_terms(row, tariffs):
+    """Return exact monthly billed terms, with a unique rate for the entire month."""
+    if row.cost_status != "exact" or row.months_spanned != 1 or row.payment_scheme not in {
+            "fixed_rent_all_inclusive", "gcal_metered", "two_part_gcal"}:
+        return None
+    start = pd.Timestamp(row.start_date)
+    if start.day != 1 or start + pd.offsets.MonthBegin() != pd.Timestamp(row.end_date):
+        return None
+    period = tariff_for_interval(row, tariffs)
+    if period is None:
+        return None
+    try:
+        billed = Decimal(str(row.cost_rub))
+        quantity = Decimal(str(getattr(row, TARGET)))
+        fixed = Decimal(str(period["fixed_part_rub_per_month"]))
+        rate = (Decimal(0) if row.payment_scheme == "fixed_rent_all_inclusive"
+                else Decimal(str(period["variable_tariff_rub_per_gcal"])))
+    except (InvalidOperation, KeyError):
+        return None
+    if not all(value.is_finite() and value >= 0 for value in (billed, quantity, fixed, rate)):
+        return None
+    if (quantity * rate + fixed).quantize(CENT, rounding=ROUND_HALF_UP) != billed:
+        return None
+    return quantity, rate, fixed, billed
+
+
+def explain_bill(current, previous, *, has_prior, has_month):
+    if not has_month or not has_prior or current is None or previous is None:
+        reason = ("not_monthly" if not has_month else
+                  "no_prior_month" if not has_prior else "insufficient_bill_data")
+        return reason, None, None, None, None, None
+
+    q1, p1, f1, bill1 = current
+    q0, p0, f0, bill0 = previous
+    effects = ((q1 - q0) * p0, q1 * (p1 - p0), f1 - f0)
+    displayed = tuple(value.quantize(CENT, rounding=ROUND_HALF_UP) for value in effects)
+    delta = bill1 - bill0
+    rounding = delta - sum(displayed)
+    if delta > 0:
+        reason = max(zip(effects, ("volume_increase", "variable_rate_increase", "fixed_charge_increase")),
+                     key=lambda item: item[0])[1]
+    else:
+        reason = "bill_decreased" if delta < 0 else "bill_unchanged"
+    return reason, *(float(value) for value in (delta, *displayed, rounding))
 
 
 def build_cards(scored, calibration, tariffs, registry):
@@ -48,23 +97,38 @@ def build_cards(scored, calibration, tariffs, registry):
     # A multi-month interval becomes visible when the closing reading arrives.
     cards["closing_reading_month"] = cards.end_date.str[:7]
     cards["report_month"] = cards.start_date.str[:7].where(cards.months_spanned.eq(1))
+    cards["_bill_terms"] = [bill_terms(row, tariffs) for row in cards.itertuples(index=False)]
     prior = calibration[calibration.months_spanned.eq(1)].copy()
     prior["prior_rate"] = [
         float(rate) if (rate := per_gcal_rate(row, tariffs)) is not None else np.nan
         for row in prior.itertuples(index=False)
     ]
+    prior["_prior_terms"] = [bill_terms(row, tariffs) for row in prior.itertuples(index=False)]
     prior["calendar_month"] = prior.start_date.str[5:7]
-    prior = prior[["branch_id", "calendar_month", TARGET, "hdd_18", "cost_rub", "prior_rate"]].rename(
+    prior = prior[["branch_id", "calendar_month", TARGET, "hdd_18", "cost_rub", "prior_rate", "_prior_terms"]].rename(
         columns={TARGET: "prior_gcal", "hdd_18": "prior_hdd", "cost_rub": "prior_bill_rub"}
     )
     cards["calendar_month"] = cards.report_month.str[5:7]
-    cards = cards.merge(prior, on=["branch_id", "calendar_month"], validate="many_to_one", how="left")
+    cards = cards.merge(prior, on=["branch_id", "calendar_month"], validate="many_to_one",
+                        how="left", indicator=True)
+    bill_fields = ["bill_change_status", "bill_change_rub", *BILL_EFFECTS, "bill_rounding_rub"]
+    cards[bill_fields] = pd.DataFrame(
+        [explain_bill(current, previous if isinstance(previous, tuple) else None,
+                      has_prior=match == "both", has_month=pd.notna(month))
+         for current, previous, match, month in zip(
+             cards["_bill_terms"], cards["_prior_terms"], cards["_merge"], cards.report_month)],
+        columns=bill_fields, index=cards.index,
+    )
     tariff_effect = cards.actual_gcal * (cards.variable_rate_rub_per_gcal - cards.prior_rate)
     heat_effect = (cards.actual_gcal - cards.prior_gcal) * cards.prior_rate
     tariff_dominates = (
         cards.cost_rub.gt(cards.prior_bill_rub) & tariff_effect.gt(0) & tariff_effect.gt(heat_effect)
     )
     colder_and_higher_heat = cards.hdd_18.gt(cards.prior_hdd) & cards.actual_gcal.gt(cards.prior_gcal)
+    cards["heat_assessment"] = np.select(
+        [cards.report_month.isna(), cards.above_threshold, colder_and_higher_heat],
+        ["verify_readings", "check_heating", "colder_weather"], default="within_threshold",
+    )
     cards["assessment"] = np.select(
         [cards.report_month.isna(), cards.above_threshold, tariff_dominates, colder_and_higher_heat],
         ["verify_readings", "check_heating", "review_tariff", "colder_weather"],
@@ -80,7 +144,7 @@ def build_cards(scored, calibration, tariffs, registry):
         "variable_rate_rub_per_gcal", "payment_scheme", "cost_rub", "cost_status", "avg_temp_c", "hdd_18",
         "prior_gcal", "prior_hdd", "prior_bill_rub", "prior_rate", "area_source",
         "assessment", "recommendation_ru", "is_synthetic", "weather_reference_gcal",
-        "model_adjustment_gcal", "heat_history_source",
+        "model_adjustment_gcal", "heat_history_source", "heat_assessment", *bill_fields,
     ]].sort_values(["start_date", "branch_id", "interval_id"])
 
 
@@ -116,6 +180,7 @@ def export(archive_path, output, *, installation=40000., annual_service=1000., r
     model_spec = json.loads((BUNDLE / "model.json").read_text(encoding="utf-8"))["spec"]
     metadata = {
         "is_synthetic": True,
+        "finance_schema_version": 2,
         "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
         "training_year": 2023,
         "calibration_year": 2024,

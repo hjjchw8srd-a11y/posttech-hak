@@ -35,10 +35,17 @@ def investment_screen(cards, branches, year, *, installation=40000., annual_serv
     if not all(map(math.isfinite, (installation, annual_service, recoverable_share))) or (
             installation <= 0 or annual_service < 0 or not 0 < recoverable_share <= 1):
         raise ValueError("Expected positive capex, nonnegative service and a recovery share in (0, 1]")
-    monthly = cards[cards.report_month.str.startswith(f"{year}-", na=False)].copy()
+    report_months = [f"{year}-{month:02d}" for month in range(1, 13)]
+    monthly = cards[cards.report_month.isin(report_months)].copy()
+    if {"start_date", "end_date"}.issubset(monthly.columns):
+        start = pd.to_datetime(monthly.report_month + "-01")
+        end = start + pd.offsets.MonthBegin()
+        monthly = monthly[monthly.start_date.eq(start.dt.strftime("%Y-%m-%d"))
+                          & monthly.end_date.eq(end.dt.strftime("%Y-%m-%d"))].copy()
     if monthly.duplicated(["branch_id", "report_month"]).any():
         raise ValueError("Multiple heating cards for a branch and reporting month")
-    priced = monthly.excess_price_status.eq("single_variable_rate") & monthly.variable_rate_rub_per_gcal.gt(0)
+    rate = monthly.variable_rate_rub_per_gcal
+    priced = monthly.excess_price_status.eq("single_variable_rate") & np.isfinite(rate) & rate.ge(0)
     review = monthly.review_scope.eq("branch") & priced
     monthly["priced"] = priced
     monthly["review"] = review
@@ -57,17 +64,28 @@ def investment_screen(cards, branches, year, *, installation=40000., annual_serv
     result[counts] = result[counts].fillna(0).astype(int)
     result["year"] = year
     result["observed_above_bound_rub"] = result.observed_above_bound_rub.where(result.priced_months.gt(0)).round(2)
-    result["status"] = np.select([
+    result["annual_basis_status"] = np.select([
+        result.months.lt(12), result.fixed_months.eq(12),
+        result.priced_months.add(result.fixed_months).lt(12),
+        result.flagged_months.eq(0) & result.shared_alert_months.gt(0),
+        result.flagged_months.eq(0) & result.few_neighbour_alert_months.gt(0),
+        result.flagged_months.eq(0), result.flagged_months.eq(1)],
+        ["incomplete_year", "fixed_rent", "check_tariff", "review_location",
+         "insufficient_neighbours", "no_alerts", "inspect_one_event"], default="inspect_repeated_events")
+    result["heat_bill_reduction_basis_rub"] = (
+        result.observed_above_bound_rub.where(result.annual_basis_status.eq("inspect_repeated_events"))
+        .mask(result.annual_basis_status.eq("fixed_rent"), 0.)
+    )
+    result["automation_applicability"] = np.select([
         result.weather_automation.eq("not_applicable").fillna(False),
         result.weather_automation.eq("yes").fillna(False),
-        result.fixed_months.gt(0) & result.fixed_months.eq(result.months),
-        result.months.lt(12), result.priced_months.lt(12),
-        result.flagged_months.eq(0) & result.shared_alert_months.gt(0),
-        result.flagged_months.eq(0) & result.few_neighbour_alert_months.gt(0), result.flagged_months.eq(0),
-        result.flagged_months.eq(1), result.weather_automation.isna() | result.weather_automation.eq("unknown")],
-        ["not_applicable", "already_installed", "fixed_rent", "incomplete_year", "check_tariff",
-         "review_location", "insufficient_neighbours",
-         "no_alerts", "inspect_one_event", "check_automation"], default="inspect_repeated_events")
+        result.weather_automation.eq("no").fillna(False)],
+        ["not_applicable", "already_installed", "applicable"], default="check_automation")
+    basis_status = result.annual_basis_status
+    applicability = result.automation_applicability
+    result["status"] = basis_status.mask(applicability.isin(["already_installed", "not_applicable"]), applicability)
+    result["status"] = result.status.mask(
+        basis_status.eq("inspect_repeated_events") & applicability.eq("check_automation"), "check_automation")
     eligible = result.status.eq("inspect_repeated_events")
     net = (result.observed_above_bound_rub * recoverable_share - annual_service).where(eligible)
     result["annual_net_scenario_rub"] = net.round(2)
@@ -83,14 +101,15 @@ def compare_measures(screen_row, horizon_years, *, regulation, automation):
     if not isinstance(horizon_years, int) or horizon_years <= 0:
         raise ValueError("Горизонт расчёта должен быть целым положительным числом лет.")
 
-    status = screen_row["status"]
-    baseline = None
-    if status == "fixed_rent":
-        baseline = 0.
-    elif status == "inspect_repeated_events":
-        baseline = float(screen_row["observed_above_bound_rub"])
-        if not math.isfinite(baseline) or baseline < 0:
-            raise ValueError("В годовой выгрузке нет корректной суммы превышения.")
+    if not {"annual_basis_status", "heat_bill_reduction_basis_rub", "automation_applicability"}.issubset(
+            screen_row.keys()):
+        raise ValueError("Обновите investment.csv командой export_heat_cards.py для сравнения мер.")
+    basis_status = screen_row["annual_basis_status"]
+    applicability = screen_row["automation_applicability"]
+    amount = screen_row["heat_bill_reduction_basis_rub"]
+    baseline = None if pd.isna(amount) else float(amount)
+    if baseline is not None and (not math.isfinite(baseline) or baseline < 0):
+        raise ValueError("В годовой выгрузке нет корректной суммы превышения.")
 
     scenarios = []
     for name, (capital, service, share) in (
@@ -101,8 +120,13 @@ def compare_measures(screen_row, horizon_years, *, regulation, automation):
         if not all(map(math.isfinite, (capital, service, share))) or (
                 capital < 0 or service < 0 or not 0 <= share <= 1):
             raise ValueError("Затраты должны быть конечными и неотрицательными, доля эффекта от 0 до 1.")
+        measure_status = basis_status if baseline is None else "estimated"
         gross = None if baseline is None else baseline * share
+        if name == "weather_automation" and applicability != "applicable":
+            measure_status = applicability
+            gross = None
         if name == "current_mode":
+            measure_status = "reference"
             gross = 0.
         net = None if gross is None else gross - service
         if net is not None and not math.isfinite(net * horizon_years - capital):
@@ -112,6 +136,7 @@ def compare_measures(screen_row, horizon_years, *, regulation, automation):
             raise ValueError("Срок окупаемости выходит за допустимый диапазон чисел.")
         scenarios.append({
             "measure": name,
+            "status": measure_status,
             "capital_rub": capital,
             "annual_service_rub": service,
             "recoverable_share": share,
@@ -125,7 +150,9 @@ def compare_measures(screen_row, horizon_years, *, regulation, automation):
         "branch_id": str(screen_row["branch_id"]),
         "year": int(screen_row["year"]),
         "is_synthetic": bool(screen_row["is_synthetic"]),
-        "screen_status": status,
+        "screen_status": screen_row["status"],
+        "annual_basis_status": basis_status,
+        "automation_applicability": applicability,
         "priced_months": int(screen_row["priced_months"]),
         "individual_alert_months": int(screen_row["flagged_months"]),
         "heat_bill_reduction_basis_rub": baseline,

@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import math
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from importlib.metadata import version
 from pathlib import Path
 from zipfile import ZipFile
@@ -148,14 +148,28 @@ def tariff_records(archive):
             table(archive, "tariffs").groupby("contract_id")}
 
 
+def tariff_for_interval(row, tariffs):
+    periods = [period for period in tariffs.get(row.contract_id, ())
+               if period["valid_from"] < row.end_date and period["valid_to"] > row.start_date]
+    if len(periods) != 1:
+        return None
+    period = periods[0]
+    if period["valid_from"] <= row.start_date and row.end_date <= period["valid_to"]:
+        return period
+    return None
+
+
 def per_gcal_rate(row, tariffs):
     if row.cost_status != "exact" or row.payment_scheme not in {"gcal_metered", "two_part_gcal"}:
         return None
-    periods = [period for period in tariffs.get(row.contract_id, ())
-               if period["valid_from"] <= row.start_date and row.end_date <= period["valid_to"]]
-    if len(periods) != 1:
+    period = tariff_for_interval(row, tariffs)
+    if period is None:
         return None
-    return Decimal(str(periods[0]["variable_tariff_rub_per_gcal"]))
+    try:
+        rate = Decimal(str(period["variable_tariff_rub_per_gcal"]))
+    except (InvalidOperation, KeyError):
+        return None
+    return rate if rate.is_finite() and rate >= 0 else None
 
 
 def money(energy, rate):

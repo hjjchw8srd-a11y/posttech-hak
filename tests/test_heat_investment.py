@@ -61,16 +61,39 @@ class HeatInvestmentTests(unittest.TestCase):
         self.assertEqual(automation["net_over_horizon_rub"], 1500)
 
     def test_compare_distinguishes_fixed_rent_from_missing_data(self):
-        for status, gross, balance in (("fixed_rent", 0, -200), ("check_tariff", None, None),
-                                       ("incomplete_year", None, None), ("inspect_one_event", None, None)):
+        self.registry["weather_automation"] = "yes"
+        self.cards["excess_price_status"] = "fixed_rent"
+        fixed = investment_screen(self.cards, self.registry, 2025).iloc[0]
+        missing = investment_screen(self.cards.iloc[:1], self.registry, 2025).iloc[0]
+        self.cards.loc[2, "excess_price_status"] = "rate_unavailable"
+        no_tariff = investment_screen(self.cards, self.registry, 2025).iloc[0]
+        for row, status, gross, balance in ((fixed, "fixed_rent", 0, -200),
+                (missing, "incomplete_year", None, None), (no_tariff, "check_tariff", None, None)):
             with self.subTest(status=status):
-                row = investment_screen(self.cards, self.registry, 2025).iloc[0].copy()
-                row["status"] = status
                 result = compare_measures(row, 5, regulation=(100, 20, .25), automation=(1000, 100, .5))
-                manual = result["scenarios"][1]
+                self.assertEqual(result["annual_basis_status"], status)
+                _, manual, automation = result["scenarios"]
                 self.assertEqual(manual["annual_gross_scenario_rub"], gross)
                 self.assertEqual(manual["net_over_horizon_rub"], balance)
                 self.assertIsNone(manual["simple_payback_years"])
+                self.assertEqual(automation["status"], "already_installed")
+                self.assertIsNone(automation["net_over_horizon_rub"])
+
+    def test_payment_scheme_changes_use_only_months_with_variable_rates(self):
+        self.cards.loc[:9, "excess_price_status"] = "fixed_rent"
+        self.cards.loc[11, "variable_rate_rub_per_gcal"] = 200
+        self.registry["weather_automation"] = pd.NA
+        row = investment_screen(self.cards, self.registry, 2025).iloc[0]
+        comparison = compare_measures(row, 5, regulation=(100, 20, .25), automation=(1000, 100, .5))
+        self.assertEqual(comparison["annual_basis_status"], "inspect_repeated_events")
+        self.assertEqual(comparison["heat_bill_reduction_basis_rub"], 300)
+        self.assertEqual(comparison["scenarios"][1]["annual_gross_scenario_rub"], 75)
+        self.assertEqual(comparison["scenarios"][2]["status"], "check_automation")
+
+    def test_legacy_csv_requires_reexport(self):
+        row = investment_screen(self.cards, self.registry, 2025).iloc[0].drop("annual_basis_status")
+        with self.assertRaisesRegex(ValueError, "export_heat_cards.py"):
+            compare_measures(row, 5, regulation=(100, 20, .25), automation=(1000, 100, .5))
 
     def test_compare_rejects_invalid_scenario(self):
         row = investment_screen(self.cards, self.registry, 2025).iloc[0]

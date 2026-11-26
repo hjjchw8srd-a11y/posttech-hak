@@ -1,0 +1,8 @@
+# Review FE-02
+Решение Codex: CHANGES_REQUESTED.
+
+P1 R1: branchesApi.ts fetchSettlements и fetchCustomFieldDefinitions, а также BranchesRegistryPage.tsx передают limit=200. Нормативный API и фактические routes branches.py/custom_fields.py допускают максимум100. Реальный backend возвращает422, поэтому зависимые селекты городов и динамические поля не загрузятся. Исправить все такие запросы (включая admin), использовать страницы≤100 и собрать необходимые варианты без молчаливого усечения. Добавить тесты MSW, отклоняющие limit>100, и сценарий нескольких страниц. Не повышать backend limit/не менять контракт ради обхода.
+
+P1 R2: BranchesRegistryPage.tsx handleCreateSubmit не передаёт custom_values и форма создания не позволяет их заполнить. После добавления required branch field сервер отклоняет создание422 REQUIRED_CUSTOM_FIELD_MISSING; заполнить поле после создания невозможно. Добавить динамические поля прямо в create форму, передавать custom_values атомарно с POST branches. Проверить аналогичный сценарий create equipment. Regression: admin создаёт required field → пользователь заполняет его при создании → POST содержит значение → success; отсутствие значения даёт понятную ошибку с сохранением черновика.
+
+Независимо выполнены typecheck, lint --max-warnings=0 и6 целевых Vitest tests (2files) с --configLoader runner: pass. Эти тесты не обеспечивают строгую проверку описанных серверных ограничений. Код не изменялся; полный build/E2E не повторялся. Проверены фактические API helpers, формы и серверные ограничения. Main/router/contracts/locks/backend не менять. Исправления только в области FE-02 и её tests; после отчёта IN_REVIEW остановиться. FE-03/04 автоматически не запускать.

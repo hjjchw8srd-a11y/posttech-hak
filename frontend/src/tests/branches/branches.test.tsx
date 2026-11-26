@@ -1,0 +1,836 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
+import { RouterProvider } from "react-router";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { AppProviders } from "../../app/providers";
+import { createAppRouter } from "../../app/router";
+import { BranchDetailPage } from "../../features/branches/BranchDetailPage";
+import { BranchesRegistryPage } from "../../features/branches/BranchesRegistryPage";
+import type {
+  BranchSchema,
+  BranchTypeSchema,
+  CustomFieldSchema,
+  CustomValueSchema,
+  EquipmentSchema,
+  EquipmentTypeSchema,
+  RegionSchema,
+  SettlementSchema,
+} from "../../features/branches/branchesApi";
+import { createApiClient, type UserPayload } from "../../shared/api/client";
+import { createAppQueryClient } from "../../shared/api/queries";
+
+const server = setupServer();
+
+const REGION_TVER: RegionSchema = {
+  id: "11111111-1111-4111-8111-111111111101",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  name: "Тверская область",
+  code: "TVR",
+  climate_zone: "moderate",
+};
+
+const REGION_PSKOV: RegionSchema = {
+  id: "11111111-1111-4111-8111-111111111102",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  name: "Псковская область",
+  code: "PSK",
+  climate_zone: "moderate",
+};
+
+const SETTLEMENT_TVER: SettlementSchema = {
+  id: "22222222-2222-4222-8222-222222222201",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  region_id: REGION_TVER.id,
+  name: "Тверь",
+  code: "tver-city",
+};
+
+const SETTLEMENT_PSKOV: SettlementSchema = {
+  id: "22222222-2222-4222-8222-222222222202",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  region_id: REGION_PSKOV.id,
+  name: "Псков",
+  code: "pskov-city",
+};
+
+const BRANCH_TYPE_CITY: BranchTypeSchema = {
+  id: "33333333-3333-4333-8333-333333333301",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  code: "urban",
+  name: "Городское отделение",
+  active: true,
+};
+
+const EQUIPMENT_TYPE_BOILER: EquipmentTypeSchema = {
+  id: "44444444-4444-4444-8444-444444444401",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  code: "boiler",
+  name: "Котёл отопления",
+  active: true,
+};
+
+const BRANCH_1: BranchSchema = {
+  id: "55555555-5555-4555-8555-555555555501",
+  version: 2,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  postal_code: "170000",
+  settlement_id: SETTLEMENT_TVER.id,
+  branch_type_id: BRANCH_TYPE_CITY.id,
+  address: "г. Тверь, ул. Советская, д. 10, корпус с очень длинным наименованием для проверки переноса",
+  area_m2: "120.5",
+  floors: 2,
+  weekly_open_hours: "54",
+  timezone: "Europe/Moscow",
+  schedule: [{ weekday: 1, open: "09:00", close: "18:00" }],
+  responsible_user_ids: [],
+  heating_kind: "central",
+  photo_ids: ["66666666-6666-4666-8666-666666666601"],
+};
+
+const EQUIPMENT_1: EquipmentSchema = {
+  id: "77777777-7777-4777-8777-777777777701",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  branch_id: BRANCH_1.id,
+  name: "Тепловой узел №1",
+  equipment_type_id: EQUIPMENT_TYPE_BOILER.id,
+  serial_number: "SN-100",
+  installed_on: "2024-05-12",
+};
+
+const BRANCH_CUSTOM_FIELDS: CustomFieldSchema[] = [
+  {
+    id: "88888888-8888-4888-8888-888888888801",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    archived_at: null,
+    entity_type: "branch",
+    key: "contact_note",
+    label: "Примечание по зданию",
+    value_type: "text",
+    required: true,
+    active: true,
+  },
+  {
+    id: "88888888-8888-4888-8888-888888888802",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    archived_at: null,
+    entity_type: "branch",
+    key: "power_limit_kw",
+    label: "Выделенная мощность, кВт",
+    value_type: "number",
+    required: false,
+    active: true,
+  },
+  {
+    id: "88888888-8888-4888-8888-888888888803",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    archived_at: null,
+    entity_type: "branch",
+    key: "audit_date",
+    label: "Дата энергообследования",
+    value_type: "date",
+    required: false,
+    active: true,
+  },
+  {
+    id: "88888888-8888-4888-8888-888888888804",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    archived_at: null,
+    entity_type: "branch",
+    key: "has_led",
+    label: "Светодиодное освещение",
+    value_type: "boolean",
+    required: false,
+    active: true,
+  },
+];
+
+const EQUIPMENT_CUSTOM_FIELDS: CustomFieldSchema[] = [
+  {
+    id: "88888888-8888-4888-8888-888888888805",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    archived_at: null,
+    entity_type: "equipment",
+    key: "nominal_kw",
+    label: "Мощность котла, кВт",
+    value_type: "number",
+    required: false,
+    active: true,
+  },
+];
+
+const REG_MANAGER_USER: UserPayload = {
+  id: "99999999-9999-4999-8999-999999999901",
+  version: 1,
+  created_at: "2026-11-25T09:00:00Z",
+  updated_at: "2026-11-25T09:00:00Z",
+  archived_at: null,
+  display_name: "Демо-регменеджер 01",
+  role_code: "regional_manager",
+  branch_ids: [],
+  region_ids: [REGION_TVER.id, REGION_PSKOV.id],
+  active: true,
+};
+
+const EMPLOYEE_USER: UserPayload = {
+  ...REG_MANAGER_USER,
+  id: "99999999-9999-4999-8999-999999999902",
+  display_name: "Демо-сотрудник 01",
+  role_code: "employee",
+  branch_ids: [BRANCH_1.id],
+  region_ids: [],
+};
+
+const MAINTENANCE_USER: UserPayload = {
+  ...REG_MANAGER_USER,
+  id: "99999999-9999-4999-8999-999999999903",
+  display_name: "Демо-эксплуатация 01",
+  role_code: "maintenance",
+  branch_ids: [],
+  region_ids: [REGION_TVER.id, REGION_PSKOV.id],
+};
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+
+afterEach(() => {
+  server.resetHandlers();
+  cleanup();
+});
+
+afterAll(() => {
+  server.close();
+});
+
+function renderBranchesApp(initialEntries: string[]) {
+  const apiClient = createApiClient({ retryDelaysMs: [0, 0] });
+  const queryClient = createAppQueryClient();
+  const router = createAppRouter({
+    pages: {
+      branches: <BranchesRegistryPage />,
+      branchDetail: <BranchDetailPage />,
+    },
+    memoryInitialEntries: initialEntries,
+  });
+  return {
+    ...render(
+      <AppProviders apiClient={apiClient} queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    ),
+    queryClient,
+    router,
+  };
+}
+
+function enforceLimit100(request: Request) {
+  const url = new URL(request.url);
+  const rawLimit = url.searchParams.get("limit");
+  const rawOffset = url.searchParams.get("offset");
+  const limit = rawLimit ? Number(rawLimit) : 50;
+  const offset = rawOffset ? Number(rawOffset) : 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    return {
+      errorResponse: HttpResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Параметр limit не должен превышать 100.",
+            details: [{ field: "query.limit", message: "Допустимо от 1 до 100." }],
+            request_id: "00000000-0000-4000-8000-000000000099",
+          },
+        },
+        { status: 422 },
+      ),
+      limit,
+      offset,
+      url,
+    };
+  }
+  return { errorResponse: null, limit, offset, url };
+}
+
+function setupCommonHandlers(
+  activeUser: UserPayload,
+  options: {
+    extraSettlements?: SettlementSchema[];
+    equipmentFieldsOverride?: CustomFieldSchema[];
+  } = {},
+) {
+  let branches: BranchSchema[] = [BRANCH_1];
+  let equipmentItems: EquipmentSchema[] = [EQUIPMENT_1];
+  let branchValues: CustomValueSchema[] = [
+    { definition_id: BRANCH_CUSTOM_FIELDS[0]!.id, value: "Главный вход со двора" },
+  ];
+  let equipmentValues: CustomValueSchema[] = [];
+  const settlementRequests: Array<string | null> = [];
+  const branchQueryLog: Array<string> = [];
+  const createdBranchPayloads: Array<Record<string, unknown>> = [];
+  const createdEquipmentPayloads: Array<Record<string, unknown>> = [];
+  const activeEqFields = options.equipmentFieldsOverride ?? EQUIPMENT_CUSTOM_FIELDS;
+
+  server.use(
+    http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
+    http.get("/api/v1/auth/me", () =>
+      HttpResponse.json(activeUser, { headers: { ETag: `"${activeUser.version}"` } }),
+    ),
+    http.get("/api/v1/notifications", () =>
+      HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0, revision: 1 }),
+    ),
+    http.get("/api/v1/regions", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      const all = [REGION_TVER, REGION_PSKOV];
+      return HttpResponse.json({
+        items: all.slice(check.offset, check.offset + check.limit),
+        total: all.length,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.get("/api/v1/settlements", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      const regionId = check.url.searchParams.get("region_id");
+      settlementRequests.push(regionId);
+      const all = [SETTLEMENT_TVER, SETTLEMENT_PSKOV, ...(options.extraSettlements ?? [])];
+      const filtered = regionId ? all.filter((s) => s.region_id === regionId) : all;
+      return HttpResponse.json({
+        items: filtered.slice(check.offset, check.offset + check.limit),
+        total: filtered.length,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.get("/api/v1/catalogs/branch-types", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      return HttpResponse.json({
+        items: [BRANCH_TYPE_CITY],
+        total: 1,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.get("/api/v1/catalogs/equipment-types", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      return HttpResponse.json({
+        items: [EQUIPMENT_TYPE_BOILER],
+        total: 1,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.get("/api/v1/branches", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      branchQueryLog.push(check.url.search);
+      const q = (check.url.searchParams.get("q") ?? "").toLowerCase();
+      const filtered = q
+        ? branches.filter(
+            (b) =>
+              b.postal_code.toLowerCase().includes(q) || b.address.toLowerCase().includes(q),
+          )
+        : branches;
+      return HttpResponse.json({
+        items: filtered.slice(check.offset, check.offset + check.limit),
+        total: filtered.length,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.post("/api/v1/branches", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      createdBranchPayloads.push(body);
+      const values = Array.isArray(body.custom_values)
+        ? (body.custom_values as CustomValueSchema[])
+        : [];
+      const requiredBranchIds = BRANCH_CUSTOM_FIELDS.filter((f) => f.required).map((f) => f.id);
+      const missingRequired = requiredBranchIds.some(
+        (id) => !values.some((v) => v.definition_id === id && v.value !== null && v.value !== ""),
+      );
+      if (missingRequired) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "REQUIRED_CUSTOM_FIELD_MISSING",
+              message: "Не заполнено обязательное пользовательское поле отделения.",
+              details: [],
+              request_id: "00000000-0000-4000-8000-000000000098",
+            },
+          },
+          { status: 422 },
+        );
+      }
+      const created: BranchSchema = {
+        ...BRANCH_1,
+        id: "55555555-5555-4555-8555-555555555599",
+        version: 1,
+        postal_code: String(body.postal_code),
+        settlement_id: String(body.settlement_id),
+        branch_type_id: String(body.branch_type_id),
+        address: String(body.address),
+        area_m2: String(body.area_m2),
+        floors: Number(body.floors),
+        weekly_open_hours: String(body.weekly_open_hours),
+        photo_ids: [],
+      };
+      branches = [created, ...branches];
+      return HttpResponse.json(created, { status: 201, headers: { ETag: '"1"' } });
+    }),
+    http.get("/api/v1/branches/:id", ({ params }) => {
+      const found = branches.find((b) => b.id === params.id);
+      if (!found) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "Отделение не найдено.",
+              details: [],
+              request_id: "00000000-0000-4000-8000-000000000060",
+            },
+          },
+          { status: 404 },
+        );
+      }
+      return HttpResponse.json(found, { headers: { ETag: `"${found.version}"` } });
+    }),
+    http.get("/api/v1/equipment", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      return HttpResponse.json({
+        items: equipmentItems.slice(check.offset, check.offset + check.limit),
+        total: equipmentItems.length,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.post("/api/v1/equipment", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      createdEquipmentPayloads.push(body);
+      const values = Array.isArray(body.custom_values)
+        ? (body.custom_values as CustomValueSchema[])
+        : [];
+      const requiredEqIds = activeEqFields.filter((f) => f.required).map((f) => f.id);
+      const missingRequired = requiredEqIds.some(
+        (id) => !values.some((v) => v.definition_id === id && v.value !== null && v.value !== ""),
+      );
+      if (missingRequired) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "REQUIRED_CUSTOM_FIELD_MISSING",
+              message: "Не заполнено обязательное пользовательское поле оборудования.",
+              details: [],
+              request_id: "00000000-0000-4000-8000-000000000097",
+            },
+          },
+          { status: 422 },
+        );
+      }
+      const created: EquipmentSchema = {
+        ...EQUIPMENT_1,
+        id: "77777777-7777-4777-8777-777777777799",
+        version: 1,
+        name: String(body.name),
+        equipment_type_id: String(body.equipment_type_id),
+        serial_number: (body.serial_number as string | null) ?? null,
+        installed_on: (body.installed_on as string | null) ?? null,
+      };
+      equipmentItems = [...equipmentItems, created];
+      return HttpResponse.json(created, { status: 201, headers: { ETag: '"1"' } });
+    }),
+    http.get("/api/v1/custom-fields", ({ request }) => {
+      const check = enforceLimit100(request);
+      if (check.errorResponse) {
+        return check.errorResponse;
+      }
+      const entityType = check.url.searchParams.get("entity_type");
+      const items =
+        entityType === "equipment"
+          ? activeEqFields
+          : entityType === "branch"
+            ? BRANCH_CUSTOM_FIELDS
+            : [...BRANCH_CUSTOM_FIELDS, ...activeEqFields];
+      return HttpResponse.json({
+        items: items.slice(check.offset, check.offset + check.limit),
+        total: items.length,
+        limit: check.limit,
+        offset: check.offset,
+        revision: 1,
+      });
+    }),
+    http.get("/api/v1/branches/:id/custom-values", () =>
+      HttpResponse.json({ values: branchValues }),
+    ),
+    http.put("/api/v1/branches/:id/custom-values", async ({ request, params }) => {
+      const ifMatch = request.headers.get("if-match");
+      const current = branches.find((b) => b.id === params.id);
+      if (!current) {
+        return HttpResponse.json({}, { status: 404 });
+      }
+      if (ifMatch !== `"${current.version}"`) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "STALE_VERSION",
+              message: "Версия отделения устарела.",
+              details: [],
+              request_id: "00000000-0000-4000-8000-000000000061",
+            },
+          },
+          { status: 412 },
+        );
+      }
+      const payload = (await request.json()) as { values: CustomValueSchema[] };
+      branchValues = payload.values;
+      const updated = { ...current, version: current.version + 1 };
+      branches = branches.map((b) => (b.id === updated.id ? updated : b));
+      return HttpResponse.json(updated, { headers: { ETag: `"${updated.version}"` } });
+    }),
+    http.get("/api/v1/equipment/:id/custom-values", () =>
+      HttpResponse.json({ values: equipmentValues }),
+    ),
+    http.put("/api/v1/equipment/:id/custom-values", async ({ request }) => {
+      const payload = (await request.json()) as { values: CustomValueSchema[] };
+      equipmentValues = payload.values;
+      const updated = { ...EQUIPMENT_1, version: EQUIPMENT_1.version + 1 };
+      return HttpResponse.json(updated, { headers: { ETag: `"${updated.version}"` } });
+    }),
+  );
+
+  return {
+    getBranches: () => branches,
+    setBranchServerVersion: (version: number) => {
+      branches = branches.map((b) => (b.id === BRANCH_1.id ? { ...b, version } : b));
+    },
+    getBranchValues: () => branchValues,
+    getEquipmentValues: () => equipmentValues,
+    createdBranchPayloads,
+    createdEquipmentPayloads,
+    settlementRequests,
+    branchQueryLog,
+  };
+}
+
+describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
+  it("filters branches with dependent region/settlement selects showing names, validates required custom_values, and submits custom_values atomically on create", async () => {
+    const state = setupCommonHandlers(REG_MANAGER_USER);
+    const user = userEvent.setup();
+    renderBranchesApp(["/branches"]);
+
+    expect(await screen.findByRole("link", { name: "170000" })).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Тверь")).toBeInTheDocument();
+    expect(within(table).queryByText(SETTLEMENT_TVER.id)).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Регион"), REGION_PSKOV.id);
+    await waitFor(() => {
+      expect(state.settlementRequests).toContain(REGION_PSKOV.id);
+    });
+    const settlementSelect = screen.getByLabelText("Населённый пункт");
+    expect(within(settlementSelect).getByRole("option", { name: "Псков" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Добавить отделение" }));
+    await user.selectOptions(screen.getByLabelText("Регион *"), REGION_PSKOV.id);
+    await waitFor(() => {
+      expect(
+        within(screen.getByLabelText("Населённый пункт *")).getByRole("option", {
+          name: "Псков",
+        }),
+      ).toBeInTheDocument();
+    });
+    await user.selectOptions(screen.getByLabelText("Населённый пункт *"), SETTLEMENT_PSKOV.id);
+    await user.selectOptions(screen.getByLabelText("Тип отделения *"), BRANCH_TYPE_CITY.id);
+    await user.type(screen.getByLabelText("Почтовый индекс *"), "180000");
+    await user.type(screen.getByLabelText("Адрес *"), "г. Псков, Октябрьский пр-т, 5");
+    await user.type(screen.getByLabelText("Площадь, м² *"), "95");
+
+    await user.click(screen.getByRole("button", { name: "Создать отделение" }));
+    expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Почтовый индекс *")).toHaveValue("180000");
+    expect(state.createdBranchPayloads).toHaveLength(0);
+
+    await user.type(screen.getByLabelText("Примечание по зданию *"), "Охраняемый двор");
+    await user.click(screen.getByRole("button", { name: "Создать отделение" }));
+    expect(await screen.findByRole("link", { name: "180000" })).toBeInTheDocument();
+    expect(state.createdBranchPayloads[0]?.custom_values).toEqual([
+      { definition_id: BRANCH_CUSTOM_FIELDS[0]!.id, value: "Охраняемый двор" },
+    ]);
+  });
+
+  it("renders dynamic custom fields (4 types), validates required/number, preserves draft on 412, and shows honest placeholder tabs", async () => {
+    const state = setupCommonHandlers(REG_MANAGER_USER);
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+
+    expect(await screen.findByRole("heading", { name: /Отделение 170000/ })).toBeInTheDocument();
+
+    const noteInput = screen.getByLabelText("Примечание по зданию *");
+    const powerInput = screen.getByLabelText("Выделенная мощность, кВт");
+    const dateInput = screen.getByLabelText("Дата энергообследования");
+    const boolSelect = screen.getByLabelText("Светодиодное освещение");
+
+    await user.clear(noteInput);
+    await user.type(powerInput, "не_число");
+    await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+
+    expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();
+    expect(screen.getByText("Введите корректное число.")).toBeInTheDocument();
+
+    await user.type(noteInput, "Новый черновик");
+    await user.clear(powerInput);
+    await user.type(powerInput, "42.5");
+    await user.type(dateInput, "2026-10-01");
+    await user.selectOptions(boolSelect, "true");
+
+    state.setBranchServerVersion(9);
+    await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+
+    expect(await screen.findByText(/Версия объекта устарела \(412\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Примечание по зданию *")).toHaveValue("Новый черновик");
+    expect(screen.getByLabelText("Выделенная мощность, кВт")).toHaveValue("42.5");
+
+    await user.click(screen.getByRole("button", { name: "Загрузить актуальную версию" }));
+    await waitFor(() => {
+      expect(screen.getByText("Версия паспорта: 9")).toBeInTheDocument();
+    });
+
+    await user.clear(screen.getByLabelText("Примечание по зданию *"));
+    await user.type(screen.getByLabelText("Примечание по зданию *"), "Сохранённое значение");
+    await user.type(screen.getByLabelText("Выделенная мощность, кВт"), "50");
+    await user.selectOptions(screen.getByLabelText("Светодиодное освещение"), "true");
+    await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+
+    expect(await screen.findByText("Дополнительные параметры сохранены.")).toBeInTheDocument();
+    expect(state.getBranchValues()).toEqual(
+      expect.arrayContaining([
+        { definition_id: BRANCH_CUSTOM_FIELDS[0]!.id, value: "Сохранённое значение" },
+        { definition_id: BRANCH_CUSTOM_FIELDS[1]!.id, value: "50" },
+        { definition_id: BRANCH_CUSTOM_FIELDS[3]!.id, value: true },
+      ]),
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Ресурсы и показания" }));
+    expect(
+      screen.getByRole("link", { name: "Открыть «Ресурсы и показания»" }),
+    ).toHaveAttribute("href", `/readings?branch_id=${BRANCH_1.id}`);
+
+    await user.click(screen.getByRole("tab", { name: "Работы и журнал" }));
+    expect(screen.getByRole("link", { name: "Открыть «Эксплуатация»" })).toHaveAttribute(
+      "href",
+      `/maintenance?branch_id=${BRANCH_1.id}`,
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Аналитика" }));
+    expect(screen.getByRole("link", { name: "Открыть «Аналитика»" })).toHaveAttribute(
+      "href",
+      `/analytics?branch_id=${BRANCH_1.id}`,
+    );
+  });
+
+  it("uploads and deletes branch JPEG photos with Idempotency-Key and If-Match and handles 415", async () => {
+    setupCommonHandlers(REG_MANAGER_USER);
+    const seenUploadKeys: string[] = [];
+    const seenDeleteIfMatch: string[] = [];
+
+    server.use(
+      http.post("/api/v1/branches/:id/photos", async ({ request }) => {
+        seenUploadKeys.push(request.headers.get("idempotency-key") ?? "");
+        if (seenUploadKeys.length === 1) {
+          return HttpResponse.json(
+            {
+              error: {
+                code: "UNSUPPORTED_MEDIA_TYPE",
+                message: "Разрешены только файлы JPEG.",
+                details: [],
+                request_id: "00000000-0000-4000-8000-000000000070",
+              },
+            },
+            { status: 415 },
+          );
+        }
+        return HttpResponse.json(
+          {
+            id: "66666666-6666-4666-8666-666666666602",
+            version: 1,
+            created_at: "2026-11-25T09:00:00Z",
+            updated_at: "2026-11-25T09:00:00Z",
+            archived_at: null,
+            branch_id: BRANCH_1.id,
+            filename: "facade.jpg",
+            mime: "image/jpeg",
+            size: 128,
+            sha256: "abc",
+          },
+          { status: 201 },
+        );
+      }),
+      http.delete("/api/v1/photos/:id", ({ request }) => {
+        seenDeleteIfMatch.push(request.headers.get("if-match") ?? "");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+
+    const fileInput = await screen.findByLabelText("Загрузить JPEG (до 5 МБ)");
+    const jpegFile = new File(["binary"], "facade.jpg", { type: "image/jpeg" });
+    await user.upload(fileInput, jpegFile);
+
+    await user.click(screen.getByRole("button", { name: "Загрузить фото" }));
+    expect(await screen.findByText("Разрешены только файлы JPEG.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Загрузить фото" }));
+    await waitFor(() => {
+      expect(seenUploadKeys).toHaveLength(2);
+    });
+    expect(seenUploadKeys[1]).toBe(seenUploadKeys[0]);
+
+    await user.click(screen.getByRole("button", { name: "Удалить фото" }));
+    await waitFor(() => {
+      expect(seenDeleteIfMatch).toEqual(['"2"']);
+    });
+  });
+
+  it("enforces role permissions for employee (read-only) and maintenance (equipment values yes, branch edit no)", async () => {
+    setupCommonHandlers(EMPLOYEE_USER);
+    renderBranchesApp(["/branches"]);
+    expect(await screen.findByRole("link", { name: "170000" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Добавить отделение" })).not.toBeInTheDocument();
+
+    cleanup();
+    const state = setupCommonHandlers(MAINTENANCE_USER);
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+
+    expect(await screen.findByRole("heading", { name: /Отделение 170000/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Редактировать паспорт" })).not.toBeInTheDocument();
+
+    const branchSection = screen.getByRole("region", {
+      name: "Дополнительные параметры отделения",
+    });
+    expect(
+      within(branchSection).queryByRole("button", { name: "Сохранить параметры" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Карточка / параметры" }));
+    const eqInput = await screen.findByLabelText("Мощность котла, кВт");
+    await user.type(eqInput, "120");
+    await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+
+    expect(await screen.findByText("Дополнительные параметры сохранены.")).toBeInTheDocument();
+    expect(state.getEquipmentValues()).toEqual([
+      { definition_id: EQUIPMENT_CUSTOM_FIELDS[0]!.id, value: "120" },
+    ]);
+  });
+
+  it("collects multi-page settlements (>100) without exceeding limit=100 and creates equipment atomically with required custom_values (R1, R2)", async () => {
+    const extraSettlements: SettlementSchema[] = Array.from({ length: 105 }, (_, index) => ({
+      id: `22222222-2222-4222-8222-${String(1000 + index).padStart(12, "0")}`,
+      version: 1,
+      created_at: "2026-11-25T09:00:00Z",
+      updated_at: "2026-11-25T09:00:00Z",
+      archived_at: null,
+      region_id: REGION_TVER.id,
+      name: `Город-${index + 1}`,
+      code: `city-${index + 1}`,
+    }));
+    const requiredEqField: CustomFieldSchema = {
+      ...EQUIPMENT_CUSTOM_FIELDS[0]!,
+      required: true,
+    };
+
+    const state = setupCommonHandlers(REG_MANAGER_USER, {
+      extraSettlements,
+      equipmentFieldsOverride: [requiredEqField],
+    });
+    const user = userEvent.setup();
+    renderBranchesApp(["/branches"]);
+
+    const regionFilter = await screen.findByLabelText("Регион");
+    await within(regionFilter).findByRole("option", { name: REGION_TVER.name });
+    await user.selectOptions(regionFilter, REGION_TVER.id);
+    await waitFor(() => {
+      expect(
+        within(screen.getByLabelText("Населённый пункт")).getByRole("option", {
+          name: "Город-105",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(await screen.findByRole("link", { name: "170000" }));
+    await user.click(await screen.findByRole("button", { name: "Добавить оборудование" }));
+
+    await user.type(screen.getByLabelText("Наименование *"), "Новый теплосчётчик");
+    await user.selectOptions(screen.getByLabelText("Тип оборудования *"), EQUIPMENT_TYPE_BOILER.id);
+
+    await user.click(screen.getByRole("button", { name: "Сохранить оборудование" }));
+    expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Наименование *")).toHaveValue("Новый теплосчётчик");
+    expect(state.createdEquipmentPayloads).toHaveLength(0);
+
+    await user.type(screen.getByLabelText("Мощность котла, кВт *"), "75");
+    await user.click(screen.getByRole("button", { name: "Сохранить оборудование" }));
+    expect(await screen.findByText("Новый теплосчётчик")).toBeInTheDocument();
+    expect(state.createdEquipmentPayloads[0]?.custom_values).toEqual([
+      { definition_id: requiredEqField.id, value: "75" },
+    ]);
+  });
+});

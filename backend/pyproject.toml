@@ -1,0 +1,30 @@
+[project]
+name = "postcode-energy-control-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "contract: OpenAPI and schema contract verification",
+    "unit: isolated domain and utility tests",
+    "integration: API and storage integration tests",
+    "storage: JSON UnitOfWork, lock, crash, and concurrency tests",
+    "api: HTTP endpoint and RBAC tests",
+    "domain: calculation, anomaly, and leaderboard tests",
+    "seed: synthetic dataset generation tests",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

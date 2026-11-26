@@ -1,0 +1,115 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Header, Request, Response, UploadFile
+
+from app.api.dependencies import (
+    enforce_write_rate_limit,
+    get_app_settings,
+    get_clock,
+    get_uow,
+    require_permission,
+)
+from app.api.routes.catalogs import require_if_match
+from app.config import Settings
+from app.domain.access import PermissionAction
+from app.domain.clock import Clock
+from app.schemas.media import MediaDTO
+from app.services.auth import AuthenticatedContext
+from app.services.media import MAX_PHOTO_BYTES, MediaService
+from app.storage.json_uow import JsonUnitOfWork
+
+router = APIRouter(prefix="/api/v1")
+
+
+def get_media_service(
+    uow: Annotated[JsonUnitOfWork, Depends(get_uow)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> MediaService:
+    assert settings.media_dir is not None
+    return MediaService(uow, settings.media_dir)
+
+
+@router.post(
+    "/branches/{id}/photos",
+    response_model=MediaDTO,
+    status_code=201,
+    operation_id="uploadPhoto",
+    summary="Загрузить фотографию отделения",
+)
+def upload_branch_photo(
+    id: UUID,
+    request: Request,
+    response: Response,
+    file: Annotated[UploadFile, File(...)],
+    idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.PHOTO_WRITE))
+    ],
+    _: Annotated[AuthenticatedContext, Depends(enforce_write_rate_limit)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    service: Annotated[MediaService, Depends(get_media_service)],
+) -> MediaDTO:
+    raw_bytes = file.file.read(MAX_PHOTO_BYTES + 1)
+    outcome = service.upload_branch_photo(
+        auth,
+        id,
+        raw_bytes,
+        idempotency_key=idempotency_key,
+        route=f"POST /branches/{id}/photos",
+        request_id=request.state.request_id,
+        now=clock.now(),
+    )
+    response.headers["ETag"] = f'"{outcome.version}"'
+    return outcome.dto
+
+
+@router.get(
+    "/photos/{id}",
+    operation_id="getPhoto",
+    summary="Получить фотографию отделения",
+    responses={
+        200: {
+            "content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}},
+            "description": "JPEG",
+        }
+    },
+)
+def get_photo(
+    id: UUID,
+    auth: Annotated[AuthenticatedContext, Depends(require_permission(PermissionAction.PHOTO_READ))],
+    service: Annotated[MediaService, Depends(get_media_service)],
+) -> Response:
+    jpeg_bytes = service.get_photo_bytes(auth, id)
+    return Response(
+        content=jpeg_bytes,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.delete(
+    "/photos/{id}",
+    status_code=204,
+    operation_id="deletePhoto",
+    summary="Удалить фотографию отделения",
+)
+def delete_photo(
+    id: UUID,
+    request: Request,
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.PHOTO_WRITE))
+    ],
+    _: Annotated[AuthenticatedContext, Depends(enforce_write_rate_limit)],
+    expected_version: Annotated[int, Depends(require_if_match)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    service: Annotated[MediaService, Depends(get_media_service)],
+) -> Response:
+    service.delete_photo(
+        auth,
+        id,
+        expected_version=expected_version,
+        request_id=request.state.request_id,
+        now=clock.now(),
+    )
+    return Response(status_code=204)

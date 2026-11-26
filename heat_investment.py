@@ -1,9 +1,15 @@
-"""Screen a weather-control investment using one complete year of heat cards."""
+"""Screen and compare heating measures using one year of heat cards."""
 
+import argparse
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+
+DEFAULT_INVESTMENT = Path(__file__).resolve().parent / "heat_results/heat_cards/demo/investment.csv"
 
 
 def add_local_context(cards):
@@ -70,3 +76,92 @@ def investment_screen(cards, branches, year, *, installation=40000., annual_serv
     result["pays_back_in_one_year"] = net.ge(installation).astype("boolean").where(eligible)
     result["is_synthetic"] = True
     return result.sort_values(["annual_net_scenario_rub", "branch_id"], ascending=[False, True])
+
+
+def compare_measures(screen_row, horizon_years, *, regulation, automation):
+    """Compare heat measures against the current operating mode using an annual screen row."""
+    if not isinstance(horizon_years, int) or horizon_years <= 0:
+        raise ValueError("Горизонт расчёта должен быть целым положительным числом лет.")
+
+    status = screen_row["status"]
+    baseline = None
+    if status == "fixed_rent":
+        baseline = 0.
+    elif status == "inspect_repeated_events":
+        baseline = float(screen_row["observed_above_bound_rub"])
+        if not math.isfinite(baseline) or baseline < 0:
+            raise ValueError("В годовой выгрузке нет корректной суммы превышения.")
+
+    scenarios = []
+    for name, (capital, service, share) in (
+        ("current_mode", (0., 0., 0.)),
+        ("manual_regulation", regulation),
+        ("weather_automation", automation),
+    ):
+        if not all(map(math.isfinite, (capital, service, share))) or (
+                capital < 0 or service < 0 or not 0 <= share <= 1):
+            raise ValueError("Затраты должны быть конечными и неотрицательными, доля эффекта от 0 до 1.")
+        gross = None if baseline is None else baseline * share
+        if name == "current_mode":
+            gross = 0.
+        net = None if gross is None else gross - service
+        if net is not None and not math.isfinite(net * horizon_years - capital):
+            raise ValueError("Результат выходит за допустимый диапазон чисел.")
+        payback = capital / net if net is not None and net > 0 else None
+        if payback is not None and not math.isfinite(payback):
+            raise ValueError("Срок окупаемости выходит за допустимый диапазон чисел.")
+        scenarios.append({
+            "measure": name,
+            "capital_rub": capital,
+            "annual_service_rub": service,
+            "recoverable_share": share,
+            "annual_gross_scenario_rub": None if gross is None else round(gross, 2),
+            "annual_net_scenario_rub": None if net is None else round(net, 2),
+            "net_over_horizon_rub": None if net is None else round(net * horizon_years - capital, 2),
+            "simple_payback_years": None if payback is None else round(payback, 2),
+        })
+
+    return {
+        "branch_id": str(screen_row["branch_id"]),
+        "year": int(screen_row["year"]),
+        "is_synthetic": bool(screen_row["is_synthetic"]),
+        "screen_status": status,
+        "priced_months": int(screen_row["priced_months"]),
+        "individual_alert_months": int(screen_row["flagged_months"]),
+        "heat_bill_reduction_basis_rub": baseline,
+        "horizon_years": horizon_years,
+        "scenarios": scenarios,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Сравнение мер по отоплению для одного ОПС.")
+    parser.add_argument("branch_id", help="ID ОПС из годовой выгрузки, например OPS-1086")
+    parser.add_argument("--investment-csv", type=Path, default=DEFAULT_INVESTMENT)
+    parser.add_argument("--year", type=int, default=2025)
+    parser.add_argument("--horizon-years", type=int, default=5)
+    parser.add_argument("--manual-capex", type=float, default=4000.)
+    parser.add_argument("--manual-service", type=float, default=1500.)
+    parser.add_argument("--manual-share", type=float, default=.2)
+    parser.add_argument("--automation-capex", type=float, default=40000.)
+    parser.add_argument("--automation-service", type=float, default=1000.)
+    parser.add_argument("--automation-share", type=float, default=.5)
+    args = parser.parse_args()
+
+    try:
+        screen = pd.read_csv(args.investment_csv, dtype={"is_synthetic": "boolean"})
+        rows = screen.loc[screen.branch_id.eq(args.branch_id) & screen.year.eq(args.year)]
+        if len(rows) != 1:
+            raise ValueError("В выгрузке должна быть ровно одна строка для указанного ОПС и года.")
+        result = compare_measures(
+            rows.iloc[0], args.horizon_years,
+            regulation=(args.manual_capex, args.manual_service, args.manual_share),
+            automation=(args.automation_capex, args.automation_service, args.automation_share),
+        )
+    except (OSError, KeyError, ValueError, TypeError, AttributeError) as error:
+        parser.error(str(error))
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

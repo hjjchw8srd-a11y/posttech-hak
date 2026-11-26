@@ -5,5 +5,21 @@
   "calibration_year": 2024,
   "report_year": 2025,
   "card_count": 12957,
-  "queue_count": 769
+  "queue_count": 770,
+  "location_reviews": 37,
+  "model": {
+    "family": "lgb",
+    "mode": "specific",
+    "leaves": 31,
+    "minimum": 15,
+    "rate": 0.035,
+    "rounds": 490
+  },
+  "investment_scenario": {
+    "installation_rub": 40000.0,
+    "yearly_service_rub": 1000.0,
+    "recoverable_share": 0.5,
+    "observed_year": 2025,
+    "branches": 2000
+  }
 }

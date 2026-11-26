@@ -9,10 +9,10 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from evaluate_heat_alerts import (
-    PREVIOUS, apply_bounds, fit_alert_models, money, per_gcal_rate, score, tariff_records,
-)
-from tune_heat import TARGET, make_split, table
+from evaluate_heat_alerts import money, per_gcal_rate, tariff_records
+from heat_investment import add_local_context, investment_screen
+from heat_norm import BUNDLE, periods, score_bundle
+from tune_heat import TARGET, table
 
 
 RECOMMENDATIONS = {
@@ -37,6 +37,7 @@ def build_cards(scored, calibration, tariffs, registry):
     if cards.region_code.isna().any():
         raise ValueError("Scored intervals must reference the archive branch registry")
     cards["actual_gcal"] = cards[TARGET]
+    cards["heat_history_source"] = np.where(cards.past_intensity.notna(), "branch", "training_median")
     cards["alert_threshold_gcal"] = cards.q95_cal95
     cards["above_threshold"] = cards.actual_gcal.gt(cards.alert_threshold_gcal)
     cards["excess_gcal"] = (cards.actual_gcal - cards.expected_gcal).clip(lower=0)
@@ -78,29 +79,41 @@ def build_cards(scored, calibration, tariffs, registry):
         "alert_threshold_gcal", "above_threshold", "excess_gcal", "excess_rub", "excess_price_status",
         "variable_rate_rub_per_gcal", "payment_scheme", "cost_rub", "cost_status", "avg_temp_c", "hdd_18",
         "prior_gcal", "prior_hdd", "prior_bill_rub", "prior_rate", "area_source",
-        "assessment", "recommendation_ru", "is_synthetic",
+        "assessment", "recommendation_ru", "is_synthetic", "weather_reference_gcal",
+        "model_adjustment_gcal", "heat_history_source",
     ]].sort_values(["start_date", "branch_id", "interval_id"])
 
 
-def export(archive_path, output):
-    settings = pd.read_csv(PREVIOUS / "search.csv").iloc[0]
+def export(archive_path, output, *, installation=40000., annual_service=1000., recoverable_share=.5):
     with ZipFile(archive_path) as archive:
-        train, future = make_split(archive, 2024, through_year=2025)
-        calibration = future[future.end_date.le("2025-01-01")]
-        demo = future[future.start_date.ge("2025-01-01")]
-        point, quantile, _, corrections, _ = fit_alert_models(train, calibration, settings)
-        scored = apply_bounds(score(point, quantile, demo), corrections)
-        registry = table(archive, "branches")[["branch_id", "location_id"]].merge(
+        _, previous_year, demo = periods(archive)
+        scored = score_bundle(demo)
+        branches = table(archive, "branches")
+        registry = branches[["branch_id", "location_id"]].merge(
             table(archive, "locations")[["location_id", "settlement_name", "region_code", "region_name"]],
             on="location_id", validate="many_to_one",
         )
-        cards = build_cards(scored, calibration, tariff_records(archive), registry)
+        cards = add_local_context(build_cards(scored, previous_year, tariff_records(archive), registry))
+        cards.loc[cards.review_scope.eq("location_and_branch"), "recommendation_ru"] = (
+            "Сопоставить даты отопительного сезона и режим теплоснабжения в городе. "
+            "Проверить температуру и настройки отделения.")
+    measures = investment_screen(cards, branches, 2025, installation=installation,
+                                 annual_service=annual_service, recoverable_share=recoverable_share)
     queue = cards[cards.assessment.isin(["check_heating", "verify_readings"])].sort_values(
         ["excess_rub", "excess_gcal", "interval_id"], ascending=[False, False, True]
     )
+    shared = queue[queue.review_scope.eq("location_and_branch")]
+    city_reviews = shared.groupby(["report_month", "location_id", "settlement_name", "region_name"],
+                                  as_index=False).agg(
+        flagged_branches=("branch_id", "nunique"), other_branches_scored=("other_branches_scored", "first"))
+    city_reviews["assessed_branches"] = city_reviews.pop("other_branches_scored") + 1
+    city_reviews["is_synthetic"] = True
     output.mkdir(parents=True, exist_ok=True)
     cards.to_csv(output / "cards.csv", index=False, lineterminator="\n")
     queue.to_csv(output / "review_queue.csv", index=False, lineterminator="\n")
+    city_reviews.to_csv(output / "location_reviews.csv", index=False, lineterminator="\n")
+    measures.to_csv(output / "investment.csv", index=False, lineterminator="\n")
+    model_spec = json.loads((BUNDLE / "model.json").read_text(encoding="utf-8"))["spec"]
     metadata = {
         "is_synthetic": True,
         "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
@@ -109,6 +122,11 @@ def export(archive_path, output):
         "report_year": 2025,
         "card_count": len(cards),
         "queue_count": len(queue),
+        "location_reviews": len(city_reviews),
+        "model": model_spec,
+        "investment_scenario": {"installation_rub": installation, "yearly_service_rub": annual_service,
+                                "recoverable_share": recoverable_share, "observed_year": 2025,
+                                "branches": len(measures)},
     }
     (output / "manifest.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Exported {len(cards)} cards and {len(queue)} reviews")
@@ -118,8 +136,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--installation-rub", type=float, default=40000.)
+    parser.add_argument("--annual-service-rub", type=float, default=1000.)
+    parser.add_argument("--recoverable-share", type=float, default=.5)
     args = parser.parse_args()
-    export(args.archive, args.output)
+    export(args.archive, args.output, installation=args.installation_rub,
+           annual_service=args.annual_service_rub, recoverable_share=args.recoverable_share)
 
 
 if __name__ == "__main__":

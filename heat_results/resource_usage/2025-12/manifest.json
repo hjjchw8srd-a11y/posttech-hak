@@ -1,0 +1,12 @@
+{
+  "month": "2025-12",
+  "is_synthetic": true,
+  "seed": 42,
+  "generator": "utilities-v1",
+  "archive_sha256": "007c1e16185221be09543379cae69063380fbd62c7fc2bd437f984d3c01abb26",
+  "measured_branches": {
+    "electricity": 2000,
+    "water": 2000,
+    "heat": 1083
+  }
+}

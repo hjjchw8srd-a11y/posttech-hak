@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "spec": {
+    "family": "lgb",
+    "mode": "specific",
+    "leaves": 31,
+    "minimum": 15,
+    "rate": 0.035,
+    "rounds": 490
+  },
+  "reference": 3.0183408851853664e-05,
+  "corrections": {
+    "point_cal95": {
+      "one_month_cold": 0.12990866568202059,
+      "one_month_other": 0.26967271878887833,
+      "long": 0.34765542190069776
+    },
+    "q95_cal95": {
+      "one_month_cold": 0.006149861563486705,
+      "one_month_other": 0.010646911671499448,
+      "long": 0.035330140349230724
+    },
+    "point_cal99": {
+      "one_month_cold": 0.4739336384098167,
+      "one_month_other": 0.8713062511094327,
+      "long": 0.5181031174778553
+    },
+    "q95_cal99": {
+      "one_month_cold": 0.10805241211210773,
+      "one_month_other": 0.3415172591392066,
+      "long": 0.20845727997160068
+    }
+  },
+  "calibration_sizes": {
+    "one_month_cold": 3864,
+    "one_month_other": 2667,
+    "long": 105
+  }
+}

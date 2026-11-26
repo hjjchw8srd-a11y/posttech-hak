@@ -1,2 +1,3 @@
 # LightGBM stores byte offsets in this file.
 heat_results/lightgbm/model.txt text eol=lf
+heat_results/heat_norm/*.txt text eol=lf

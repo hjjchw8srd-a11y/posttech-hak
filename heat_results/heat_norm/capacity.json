@@ -1,0 +1,29 @@
+{
+  "is_synthetic": true,
+  "branch_rows": 30000,
+  "seed_profiles": 1083,
+  "month": "2025-12",
+  "python": "3.11.9",
+  "os": "Windows",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "trials": [
+    {
+      "weather_s": 0.15461190000496572,
+      "load_and_score_s": 0.6169886999996379,
+      "total_s": 0.7716006000046036
+    },
+    {
+      "weather_s": 0.11958109999977751,
+      "load_and_score_s": 0.6537289999978384,
+      "total_s": 0.7733100999976159
+    },
+    {
+      "weather_s": 0.11210030000074767,
+      "load_and_score_s": 0.6788570999997319,
+      "total_s": 0.7909574000004795
+    }
+  ],
+  "median_total_s": 0.7733100999976159,
+  "scope": "Replicated measured profiles with precomputed history. Weather join, model loading, point and calibrated bound. Excludes import, history construction, site and I/O export."
+}

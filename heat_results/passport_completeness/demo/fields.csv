@@ -1,0 +1,15 @@
+field,required,filled_branches,applicable_branches,missing_branches,completion_pct,is_synthetic
+object_type,True,2000,2000,0,100.0,True
+placement_type,True,2000,2000,0,100.0,True
+total_area_m2,True,2000,2000,0,100.0,True
+heated_area_m2,True,2000,2000,0,100.0,True
+avg_ceiling_height_m,False,1396,2000,604,69.8,True
+building_floors,True,2000,2000,0,100.0,True
+build_year,False,1334,2000,666,66.7,True
+wall_material,False,1385,2000,615,69.25,True
+insulation_level,False,1308,2000,692,65.4,True
+window_type,False,1393,2000,607,69.65,True
+adjacent_heated_spaces,False,759,1090,331,69.633,True
+heating_type,True,2000,2000,0,100.0,True
+weather_automation,False,1236,1747,511,70.7499,True
+weekly_schedule,True,2000,2000,0,100.0,True

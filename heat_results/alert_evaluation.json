@@ -1,0 +1,1017 @@
+{
+  "versions": {
+    "lightgbm": "4.6.0",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.3"
+  },
+  "archive_sha256": {
+    "original": "b41aae809cdc24339efc34b6b8c1ccbf7a9ed909ebf81ef4cd6e72623602d3fc",
+    "holdout": "6e3eddd3ca73479e6625621c5b3d327b3ffc9f3e6aa3dc242a077e4e6d82b8fb"
+  },
+  "dataset_seeds": {
+    "original": 42,
+    "holdout": 43
+  },
+  "reproduction": {
+    "training_intervals": 22147,
+    "scored_intervals": 11074,
+    "mae_gcal": 0.1311197444029252,
+    "rmse_gcal": 0.3232904920173577,
+    "refit_max_delta_gcal": 3.552713678800501e-15,
+    "loaded_model_max_delta_gcal": 3.552713678800501e-15
+  },
+  "alert_training_intervals": 11081,
+  "calibration": {
+    "cohort_sizes": {
+      "one_month_cold": 6253,
+      "one_month_other": 4621,
+      "long": 182
+    },
+    "corrections": {
+      "point_cal95": {
+        "one_month_cold": 0.1173586876184105,
+        "one_month_other": 0.1928065889194691,
+        "long": 0.35065297341038604
+      },
+      "q95_cal95": {
+        "one_month_cold": 0.014854339776458513,
+        "one_month_other": 0.0,
+        "long": 0.03924562081210938
+      },
+      "point_cal99": {
+        "one_month_cold": 0.26425971191411973,
+        "one_month_other": 0.7208633460158913,
+        "long": 1.004325523917926
+      },
+      "q95_cal99": {
+        "one_month_cold": 0.06090023433243848,
+        "one_month_other": 0.28315771439836745,
+        "long": 0.8543151894376813
+      }
+    },
+    "normal_intervals": {
+      "all": {
+        "intervals": 11056,
+        "rates": {
+          "q95_raw": {
+            "alerts": 667,
+            "per_100": 6.032923299565847
+          },
+          "point_cal95": {
+            "alerts": 549,
+            "per_100": 4.965629522431259
+          },
+          "q95_cal95": {
+            "alerts": 485,
+            "per_100": 4.386758321273517
+          },
+          "point_cal99": {
+            "alerts": 106,
+            "per_100": 0.9587554269175109
+          },
+          "q95_cal99": {
+            "alerts": 106,
+            "per_100": 0.9587554269175109
+          }
+        }
+      },
+      "positive_heat": {
+        "intervals": 7312,
+        "rates": {
+          "q95_raw": {
+            "alerts": 667,
+            "per_100": 9.12199124726477
+          },
+          "point_cal95": {
+            "alerts": 549,
+            "per_100": 7.5082056892779
+          },
+          "q95_cal95": {
+            "alerts": 485,
+            "per_100": 6.632932166301969
+          },
+          "point_cal99": {
+            "alerts": 106,
+            "per_100": 1.449671772428884
+          },
+          "q95_cal99": {
+            "alerts": 106,
+            "per_100": 1.449671772428884
+          }
+        }
+      },
+      "one_month_cold": {
+        "intervals": 6253,
+        "rates": {
+          "q95_raw": {
+            "alerts": 472,
+            "per_100": 7.54837677914601
+          },
+          "point_cal95": {
+            "alerts": 311,
+            "per_100": 4.973612665920358
+          },
+          "q95_cal95": {
+            "alerts": 296,
+            "per_100": 4.733727810650888
+          },
+          "point_cal99": {
+            "alerts": 61,
+            "per_100": 0.9755317447625139
+          },
+          "q95_cal99": {
+            "alerts": 61,
+            "per_100": 0.9755317447625139
+          }
+        }
+      },
+      "one_month_other": {
+        "intervals": 4621,
+        "rates": {
+          "q95_raw": {
+            "alerts": 181,
+            "per_100": 3.916901103657217
+          },
+          "point_cal95": {
+            "alerts": 230,
+            "per_100": 4.97727764553127
+          },
+          "q95_cal95": {
+            "alerts": 181,
+            "per_100": 3.916901103657217
+          },
+          "point_cal99": {
+            "alerts": 45,
+            "per_100": 0.9738151915169876
+          },
+          "q95_cal99": {
+            "alerts": 45,
+            "per_100": 0.9738151915169876
+          }
+        }
+      },
+      "long": {
+        "intervals": 182,
+        "rates": {
+          "q95_raw": {
+            "alerts": 14,
+            "per_100": 7.6923076923076925
+          },
+          "point_cal95": {
+            "alerts": 8,
+            "per_100": 4.395604395604396
+          },
+          "q95_cal95": {
+            "alerts": 8,
+            "per_100": 4.395604395604396
+          },
+          "point_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "q95_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          }
+        }
+      }
+    }
+  },
+  "original_2025": {
+    "normal_intervals": {
+      "all": {
+        "intervals": 11073,
+        "rates": {
+          "q95_raw": {
+            "alerts": 636,
+            "per_100": 5.743700894066649
+          },
+          "point_cal95": {
+            "alerts": 640,
+            "per_100": 5.779824799060779
+          },
+          "q95_cal95": {
+            "alerts": 446,
+            "per_100": 4.02781540684548
+          },
+          "point_cal99": {
+            "alerts": 136,
+            "per_100": 1.2282127698004155
+          },
+          "q95_cal99": {
+            "alerts": 109,
+            "per_100": 0.9843764110900387
+          }
+        }
+      },
+      "positive_heat": {
+        "intervals": 7320,
+        "rates": {
+          "q95_raw": {
+            "alerts": 636,
+            "per_100": 8.688524590163935
+          },
+          "point_cal95": {
+            "alerts": 640,
+            "per_100": 8.743169398907105
+          },
+          "q95_cal95": {
+            "alerts": 446,
+            "per_100": 6.092896174863388
+          },
+          "point_cal99": {
+            "alerts": 136,
+            "per_100": 1.8579234972677594
+          },
+          "q95_cal99": {
+            "alerts": 109,
+            "per_100": 1.489071038251366
+          }
+        }
+      },
+      "one_month_cold": {
+        "intervals": 6297,
+        "rates": {
+          "q95_raw": {
+            "alerts": 445,
+            "per_100": 7.0668572336033035
+          },
+          "point_cal95": {
+            "alerts": 383,
+            "per_100": 6.082261394314753
+          },
+          "q95_cal95": {
+            "alerts": 263,
+            "per_100": 4.176592027949817
+          },
+          "point_cal99": {
+            "alerts": 78,
+            "per_100": 1.2386850881372082
+          },
+          "q95_cal99": {
+            "alerts": 73,
+            "per_100": 1.1592821978720025
+          }
+        }
+      },
+      "one_month_other": {
+        "intervals": 4602,
+        "rates": {
+          "q95_raw": {
+            "alerts": 170,
+            "per_100": 3.694046066927423
+          },
+          "point_cal95": {
+            "alerts": 246,
+            "per_100": 5.345501955671447
+          },
+          "q95_cal95": {
+            "alerts": 170,
+            "per_100": 3.694046066927423
+          },
+          "point_cal99": {
+            "alerts": 57,
+            "per_100": 1.2385919165580181
+          },
+          "q95_cal99": {
+            "alerts": 35,
+            "per_100": 0.7605388961321164
+          }
+        }
+      },
+      "long": {
+        "intervals": 174,
+        "rates": {
+          "q95_raw": {
+            "alerts": 21,
+            "per_100": 12.068965517241379
+          },
+          "point_cal95": {
+            "alerts": 11,
+            "per_100": 6.321839080459771
+          },
+          "q95_cal95": {
+            "alerts": 13,
+            "per_100": 7.471264367816093
+          },
+          "point_cal99": {
+            "alerts": 1,
+            "per_100": 0.5747126436781609
+          },
+          "q95_cal99": {
+            "alerts": 1,
+            "per_100": 0.5747126436781609
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "cold_snap": {
+        "interval_id": "INT-008072",
+        "branch_id": "OPS-0281",
+        "scored": true,
+        "start": "2025-02-01",
+        "end_exclusive": "2025-03-01",
+        "duration_days": 28,
+        "actual_gcal": 4.009,
+        "expected_gcal": 3.9016808698414644,
+        "bounds_gcal": {
+          "q95_raw": 4.621850754047774,
+          "point_cal95": 4.359577016231917,
+          "q95_cal95": 4.679807647387707,
+          "point_cal99": 4.932737932486602,
+          "q95_cal99": 4.859464033311512
+        },
+        "alerts": {
+          "q95_raw": false,
+          "point_cal95": false,
+          "q95_cal95": false,
+          "point_cal99": false,
+          "q95_cal99": false
+        },
+        "peer_group_size": 7,
+        "peer_group_rates": {
+          "q95_raw": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "point_cal95": {
+            "alerts": 1,
+            "per_100": 14.285714285714285
+          },
+          "q95_cal95": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "point_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "q95_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          }
+        }
+      },
+      "overheat": {
+        "interval_id": "INT-036389",
+        "branch_id": "OPS-1285",
+        "scored": true,
+        "start": "2025-03-01",
+        "end_exclusive": "2025-04-01",
+        "duration_days": 31,
+        "actual_gcal": 3.852,
+        "expected_gcal": 1.264714598730734,
+        "bounds_gcal": {
+          "q95_raw": 1.277931646202137,
+          "point_cal95": 1.4131398442496177,
+          "q95_cal95": 1.2967181465719309,
+          "point_cal99": 1.5989277142448994,
+          "q95_cal99": 1.3549530616284946
+        },
+        "alerts": {
+          "q95_raw": true,
+          "point_cal95": true,
+          "q95_cal95": true,
+          "point_cal99": true,
+          "q95_cal99": true
+        },
+        "true_excess_gcal": 2.5,
+        "estimated_excess_gcal": 2.587285401269266,
+        "true_excess_rub": 6089.88,
+        "estimated_excess_rub": 6302.5
+      },
+      "tariff_hike": {
+        "interval_id": "INT-017162",
+        "branch_id": "OPS-0617",
+        "scored": true,
+        "start": "2025-11-01",
+        "end_exclusive": "2025-12-01",
+        "duration_days": 30,
+        "actual_gcal": 1.097,
+        "expected_gcal": 1.033533074823658,
+        "bounds_gcal": {
+          "q95_raw": 1.1105459214693483,
+          "point_cal95": 1.154827160095183,
+          "q95_cal95": 1.1258983729329868,
+          "point_cal99": 1.3066542274302722,
+          "q95_cal99": 1.1734883279164348
+        },
+        "alerts": {
+          "q95_raw": false,
+          "point_cal95": false,
+          "q95_cal95": false,
+          "point_cal99": false,
+          "q95_cal99": false
+        },
+        "prior_bill_rub": 2624.25,
+        "current_bill_rub": 3956.65
+      },
+      "missing_reading": {
+        "interval_id": "INT-046384",
+        "branch_id": "OPS-1648",
+        "scored": true,
+        "start": "2025-01-01",
+        "end_exclusive": "2025-03-01",
+        "duration_days": 59,
+        "actual_gcal": 19.376,
+        "expected_gcal": 18.050366519459015,
+        "bounds_gcal": {
+          "q95_raw": 18.050366519459015,
+          "point_cal95": 24.3797812106546,
+          "q95_cal95": 18.569439452467645,
+          "point_cal99": 36.17881033102528,
+          "q95_cal99": 33.28174390501657
+        },
+        "alerts": {
+          "q95_raw": true,
+          "point_cal95": false,
+          "q95_cal95": true,
+          "point_cal99": false,
+          "q95_cal99": false
+        }
+      }
+    }
+  },
+  "holdout_2025": {
+    "normal_intervals": {
+      "all": {
+        "intervals": 11272,
+        "rates": {
+          "q95_raw": {
+            "alerts": 739,
+            "per_100": 6.556068133427963
+          },
+          "point_cal95": {
+            "alerts": 787,
+            "per_100": 6.981902058197304
+          },
+          "q95_cal95": {
+            "alerts": 544,
+            "per_100": 4.82611781405252
+          },
+          "point_cal99": {
+            "alerts": 186,
+            "per_100": 1.6501064584811924
+          },
+          "q95_cal99": {
+            "alerts": 168,
+            "per_100": 1.4904187366926898
+          }
+        }
+      },
+      "positive_heat": {
+        "intervals": 7562,
+        "rates": {
+          "q95_raw": {
+            "alerts": 739,
+            "per_100": 9.772546945252579
+          },
+          "point_cal95": {
+            "alerts": 787,
+            "per_100": 10.407299656175613
+          },
+          "q95_cal95": {
+            "alerts": 544,
+            "per_100": 7.193864057127744
+          },
+          "point_cal99": {
+            "alerts": 186,
+            "per_100": 2.4596667548267654
+          },
+          "q95_cal99": {
+            "alerts": 168,
+            "per_100": 2.221634488230627
+          }
+        }
+      },
+      "one_month_cold": {
+        "intervals": 6475,
+        "rates": {
+          "q95_raw": {
+            "alerts": 573,
+            "per_100": 8.84942084942085
+          },
+          "point_cal95": {
+            "alerts": 490,
+            "per_100": 7.567567567567568
+          },
+          "q95_cal95": {
+            "alerts": 385,
+            "per_100": 5.9459459459459465
+          },
+          "point_cal99": {
+            "alerts": 137,
+            "per_100": 2.1158301158301156
+          },
+          "q95_cal99": {
+            "alerts": 131,
+            "per_100": 2.023166023166023
+          }
+        }
+      },
+      "one_month_other": {
+        "intervals": 4614,
+        "rates": {
+          "q95_raw": {
+            "alerts": 147,
+            "per_100": 3.1859557867360206
+          },
+          "point_cal95": {
+            "alerts": 290,
+            "per_100": 6.285218899003034
+          },
+          "q95_cal95": {
+            "alerts": 147,
+            "per_100": 3.1859557867360206
+          },
+          "point_cal99": {
+            "alerts": 48,
+            "per_100": 1.0403120936280885
+          },
+          "q95_cal99": {
+            "alerts": 36,
+            "per_100": 0.7802340702210664
+          }
+        }
+      },
+      "long": {
+        "intervals": 183,
+        "rates": {
+          "q95_raw": {
+            "alerts": 19,
+            "per_100": 10.382513661202186
+          },
+          "point_cal95": {
+            "alerts": 7,
+            "per_100": 3.825136612021858
+          },
+          "q95_cal95": {
+            "alerts": 12,
+            "per_100": 6.557377049180328
+          },
+          "point_cal99": {
+            "alerts": 1,
+            "per_100": 0.546448087431694
+          },
+          "q95_cal99": {
+            "alerts": 1,
+            "per_100": 0.546448087431694
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "cold_snap": {
+        "interval_id": "INT-007875",
+        "branch_id": "OPS-0262",
+        "scored": true,
+        "start": "2025-02-01",
+        "end_exclusive": "2025-03-01",
+        "duration_days": 28,
+        "actual_gcal": 1.99,
+        "expected_gcal": 2.293792923476282,
+        "bounds_gcal": {
+          "q95_raw": 3.3074689240543282,
+          "point_cal95": 2.5629894506438555,
+          "q95_cal95": 3.341541703516481,
+          "point_cal99": 2.8999499806247706,
+          "q95_cal99": 3.447161450604123
+        },
+        "alerts": {
+          "q95_raw": false,
+          "point_cal95": false,
+          "q95_cal95": false,
+          "point_cal99": false,
+          "q95_cal99": false
+        },
+        "peer_group_size": 8,
+        "peer_group_rates": {
+          "q95_raw": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "point_cal95": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "q95_cal95": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "point_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          },
+          "q95_cal99": {
+            "alerts": 0,
+            "per_100": 0.0
+          }
+        }
+      },
+      "overheat": {
+        "interval_id": "INT-037235",
+        "branch_id": "OPS-1289",
+        "scored": true,
+        "start": "2025-03-01",
+        "end_exclusive": "2025-04-01",
+        "duration_days": 31,
+        "actual_gcal": 4.099,
+        "expected_gcal": 1.3596310217600382,
+        "bounds_gcal": {
+          "q95_raw": 1.5186239240423445,
+          "point_cal95": 1.5191955341190748,
+          "q95_cal95": 1.5388203452101816,
+          "point_cal99": 1.7189267238798462,
+          "q95_cal99": 1.6014257718731835
+        },
+        "alerts": {
+          "q95_raw": true,
+          "point_cal95": true,
+          "q95_cal95": true,
+          "point_cal99": true,
+          "q95_cal99": true
+        },
+        "true_excess_gcal": 2.5,
+        "estimated_excess_gcal": 2.7393689782399617,
+        "true_excess_rub": 6045.88,
+        "estimated_excess_rub": 6624.75
+      },
+      "tariff_hike": {
+        "interval_id": "INT-017390",
+        "branch_id": "OPS-0603",
+        "scored": true,
+        "start": "2025-11-01",
+        "end_exclusive": "2025-12-01",
+        "duration_days": 30,
+        "actual_gcal": 2.442,
+        "expected_gcal": 2.568262355139438,
+        "bounds_gcal": {
+          "q95_raw": 2.7701548197474883,
+          "point_cal95": 2.8696702545983706,
+          "q95_cal95": 2.808304661405817,
+          "point_cal99": 3.2469506252284646,
+          "q95_cal99": 2.9265625990026605
+        },
+        "alerts": {
+          "q95_raw": false,
+          "point_cal95": false,
+          "q95_cal95": false,
+          "point_cal99": false,
+          "q95_cal99": false
+        },
+        "prior_bill_rub": 6072.48,
+        "current_bill_rub": 8719.41
+      },
+      "missing_reading": {
+        "interval_id": "INT-047170",
+        "branch_id": "OPS-1640",
+        "scored": true,
+        "start": "2025-01-01",
+        "end_exclusive": "2025-03-01",
+        "duration_days": 59,
+        "actual_gcal": 4.601,
+        "expected_gcal": 5.5111447540366,
+        "bounds_gcal": {
+          "q95_raw": 5.5111447540366,
+          "point_cal95": 7.443644048934584,
+          "q95_cal95": 5.5111447540366,
+          "point_cal99": 11.046128096521938,
+          "q95_cal99": 9.768573772520721
+        },
+        "alerts": {
+          "q95_raw": false,
+          "point_cal95": false,
+          "q95_cal95": false,
+          "point_cal99": false,
+          "q95_cal99": false
+        }
+      }
+    },
+    "controlled_overheating": {
+      "sample_seed": 4243,
+      "branches": 260,
+      "long_intervals": 60,
+      "normal_alerts": {
+        "q95_raw": {
+          "alerts": 31,
+          "per_100": 11.923076923076923
+        },
+        "point_cal95": {
+          "alerts": 23,
+          "per_100": 8.846153846153847
+        },
+        "q95_cal95": {
+          "alerts": 24,
+          "per_100": 9.230769230769232
+        },
+        "point_cal99": {
+          "alerts": 7,
+          "per_100": 2.6923076923076925
+        },
+        "q95_cal99": {
+          "alerts": 6,
+          "per_100": 2.307692307692308
+        }
+      },
+      "levels": {
+        "15": {
+          "median_added_gcal": 0.31,
+          "mae_excess_gcal": 0.25512397001226156,
+          "priced_intervals": 240,
+          "mae_excess_rub": 669.33875,
+          "detection_by_duration": {
+            "all": {
+              "cases": 260,
+              "methods": {
+                "q95_raw": {
+                  "detected": 166,
+                  "newly_detected": 135,
+                  "missed": 94
+                },
+                "point_cal95": {
+                  "detected": 131,
+                  "newly_detected": 108,
+                  "missed": 129
+                },
+                "q95_cal95": {
+                  "detected": 155,
+                  "newly_detected": 131,
+                  "missed": 105
+                },
+                "point_cal99": {
+                  "detected": 17,
+                  "newly_detected": 10,
+                  "missed": 243
+                },
+                "q95_cal99": {
+                  "detected": 86,
+                  "newly_detected": 80,
+                  "missed": 174
+                }
+              }
+            },
+            "one_month": {
+              "cases": 200,
+              "methods": {
+                "q95_raw": {
+                  "detected": 132,
+                  "newly_detected": 111,
+                  "missed": 68
+                },
+                "point_cal95": {
+                  "detected": 123,
+                  "newly_detected": 102,
+                  "missed": 77
+                },
+                "q95_cal95": {
+                  "detected": 124,
+                  "newly_detected": 106,
+                  "missed": 76
+                },
+                "point_cal99": {
+                  "detected": 17,
+                  "newly_detected": 10,
+                  "missed": 183
+                },
+                "q95_cal99": {
+                  "detected": 86,
+                  "newly_detected": 80,
+                  "missed": 114
+                }
+              }
+            },
+            "long": {
+              "cases": 60,
+              "methods": {
+                "q95_raw": {
+                  "detected": 34,
+                  "newly_detected": 24,
+                  "missed": 26
+                },
+                "point_cal95": {
+                  "detected": 8,
+                  "newly_detected": 6,
+                  "missed": 52
+                },
+                "q95_cal95": {
+                  "detected": 31,
+                  "newly_detected": 25,
+                  "missed": 29
+                },
+                "point_cal99": {
+                  "detected": 0,
+                  "newly_detected": 0,
+                  "missed": 60
+                },
+                "q95_cal99": {
+                  "detected": 0,
+                  "newly_detected": 0,
+                  "missed": 60
+                }
+              }
+            }
+          }
+        },
+        "30": {
+          "median_added_gcal": 0.6194999999999999,
+          "mae_excess_gcal": 0.2711641343945645,
+          "priced_intervals": 240,
+          "mae_excess_rub": 693.4222083333333,
+          "detection_by_duration": {
+            "all": {
+              "cases": 260,
+              "methods": {
+                "q95_raw": {
+                  "detected": 210,
+                  "newly_detected": 179,
+                  "missed": 50
+                },
+                "point_cal95": {
+                  "detected": 196,
+                  "newly_detected": 173,
+                  "missed": 64
+                },
+                "q95_cal95": {
+                  "detected": 208,
+                  "newly_detected": 184,
+                  "missed": 52
+                },
+                "point_cal99": {
+                  "detected": 110,
+                  "newly_detected": 103,
+                  "missed": 150
+                },
+                "q95_cal99": {
+                  "detected": 161,
+                  "newly_detected": 155,
+                  "missed": 99
+                }
+              }
+            },
+            "one_month": {
+              "cases": 200,
+              "methods": {
+                "q95_raw": {
+                  "detected": 168,
+                  "newly_detected": 147,
+                  "missed": 32
+                },
+                "point_cal95": {
+                  "detected": 175,
+                  "newly_detected": 154,
+                  "missed": 25
+                },
+                "q95_cal95": {
+                  "detected": 168,
+                  "newly_detected": 150,
+                  "missed": 32
+                },
+                "point_cal99": {
+                  "detected": 108,
+                  "newly_detected": 101,
+                  "missed": 92
+                },
+                "q95_cal99": {
+                  "detected": 161,
+                  "newly_detected": 155,
+                  "missed": 39
+                }
+              }
+            },
+            "long": {
+              "cases": 60,
+              "methods": {
+                "q95_raw": {
+                  "detected": 42,
+                  "newly_detected": 32,
+                  "missed": 18
+                },
+                "point_cal95": {
+                  "detected": 21,
+                  "newly_detected": 19,
+                  "missed": 39
+                },
+                "q95_cal95": {
+                  "detected": 40,
+                  "newly_detected": 34,
+                  "missed": 20
+                },
+                "point_cal99": {
+                  "detected": 2,
+                  "newly_detected": 2,
+                  "missed": 58
+                },
+                "q95_cal99": {
+                  "detected": 0,
+                  "newly_detected": 0,
+                  "missed": 60
+                }
+              }
+            }
+          }
+        },
+        "50": {
+          "median_added_gcal": 1.033,
+          "mae_excess_gcal": 0.2754699753631115,
+          "priced_intervals": 240,
+          "mae_excess_rub": 703.4397083333333,
+          "detection_by_duration": {
+            "all": {
+              "cases": 260,
+              "methods": {
+                "q95_raw": {
+                  "detected": 229,
+                  "newly_detected": 198,
+                  "missed": 31
+                },
+                "point_cal95": {
+                  "detected": 229,
+                  "newly_detected": 206,
+                  "missed": 31
+                },
+                "q95_cal95": {
+                  "detected": 226,
+                  "newly_detected": 202,
+                  "missed": 34
+                },
+                "point_cal99": {
+                  "detected": 170,
+                  "newly_detected": 163,
+                  "missed": 90
+                },
+                "q95_cal99": {
+                  "detected": 169,
+                  "newly_detected": 163,
+                  "missed": 91
+                }
+              }
+            },
+            "one_month": {
+              "cases": 200,
+              "methods": {
+                "q95_raw": {
+                  "detected": 179,
+                  "newly_detected": 158,
+                  "missed": 21
+                },
+                "point_cal95": {
+                  "detected": 181,
+                  "newly_detected": 160,
+                  "missed": 19
+                },
+                "q95_cal95": {
+                  "detected": 178,
+                  "newly_detected": 160,
+                  "missed": 22
+                },
+                "point_cal99": {
+                  "detected": 167,
+                  "newly_detected": 160,
+                  "missed": 33
+                },
+                "q95_cal99": {
+                  "detected": 167,
+                  "newly_detected": 161,
+                  "missed": 33
+                }
+              }
+            },
+            "long": {
+              "cases": 60,
+              "methods": {
+                "q95_raw": {
+                  "detected": 50,
+                  "newly_detected": 40,
+                  "missed": 10
+                },
+                "point_cal95": {
+                  "detected": 48,
+                  "newly_detected": 46,
+                  "missed": 12
+                },
+                "q95_cal95": {
+                  "detected": 48,
+                  "newly_detected": 42,
+                  "missed": 12
+                },
+                "point_cal99": {
+                  "detected": 3,
+                  "newly_detected": 3,
+                  "missed": 57
+                },
+                "q95_cal99": {
+                  "detected": 2,
+                  "newly_detected": 2,
+                  "missed": 58
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

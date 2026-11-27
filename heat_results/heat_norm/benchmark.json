@@ -1,0 +1,987 @@
+{
+  "is_synthetic": true,
+  "seeds": [
+    42,
+    44
+  ],
+  "intervals_crc32": [
+    2535451144,
+    2121650273
+  ],
+  "training_archive_sha256": "007c1e16185221be09543379cae69063380fbd62c7fc2bd437f984d3c01abb26",
+  "versions": {
+    "catboost": "1.2.10",
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.1"
+  },
+  "train_2023": 12974,
+  "tuning_2024": 6318,
+  "calibration_2024": 6636,
+  "tuning_locations": 50,
+  "calibration_locations": 50,
+  "selection": "Lowest 2024 tuning MAE, then RMSE",
+  "selected": {
+    "family": "lgb",
+    "mode": "specific",
+    "leaves": 31,
+    "minimum": 15,
+    "rate": 0.035,
+    "rounds": 490
+  },
+  "models": {
+    "previous": {
+      "demo": {
+        "overall": {
+          "n": 12957,
+          "mae_gcal": 0.13310687259277865,
+          "rmse_gcal": 0.3251103176039072,
+          "bias_gcal": 0.005334171319460197,
+          "wape_pct": 7.697157489927189
+        },
+        "slices": {
+          "long": {
+            "n": 211,
+            "mae_gcal": 0.4750915562992453,
+            "rmse_gcal": 1.1215112770712485,
+            "bias_gcal": -0.08774678158229895,
+            "wape_pct": 14.117387041002704,
+            "normal_alert_pct": 1.8957345971563981
+          },
+          "one_month_cold": {
+            "n": 7450,
+            "mae_gcal": 0.16434314075865494,
+            "rmse_gcal": 0.32538320488891553,
+            "bias_gcal": 0.017999179373767427,
+            "wape_pct": 5.825626650212378,
+            "normal_alert_pct": 4.2287555376560615
+          },
+          "one_month_other": {
+            "n": 5296,
+            "mae_gcal": 0.07554098020270249,
+            "rmse_gcal": 0.24402071591388663,
+            "bias_gcal": -0.008773500308620934,
+            "wape_pct": 58.8575013687312,
+            "normal_alert_pct": 4.569486404833837
+          }
+        },
+        "normal_alert_pct": 4.3300401358443965,
+        "stress": {
+          "15": {
+            "mae_rub": 693.8857627118643,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 141,
+                "newly_detected": 124,
+                "missed": 119
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 131,
+                "newly_detected": 115,
+                "missed": 69
+              },
+              "long": {
+                "n": 60,
+                "detected": 10,
+                "newly_detected": 9,
+                "missed": 50
+              }
+            }
+          },
+          "30": {
+            "mae_rub": 719.0728389830508,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 189,
+                "newly_detected": 172,
+                "missed": 71
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 162,
+                "newly_detected": 146,
+                "missed": 38
+              },
+              "long": {
+                "n": 60,
+                "detected": 27,
+                "newly_detected": 26,
+                "missed": 33
+              }
+            }
+          },
+          "50": {
+            "mae_rub": 729.5460169491527,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 206,
+                "newly_detected": 189,
+                "missed": 54
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 166,
+                "newly_detected": 150,
+                "missed": 34
+              },
+              "long": {
+                "n": 60,
+                "detected": 40,
+                "newly_detected": 39,
+                "missed": 20
+              }
+            }
+          }
+        },
+        "scenarios": {
+          "cold_snap": {
+            "interval_id": "INT-006760",
+            "branch_id": "OPS-0236",
+            "scored": true,
+            "start": "2025-02-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 28,
+            "actual_gcal": 2.615,
+            "expected_gcal": 2.4494448405516716,
+            "bounds_gcal": {
+              "q95_raw": 2.8810285140015512,
+              "point_cal95": 2.7981250650545606,
+              "q95_cal95": 2.9225152397034355,
+              "point_cal99": 3.40011330341882,
+              "q95_cal99": 3.0635226231824655
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "peer_group_size": 9,
+            "peer_group_rates": {
+              "q95_raw": {
+                "alerts": 1,
+                "per_100": 11.11111111111111
+              },
+              "point_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal95": {
+                "alerts": 1,
+                "per_100": 11.11111111111111
+              },
+              "point_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              }
+            }
+          },
+          "overheat": {
+            "interval_id": "INT-035998",
+            "branch_id": "OPS-1275",
+            "scored": true,
+            "start": "2025-03-01",
+            "end_exclusive": "2025-04-01",
+            "duration_days": 31,
+            "actual_gcal": 3.574,
+            "expected_gcal": 0.9672591190282857,
+            "bounds_gcal": {
+              "q95_raw": 1.1341207636936406,
+              "point_cal95": 1.109609834068008,
+              "q95_cal95": 1.1510579590184964,
+              "point_cal99": 1.3553750084446956,
+              "q95_cal99": 1.2086250375436336
+            },
+            "alerts": {
+              "q95_raw": true,
+              "point_cal95": true,
+              "q95_cal95": true,
+              "point_cal99": true,
+              "q95_cal99": true
+            },
+            "true_excess_gcal": 2.5,
+            "estimated_excess_gcal": 2.606740880971714,
+            "true_excess_rub": 5860.03,
+            "estimated_excess_rub": 6110.23
+          },
+          "tariff_hike": {
+            "interval_id": "INT-017650",
+            "branch_id": "OPS-0632",
+            "scored": true,
+            "start": "2025-11-01",
+            "end_exclusive": "2025-12-01",
+            "duration_days": 30,
+            "actual_gcal": 5.092,
+            "expected_gcal": 5.251291195161932,
+            "bounds_gcal": {
+              "q95_raw": 5.251291195161932,
+              "point_cal95": 5.998816251675032,
+              "q95_cal95": 5.251291195161932,
+              "point_cal99": 7.289400747956767,
+              "q95_cal99": 5.526561937466408
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "prior_bill_rub": 11934.76,
+            "current_bill_rub": 17917.68
+          },
+          "missing_reading": {
+            "interval_id": "INT-046137",
+            "branch_id": "OPS-1633",
+            "scored": true,
+            "start": "2025-01-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 59,
+            "actual_gcal": 4.965,
+            "expected_gcal": 5.645870558927847,
+            "bounds_gcal": {
+              "q95_raw": 5.790509836386361,
+              "point_cal95": 7.904491282799082,
+              "q95_cal95": 6.896391077434171,
+              "point_cal99": 11.901113200907169,
+              "q95_cal99": 12.065817571505344
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            }
+          }
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 13172,
+          "mae_gcal": 0.16812053617153522,
+          "rmse_gcal": 0.42159303307798784,
+          "bias_gcal": 0.00020949224137263892,
+          "wape_pct": 9.759785011008264
+        },
+        "slices": {
+          "long": {
+            "n": 214,
+            "mae_gcal": 0.6402895203788407,
+            "rmse_gcal": 1.523647913149874,
+            "bias_gcal": -0.18851224563626695,
+            "wape_pct": 18.66209550752383,
+            "normal_alert_pct": 6.074766355140187
+          },
+          "one_month_cold": {
+            "n": 7569,
+            "mae_gcal": 0.20663700092719206,
+            "rmse_gcal": 0.4286940718187473,
+            "bias_gcal": 0.026559442049299133,
+            "wape_pct": 7.399847114382514,
+            "normal_alert_pct": 4.928646934460888
+          },
+          "one_month_other": {
+            "n": 5389,
+            "mae_gcal": 0.0952730163430086,
+            "rmse_gcal": 0.290052304202798,
+            "bias_gcal": -0.02930550463938089,
+            "wape_pct": 62.64313725178267,
+            "normal_alert_pct": 6.6802746335127114
+          }
+        },
+        "normal_alert_pct": 5.663958697137651,
+        "stress": {
+          "15": {
+            "mae_rub": 732.1018672199169,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 129,
+                "newly_detected": 106,
+                "missed": 131
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 120,
+                "newly_detected": 101,
+                "missed": 80
+              },
+              "long": {
+                "n": 60,
+                "detected": 9,
+                "newly_detected": 5,
+                "missed": 51
+              }
+            }
+          },
+          "30": {
+            "mae_rub": 790.0570954356846,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 191,
+                "newly_detected": 168,
+                "missed": 69
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 161,
+                "newly_detected": 142,
+                "missed": 39
+              },
+              "long": {
+                "n": 60,
+                "detected": 30,
+                "newly_detected": 26,
+                "missed": 30
+              }
+            }
+          },
+          "50": {
+            "mae_rub": 796.6015352697095,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 220,
+                "newly_detected": 197,
+                "missed": 40
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 176,
+                "newly_detected": 157,
+                "missed": 24
+              },
+              "long": {
+                "n": 60,
+                "detected": 44,
+                "newly_detected": 40,
+                "missed": 16
+              }
+            }
+          }
+        },
+        "scenarios": {
+          "cold_snap": {
+            "interval_id": "INT-006608",
+            "branch_id": "OPS-0234",
+            "scored": true,
+            "start": "2025-02-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 28,
+            "actual_gcal": 8.1,
+            "expected_gcal": 8.169309524283682,
+            "bounds_gcal": {
+              "q95_raw": 8.522428981157745,
+              "point_cal95": 9.332216576446278,
+              "q95_cal95": 8.660794172239743,
+              "point_cal99": 11.33994835621899,
+              "q95_cal99": 9.131077455120332
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "peer_group_size": 7,
+            "peer_group_rates": {
+              "q95_raw": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              }
+            }
+          },
+          "overheat": {
+            "interval_id": "INT-036503",
+            "branch_id": "OPS-1267",
+            "scored": true,
+            "start": "2025-03-01",
+            "end_exclusive": "2025-04-01",
+            "duration_days": 31,
+            "actual_gcal": 5.189,
+            "expected_gcal": 2.250399977555853,
+            "bounds_gcal": {
+              "q95_raw": 2.74428854861133,
+              "point_cal95": 2.5707460234863038,
+              "q95_cal95": 2.782404012590245,
+              "point_cal99": 3.1238159663876117,
+              "q95_cal99": 2.9119529648111695
+            },
+            "alerts": {
+              "q95_raw": true,
+              "point_cal95": true,
+              "q95_cal95": true,
+              "point_cal99": true,
+              "q95_cal99": true
+            },
+            "true_excess_gcal": 2.384,
+            "estimated_excess_gcal": 2.938600022444147,
+            "true_excess_rub": 5559.04,
+            "estimated_excess_rub": 6852.26
+          },
+          "tariff_hike": {
+            "interval_id": "INT-018202",
+            "branch_id": "OPS-0638",
+            "scored": true,
+            "start": "2025-11-01",
+            "end_exclusive": "2025-12-01",
+            "duration_days": 30,
+            "actual_gcal": 2.344,
+            "expected_gcal": 2.405618502294695,
+            "bounds_gcal": {
+              "q95_raw": 2.566576360455089,
+              "point_cal95": 2.748060016209131,
+              "q95_cal95": 2.6073207909055416,
+              "point_cal99": 3.339277266909373,
+              "q95_cal99": 2.7458052201286627
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "prior_bill_rub": 5877.0,
+            "current_bill_rub": 8274.55
+          },
+          "missing_reading": {
+            "interval_id": "INT-046652",
+            "branch_id": "OPS-1624",
+            "scored": true,
+            "start": "2025-01-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 59,
+            "actual_gcal": 14.419,
+            "expected_gcal": 15.680254139206,
+            "bounds_gcal": {
+              "q95_raw": 15.680254139206,
+              "point_cal95": 21.9531126089021,
+              "q95_cal95": 18.40219968348312,
+              "point_cal99": 33.05291497244698,
+              "q95_cal99": 32.75922759174845
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            }
+          }
+        }
+      }
+    },
+    "selected": {
+      "demo": {
+        "overall": {
+          "n": 12957,
+          "mae_gcal": 0.11368612187101511,
+          "rmse_gcal": 0.27926815206687444,
+          "bias_gcal": 0.007070932737502484,
+          "wape_pct": 6.574115726821856
+        },
+        "slices": {
+          "long": {
+            "n": 211,
+            "mae_gcal": 0.23822215364485955,
+            "rmse_gcal": 0.5392728703750826,
+            "bias_gcal": -0.04378688770550225,
+            "wape_pct": 7.0787920773472965,
+            "normal_alert_pct": 2.843601895734597
+          },
+          "one_month_cold": {
+            "n": 7450,
+            "mae_gcal": 0.13470483270341888,
+            "rmse_gcal": 0.29259397311131624,
+            "bias_gcal": 0.02125697050472799,
+            "wape_pct": 4.775009529980091,
+            "normal_alert_pct": 4.04081084709357
+          },
+          "one_month_other": {
+            "n": 5296,
+            "mae_gcal": 0.07915694921133062,
+            "rmse_gcal": 0.2424695957942466,
+            "bias_gcal": -0.010858633208939362,
+            "wape_pct": 61.674871494238346,
+            "normal_alert_pct": 4.852719033232629
+          }
+        },
+        "normal_alert_pct": 4.353195430688484,
+        "stress": {
+          "15": {
+            "mae_rub": 399.98440677966096,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 187,
+                "newly_detected": 166,
+                "missed": 73
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 151,
+                "newly_detected": 133,
+                "missed": 49
+              },
+              "long": {
+                "n": 60,
+                "detected": 36,
+                "newly_detected": 33,
+                "missed": 24
+              }
+            }
+          },
+          "30": {
+            "mae_rub": 413.8016525423729,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 211,
+                "newly_detected": 190,
+                "missed": 49
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 164,
+                "newly_detected": 146,
+                "missed": 36
+              },
+              "long": {
+                "n": 60,
+                "detected": 47,
+                "newly_detected": 44,
+                "missed": 13
+              }
+            }
+          },
+          "50": {
+            "mae_rub": 426.6682627118644,
+            "priced": 236,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 217,
+                "newly_detected": 196,
+                "missed": 43
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 166,
+                "newly_detected": 148,
+                "missed": 34
+              },
+              "long": {
+                "n": 60,
+                "detected": 51,
+                "newly_detected": 48,
+                "missed": 9
+              }
+            }
+          }
+        },
+        "scenarios": {
+          "cold_snap": {
+            "interval_id": "INT-006760",
+            "branch_id": "OPS-0236",
+            "scored": true,
+            "start": "2025-02-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 28,
+            "actual_gcal": 2.615,
+            "expected_gcal": 2.5732151381563075,
+            "bounds_gcal": {
+              "q95_raw": 2.665496369064907,
+              "point_cal95": 2.9074980832669697,
+              "q95_cal95": 2.6813212859376367,
+              "point_cal99": 3.7927483509939455,
+              "q95_cal99": 2.943538471626087
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "peer_group_size": 9,
+            "peer_group_rates": {
+              "q95_raw": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              }
+            }
+          },
+          "overheat": {
+            "interval_id": "INT-035998",
+            "branch_id": "OPS-1275",
+            "scored": true,
+            "start": "2025-03-01",
+            "end_exclusive": "2025-04-01",
+            "duration_days": 31,
+            "actual_gcal": 3.574,
+            "expected_gcal": 0.996244721161507,
+            "bounds_gcal": {
+              "q95_raw": 1.086865479893551,
+              "point_cal95": 1.1261533868435276,
+              "q95_cal95": 1.0930153414570378,
+              "point_cal99": 1.4701783595713236,
+              "q95_cal99": 1.194917892005659
+            },
+            "alerts": {
+              "q95_raw": true,
+              "point_cal95": true,
+              "q95_cal95": true,
+              "point_cal99": true,
+              "q95_cal99": true
+            },
+            "true_excess_gcal": 2.5,
+            "estimated_excess_gcal": 2.577755278838493,
+            "true_excess_rub": 5860.03,
+            "estimated_excess_rub": 6042.28
+          },
+          "tariff_hike": {
+            "interval_id": "INT-017650",
+            "branch_id": "OPS-0632",
+            "scored": true,
+            "start": "2025-11-01",
+            "end_exclusive": "2025-12-01",
+            "duration_days": 30,
+            "actual_gcal": 5.092,
+            "expected_gcal": 5.110584073392449,
+            "bounds_gcal": {
+              "q95_raw": 5.217630252631619,
+              "point_cal95": 5.774493231222648,
+              "q95_cal95": 5.249059637191543,
+              "point_cal99": 7.532661777694594,
+              "q95_cal99": 5.769841189063395
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "prior_bill_rub": 11934.76,
+            "current_bill_rub": 17917.68
+          },
+          "missing_reading": {
+            "interval_id": "INT-046137",
+            "branch_id": "OPS-1633",
+            "scored": true,
+            "start": "2025-01-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 59,
+            "actual_gcal": 4.965,
+            "expected_gcal": 4.841599559376809,
+            "bounds_gcal": {
+              "q95_raw": 5.347697160665967,
+              "point_cal95": 6.524807896866186,
+              "q95_cal95": 5.518751552613523,
+              "point_cal99": 7.350047384669345,
+              "q95_cal99": 6.356963835525357
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            }
+          }
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 13172,
+          "mae_gcal": 0.1283189870373033,
+          "rmse_gcal": 0.3044582957088742,
+          "bias_gcal": 0.0033887097071625878,
+          "wape_pct": 7.449213253975314
+        },
+        "slices": {
+          "long": {
+            "n": 214,
+            "mae_gcal": 0.2856351387194937,
+            "rmse_gcal": 0.5268891580489466,
+            "bias_gcal": -0.05569591562143499,
+            "wape_pct": 8.325218622872473,
+            "normal_alert_pct": 2.803738317757009
+          },
+          "one_month_cold": {
+            "n": 7569,
+            "mae_gcal": 0.14695955488133763,
+            "rmse_gcal": 0.3106472063012351,
+            "bias_gcal": 0.025437151893037087,
+            "wape_pct": 5.262746909992054,
+            "normal_alert_pct": 4.59830866807611
+          },
+          "one_month_other": {
+            "n": 5389,
+            "mae_gcal": 0.0958906859663282,
+            "rmse_gcal": 0.2828513526438483,
+            "bias_gcal": -0.025232657723634252,
+            "wape_pct": 63.04926234863656,
+            "normal_alert_pct": 6.568936722954167
+          }
+        },
+        "normal_alert_pct": 5.375446055728494,
+        "stress": {
+          "15": {
+            "mae_rub": 480.3960995850622,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 186,
+                "newly_detected": 173,
+                "missed": 74
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 154,
+                "newly_detected": 142,
+                "missed": 46
+              },
+              "long": {
+                "n": 60,
+                "detected": 32,
+                "newly_detected": 31,
+                "missed": 28
+              }
+            }
+          },
+          "30": {
+            "mae_rub": 506.58024896265556,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 212,
+                "newly_detected": 199,
+                "missed": 48
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 168,
+                "newly_detected": 156,
+                "missed": 32
+              },
+              "long": {
+                "n": 60,
+                "detected": 44,
+                "newly_detected": 43,
+                "missed": 16
+              }
+            }
+          },
+          "50": {
+            "mae_rub": 516.8424481327801,
+            "priced": 241,
+            "groups": {
+              "all": {
+                "n": 260,
+                "detected": 228,
+                "newly_detected": 215,
+                "missed": 32
+              },
+              "one_month": {
+                "n": 200,
+                "detected": 178,
+                "newly_detected": 166,
+                "missed": 22
+              },
+              "long": {
+                "n": 60,
+                "detected": 50,
+                "newly_detected": 49,
+                "missed": 10
+              }
+            }
+          }
+        },
+        "scenarios": {
+          "cold_snap": {
+            "interval_id": "INT-006608",
+            "branch_id": "OPS-0234",
+            "scored": true,
+            "start": "2025-02-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 28,
+            "actual_gcal": 8.1,
+            "expected_gcal": 8.154133380371645,
+            "bounds_gcal": {
+              "q95_raw": 8.57706933156541,
+              "point_cal95": 9.21342596760895,
+              "q95_cal95": 8.627216123024901,
+              "point_cal99": 12.018651481410117,
+              "q95_cal99": 9.458143111998421
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "peer_group_size": 7,
+            "peer_group_rates": {
+              "q95_raw": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal95": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "point_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              },
+              "q95_cal99": {
+                "alerts": 0,
+                "per_100": 0.0
+              }
+            }
+          },
+          "overheat": {
+            "interval_id": "INT-036503",
+            "branch_id": "OPS-1267",
+            "scored": true,
+            "start": "2025-03-01",
+            "end_exclusive": "2025-04-01",
+            "duration_days": 31,
+            "actual_gcal": 5.189,
+            "expected_gcal": 2.6378170355562567,
+            "bounds_gcal": {
+              "q95_raw": 2.779938537130533,
+              "point_cal95": 2.980492326958673,
+              "q95_cal95": 2.7961607467290106,
+              "point_cal99": 3.88796726067683,
+              "q95_cal99": 3.064961030532796
+            },
+            "alerts": {
+              "q95_raw": true,
+              "point_cal95": true,
+              "q95_cal95": true,
+              "point_cal99": true,
+              "q95_cal99": true
+            },
+            "true_excess_gcal": 2.384,
+            "estimated_excess_gcal": 2.5511829644437434,
+            "true_excess_rub": 5559.04,
+            "estimated_excess_rub": 5948.87
+          },
+          "tariff_hike": {
+            "interval_id": "INT-018202",
+            "branch_id": "OPS-0638",
+            "scored": true,
+            "start": "2025-11-01",
+            "end_exclusive": "2025-12-01",
+            "duration_days": 30,
+            "actual_gcal": 2.344,
+            "expected_gcal": 2.4563216312076186,
+            "bounds_gcal": {
+              "q95_raw": 2.564610709731608,
+              "point_cal95": 2.7754190968036845,
+              "q95_cal95": 2.579716747718933,
+              "point_cal99": 3.6204550789905814,
+              "q95_cal99": 2.8300221869067386
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            },
+            "prior_bill_rub": 5877.0,
+            "current_bill_rub": 8274.55
+          },
+          "missing_reading": {
+            "interval_id": "INT-046652",
+            "branch_id": "OPS-1624",
+            "scored": true,
+            "start": "2025-01-01",
+            "end_exclusive": "2025-03-01",
+            "duration_days": 59,
+            "actual_gcal": 14.419,
+            "expected_gcal": 14.229181183960602,
+            "bounds_gcal": {
+              "q95_raw": 15.073872561481627,
+              "point_cal95": 19.176033171771895,
+              "q95_cal95": 15.576591529765588,
+              "point_cal99": 21.601364314527828,
+              "q95_cal99": 18.040048967313133
+            },
+            "alerts": {
+              "q95_raw": false,
+              "point_cal95": false,
+              "q95_cal95": false,
+              "point_cal99": false,
+              "q95_cal99": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "source": "saved predictions from commit 1f50cf1, synthetic 2025",
+  "lightgbm": {
+    "count": 11074,
+    "mae_gcal": 0.1311197444029252,
+    "rmse_gcal": 0.3232904920173577
+  },
+  "ridge_on_same_intervals": {
+    "count": 11074,
+    "mae_gcal": 0.5910036284324018,
+    "rmse_gcal": 1.0339218504016205
+  },
+  "showcase": {
+    "interval_id": "INT-036389",
+    "branch_id": "OPS-1285",
+    "excess_gcal": 2.5815601679385507,
+    "larger_positive_residuals": 11
+  },
+  "threshold_diagnostics": [
+    {
+      "threshold_gcal": 0.5,
+      "flagged_intervals": 265,
+      "flagged_per_100_intervals": 2.3929925952681956,
+      "showcase_flagged": true
+    },
+    {
+      "threshold_gcal": 1.0,
+      "flagged_intervals": 76,
+      "flagged_per_100_intervals": 0.6862922160014449,
+      "showcase_flagged": true
+    },
+    {
+      "threshold_gcal": 1.5,
+      "flagged_intervals": 39,
+      "flagged_per_100_intervals": 0.3521762687375835,
+      "showcase_flagged": true
+    },
+    {
+      "threshold_gcal": 2.0,
+      "flagged_intervals": 21,
+      "flagged_per_100_intervals": 0.18963337547408343,
+      "showcase_flagged": true
+    },
+    {
+      "threshold_gcal": 2.5,
+      "flagged_intervals": 14,
+      "flagged_per_100_intervals": 0.1264222503160556,
+      "showcase_flagged": true
+    }
+  ],
+  "limitation": "Counts are flagged intervals, not false positives. Full event labels and the training archive are absent."
+}

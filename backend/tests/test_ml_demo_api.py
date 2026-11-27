@@ -72,6 +72,7 @@ def test_registry_auth_scope_and_read_only(demo):
         login(client, "admin")
         body = client.get(url, params={"limit": 100, "offset": 1900}).json()
         assert body["total"] == 2000 and len(body["items"]) == 100
+        assert "2025-03" in body["months"] and len(body["regions"]) == 30
         record = body["items"][0]
         assert record["postal_code"] is None and record["timezone"] is None
         assert client.get(f"{url}/{record['id']}").json() == record
@@ -85,6 +86,7 @@ def test_registry_auth_scope_and_read_only(demo):
         login(regional, "maintenance", suffix="02")
         allowed = regional.get(url, params={"limit": 100}).json()
         assert 0 < allowed["total"] < 2000
+        assert [region["name"] for region in allowed["regions"]] == ["Ярославская область"]
         assert {item["region_name"] for item in allowed["items"]} == {"Ярославская область"}
         assert regional.get(f"{url}/{outside_id}").status_code == 404
         allowed_ids = {item["id"] for item in allowed["items"]}

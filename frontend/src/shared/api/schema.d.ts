@@ -2107,6 +2107,12 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+            /** Regions */
+            regions: components["schemas"]["MlRegionOptionDTO"][];
+            /** Settlements */
+            settlements: components["schemas"]["MlSettlementOptionDTO"][];
+            /** Months */
+            months: string[];
         };
         /** MlBranchDTO */
         MlBranchDTO: {
@@ -2370,6 +2376,31 @@ export interface components {
             score: string;
             /** Rank */
             rank: number;
+        };
+        /** MlRegionOptionDTO */
+        MlRegionOptionDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** MlSettlementOptionDTO */
+        MlSettlementOptionDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Region Id
+             * Format: uuid
+             */
+            region_id: string;
         };
     };
     responses: never;

@@ -41,11 +41,23 @@ class MlBranchDTO(StrictDTO):
     meters: list[MlMeterDTO]
 
 
+class MlRegionOptionDTO(StrictDTO):
+    id: UUID
+    name: str
+
+
+class MlSettlementOptionDTO(MlRegionOptionDTO):
+    region_id: UUID
+
+
 class MlBranchListDTO(StrictDTO):
     items: list[MlBranchDTO]
     total: int
     limit: int
     offset: int
+    regions: list[MlRegionOptionDTO]
+    settlements: list[MlSettlementOptionDTO]
+    months: list[str]
 
 
 class ResourceForecastDTO(StrictDTO):

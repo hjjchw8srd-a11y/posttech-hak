@@ -18,6 +18,8 @@ from app.schemas.ml_demo import (
     MlLeaderboardDTO,
     MlMeterDTO,
     MlRankRowDTO,
+    MlRegionOptionDTO,
+    MlSettlementOptionDTO,
     ResourceForecastDTO,
     ResourceForecastListDTO,
 )
@@ -145,9 +147,29 @@ class MlDemoService:
         self, region_id: UUID | None, settlement_id: UUID | None, page: Page,
     ) -> MlBranchListDTO:
         keys = self._in_scope(region_id, settlement_id)
+        regions = {}
+        settlements = {}
+        for key in self._visible:
+            location = self._branches[key][1]
+            region = self._uuid("region", location["region_code"])
+            settlement = self._uuid("location", location["location_id"])
+            regions[region] = MlRegionOptionDTO(id=region, name=location["region_name"])
+            settlements[settlement] = MlSettlementOptionDTO(
+                id=settlement, name=location["settlement_name"], region_id=region,
+            )
+        months = {
+            row.period_start.isoformat()[:7]
+            for batch in self.snapshot.forecast_batches if batch.resource == "heat"
+            for row in batch.results
+            if row.branch_id in self._visible and row.period_start.day == 1
+            and row.period_end.day == 1 and (row.period_end - row.period_start).days <= 31
+        }
         return MlBranchListDTO(
             items=[self.branch(key) for key in page.items(keys)],
             total=len(keys), limit=page.limit, offset=page.offset,
+            regions=sorted(regions.values(), key=lambda item: (item.name, item.id)),
+            settlements=sorted(settlements.values(), key=lambda item: (item.name, item.id)),
+            months=sorted(months, reverse=True),
         )
 
     def _lookup(self, resource: Resource) -> ForecastLookup:

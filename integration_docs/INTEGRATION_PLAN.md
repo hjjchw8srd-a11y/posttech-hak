@@ -98,3 +98,20 @@ Open `http://127.0.0.1:5173`. Setup on a fresh checkout uses `scripts/bootstrap.
 The default snapshot contains 2,000 source branches and five demo roles. All 18,855 heat interval results, including 11,074 available forecasts, compare equal to the previous isolated ML snapshot. The public payload, source identifiers, historical dates, model files and algorithms are unchanged. Heat forecast selection uses the saved historical periods. Unknown passport fields, absent readings and undefined prices remain null. The UI keeps unsupported resources explicit. Maintenance history, visitor-based metrics, unsupported historical export formats and registry edits require their own valid sources and write workflows.
 
 Verification: 103 Backend tests, 46 Frontend unit tests, 37 ML tests, Ruff, lint, typecheck, build, OpenAPI type parity and the launcher regression passed. Two Chromium journeys passed, covering the unified application and the legacy regression fixture. The unified browser test verified the 2,000-branch registry, OPS-1285 in March 2025, original readings and tariffs, peer ranking, CSV download, missing maintenance data and administrative read access.
+
+## Stage 7. Run source analytics
+
+From the repository root, run `pwsh -NoProfile -File scripts/dev.ps1` and open `http://127.0.0.1:5173`. The network manager demo role can inspect the full registry. Use Analytics to select a resource, month, region, settlement or individual office. Reports reuse the archive and existing export renderers. The browser acceptance suite covers the unified app and the separate regression fixture through `npm run test:e2e` in `frontend`.
+
+Further coverage requires authoritative inputs by branch, resource and period.
+
+| Missing feature or coverage | Required inputs |
+| --- | --- |
+| Electricity, water and gas analytics | Resource and unit per meter, branch or validated allocation, reading date and value or measured period volume, and quality flags. Separate billing additionally needs a rate and its validity interval and fee structure. Resource models can be added independently after observations are available. |
+| Heat totals for shared, mixed, incomplete and rent-inclusive periods | Meter/accounting boundary and branch allocation, separation of heating from other uses, boundary readings or contractual allocation, applicable tariff transitions, and independently itemized heat charges. |
+| Per-visitor metrics and full branch passports | Actual visitor counts by reporting period, verified postal code and time zone for each branch, and equipment, photos and documents where relevant. |
+| Maintenance and operational export | Equipment records, maintenance schedules and rules, work orders, assignees, dates, statuses and work history linked to the source branch. |
+| Verified savings and payback | Installed measures, dates and costs, and comparable, weather-adjusted before/after observations with valid rates. |
+| Registry editing and import | Validated write storage and audit, controlled links to source IDs, and forecast invalidation and refresh after input changes. |
+
+Verification covered 104 Backend tests, 37 ML tests, 46 Frontend unit tests, Ruff, Frontend lint, typecheck, production build and generated API type parity. Both Chromium journeys passed. The unified journey covered all primary navigation pages, source and forecast values for OPS-1285, region and office filters, exports and demo authorization. It reported no unexpected console errors or HTTP 5xx responses.

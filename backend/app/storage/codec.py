@@ -50,6 +50,7 @@ from app.domain.common import (
     freeze_mapping,
     thaw_value,
 )
+from app.storage.forecast_codec import decode_ml_section, encode_ml_section
 
 DECIMAL_PATTERN = re.compile(r"^-?[0-9]+(\.[0-9]{1,6})?$")
 
@@ -227,7 +228,7 @@ def serialize_mapping_proxy(value: MappingProxyType[str, Any] | None) -> dict[st
 
 
 def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
-    return {
+    payload = {
         "schema_version": snapshot.schema_version,
         "revision": snapshot.revision,
         "seed_version": snapshot.seed_version,
@@ -521,6 +522,10 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
         },
     }
 
+    if snapshot.ml_dataset is not None:
+        payload["ml"] = encode_ml_section(snapshot.ml_dataset, snapshot.forecast_batches)
+    return payload
+
 
 def encode_snapshot_bytes(snapshot: ReadSnapshot) -> bytes:
     payload = snapshot_to_dict(snapshot)
@@ -562,11 +567,13 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         "is_demo",
         "collections",
     }
+    if payload.get("schema_version") == 2:
+        expected_root.add("ml")
     if set(payload.keys()) != expected_root:
         raise StorageCorruptedError("STORAGE_CORRUPTED", "Нарушена корневая схема снимка.")
 
     schema_version = parse_int(payload["schema_version"], "schema_version", minimum=1)
-    if schema_version != 1:
+    if schema_version not in (1, 2):
         raise StorageCorruptedError(
             "STORAGE_CORRUPTED", f"Неподдерживаемая версия схемы снимка: {schema_version}."
         )
@@ -630,6 +637,12 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
     )
     media = tuple(_decode_media(item) for item in collections["media"])
 
+    dataset, batches = None, ()
+    if schema_version == 2:
+        try:
+            dataset, batches = decode_ml_section(payload["ml"])
+        except (AttributeError, InvalidOperation, KeyError, TypeError, ValueError) as exc:
+            raise StorageCorruptedError("STORAGE_CORRUPTED", "Invalid ML demo section") from exc
     return ReadSnapshot(
         schema_version=schema_version,
         revision=revision,
@@ -662,6 +675,8 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         import_previews=import_previews,
         idempotency_records=idempotency_records,
         media=media,
+        ml_dataset=dataset,
+        forecast_batches=batches,
     )
 
 

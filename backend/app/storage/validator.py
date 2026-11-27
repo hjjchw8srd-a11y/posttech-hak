@@ -3,6 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
+from zipfile import BadZipFile
 
 from app.domain.common import (
     ConflictError,
@@ -22,6 +23,7 @@ from app.storage.codec import (
     encode_snapshot_bytes,
     format_decimal_str,
 )
+from app.storage.forecast_codec import validate_ml_section
 
 POSTAL_CODE_PATTERN = re.compile(r"^[0-9]{6}$")
 MONTH_PATTERN = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -143,7 +145,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     require_strict_int(
         snapshot.schema_version, "INVALID_SNAPSHOT", "Некорректная версия схемы.", minimum=1
     )
-    if snapshot.schema_version != 1:
+    if snapshot.schema_version not in (1, 2):
         raise ValidationDomainError("INVALID_SNAPSHOT", "Неподдерживаемая версия схемы снимка.")
     require_strict_int(
         snapshot.revision, "INVALID_SNAPSHOT", "Некорректная ревизия снимка.", minimum=0
@@ -163,6 +165,20 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             raise ValidationDomainError(
                 "INVALID_SNAPSHOT", f"Коллекция {collection_name} должна быть неизменяемой."
             )
+
+    if snapshot.schema_version == 2:
+        if (
+            not snapshot.is_demo
+            or snapshot.ml_dataset is None
+            or any(getattr(snapshot, name) for name in COLLECTION_NAMES)
+        ):
+            raise ValidationDomainError("INVALID_SNAPSHOT", "ML staging requires isolated data")
+        try:
+            validate_ml_section(snapshot.ml_dataset, snapshot.forecast_batches)
+        except (BadZipFile, KeyError, TypeError, ValueError) as exc:
+            raise ValidationDomainError("INVALID_SNAPSHOT", str(exc)) from exc
+    elif snapshot.ml_dataset is not None or snapshot.forecast_batches:
+        raise ValidationDomainError("INVALID_SNAPSHOT", "ML data requires schema version 2")
 
     ensure_unique_ids(snapshot.roles, "roles")
     user_ids = ensure_unique_ids(snapshot.users, "users")

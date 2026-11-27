@@ -7,6 +7,8 @@ from types import MappingProxyType
 from typing import Any, Literal
 from uuid import UUID
 
+from app.domain.forecasts import ForecastBatch, MlDemoDataset
+
 
 class DomainError(Exception):
     def __init__(self, code: str, message: str) -> None:
@@ -593,3 +595,5 @@ class ReadSnapshot:
     import_previews: tuple[ImportPreviewRecord, ...]
     idempotency_records: tuple[IdempotencyRecord, ...]
     media: tuple[MediaRecord, ...]
+    ml_dataset: MlDemoDataset | None = None
+    forecast_batches: tuple[ForecastBatch, ...] = ()

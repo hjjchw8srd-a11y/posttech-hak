@@ -38,6 +38,7 @@ from app.domain.common import (
     ValidationDomainError,
     VisitorRecord,
 )
+from app.domain.forecasts import ForecastBatch, MlDemoDataset
 from app.domain.repository import Repository
 
 ScopePredicate = Callable[[Any, AccessScope, "MutableSnapshotState"], bool]
@@ -76,6 +77,8 @@ class MutableSnapshotState:
     import_previews: list[ImportPreviewRecord]
     idempotency_records: list[IdempotencyRecord]
     media: list[MediaRecord]
+    ml_dataset: MlDemoDataset | None = None
+    forecast_batches: tuple[ForecastBatch, ...] = ()
     dirty: bool = field(default=False)
     closed: bool = field(default=False)
 
@@ -120,6 +123,8 @@ class MutableSnapshotState:
             import_previews=list(snapshot.import_previews),
             idempotency_records=list(snapshot.idempotency_records),
             media=list(snapshot.media),
+            ml_dataset=snapshot.ml_dataset,
+            forecast_batches=snapshot.forecast_batches,
         )
 
     def to_snapshot(self, revision_override: int | None = None) -> ReadSnapshot:
@@ -155,7 +160,27 @@ class MutableSnapshotState:
             import_previews=tuple(self.import_previews),
             idempotency_records=tuple(self.idempotency_records),
             media=tuple(self.media),
+            ml_dataset=self.ml_dataset,
+            forecast_batches=self.forecast_batches,
         )
+
+
+class JsonForecastRepository:
+    def __init__(self, state: MutableSnapshotState) -> None:
+        self._state = state
+
+    def replace(self, batch: ForecastBatch) -> None:
+        self._state.assert_open()
+        if self._state.ml_dataset is None:
+            raise ValueError("Forecast writes require an isolated ML demo snapshot")
+        current = self._state.forecast_batches
+        if batch in current:
+            return
+        self._state.forecast_batches = (
+            *(item for item in current if item.resource != batch.resource),
+            batch,
+        )
+        self._state.dirty = True
 
 
 ScopePredicate = Callable[[Any, AccessScope, "MutableSnapshotState"], bool]

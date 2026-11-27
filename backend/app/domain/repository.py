@@ -33,6 +33,7 @@ from app.domain.common import (
     UserRecord,
     VisitorRecord,
 )
+from app.domain.forecasts import ForecastBatch
 
 EntityT = TypeVar("EntityT")
 
@@ -92,7 +93,14 @@ class AppendOnlyRepository(Protocol[EntityT]):
     def add(self, entity: EntityT, scope: AccessScope) -> EntityT: ...
 
 
+class ForecastRepository(Protocol):
+    def replace(self, batch: ForecastBatch) -> None: ...
+
+
 class UnitOfWorkTransaction(Protocol):
+    @property
+    def forecasts(self) -> ForecastRepository: ...
+
     @property
     def base_revision(self) -> int: ...
 

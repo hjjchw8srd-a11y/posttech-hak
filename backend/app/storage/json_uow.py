@@ -46,11 +46,13 @@ from app.domain.common import (
 )
 from app.domain.repository import (
     AppendOnlyRepository,
+    ForecastRepository,
     Repository,
     UnitOfWork,
     UnitOfWorkTransaction,
 )
 from app.repositories import (
+    JsonForecastRepository,
     MutableSnapshotState,
     SnapshotCollectionRepository,
     allow_admin_only,
@@ -450,6 +452,10 @@ class JsonTransaction(UnitOfWorkTransaction):
     @property
     def media(self) -> Repository[MediaRecord]:
         return self._media
+
+    @property
+    def forecasts(self) -> ForecastRepository:
+        return JsonForecastRepository(self._state)
 
     def snapshot(self) -> ReadSnapshot:
         return self._state.to_snapshot()

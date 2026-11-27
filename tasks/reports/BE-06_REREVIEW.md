@@ -1,0 +1,6 @@
+# Повторное review BE-06
+Решение Codex: DONE. R1 закрыто. get_task/list_task_logs больше не требуют права завершения; list_tasks использует branch-scoped read predicate, employee видит все работы своего отделения. Complete сохраняет assignment guard; notifications используют отдельный assigned-only predicate.
+
+Просмотрены фактический сервис и regression assertions: employee читает задачу другого исполнителя своего branch и пустой/заполненный журнал; complete403, foreign branch404, notifications только назначенные. Независимо выполнены все4 целевых maintenance tests:4passed,1 warning (12.92s); Ruff check backend:All checks passed. Bundled Python3.12 с site.addsitedir текущего venv, отдельный basetemp. Полный74tests/OpenAPI parity повторно не выполнялись; это результаты исполнителя, не Codex. Production-код, frontend и рабочий JSON не менялись.
+
+BE-06 DONE. BE-04 уже DONE, поэтому BE-05/BE-07 READY для независимой разработки по существующим границам файлов. Общий ReportingService protocol читать, не менять; реализация BE-07 внедряется в exports BE-05 на INT-01. Каждый исполнитель останавливается на IN_REVIEW, без субагентов/БД/Docker/push. INT-01 не начинать до принятия обеих задач и команды владельца.

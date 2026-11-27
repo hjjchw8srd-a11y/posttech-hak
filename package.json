@@ -1,0 +1,18 @@
+{
+  "name": "postcode-energy-control",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "lint": "npm --prefix frontend run lint",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "test": "npm --prefix frontend run test -- --run",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "build": "npm --prefix frontend run build",
+    "api:generate": "npm --prefix frontend run api:generate",
+    "api:check": "npm --prefix frontend run api:check"
+  }
+}

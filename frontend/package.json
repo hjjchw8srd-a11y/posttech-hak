@@ -1,0 +1,54 @@
+{
+  "name": "postcode-energy-control-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "test": "vitest",
+    "test:e2e": "playwright test",
+    "api:generate": "openapi-typescript ../contracts/openapi.json -o src/shared/api/schema.d.ts",
+    "api:check": "node -e \"const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),cp=require('node:child_process');const tmp=path.join(os.tmpdir(),'postcode-schema-'+process.pid+'.d.ts');cp.execFileSync(process.execPath,['./node_modules/openapi-typescript/bin/cli.js','../contracts/openapi.json','-o',tmp],{stdio:'inherit'});const gen=fs.readFileSync(tmp,'utf8');fs.rmSync(tmp,{force:true});const cur=fs.readFileSync('src/shared/api/schema.d.ts','utf8');if(gen!==cur){console.error('Generated OpenAPI types differ from src/shared/api/schema.d.ts');process.exit(1);}\""
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-is": "^19.0.0",
+    "react-router": "^7.1.0",
+    "recharts": "^3.0.0",
+    "tailwind-merge": "^2.6.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.49.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^5.1.0",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.16",
+    "globals": "^17.0.0",
+    "jsdom": "^25.0.1",
+    "msw": "^2.6.8",
+    "openapi-typescript": "^7.4.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "~5.7.2",
+    "typescript-eslint": "^8.18.1",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
+  }
+}

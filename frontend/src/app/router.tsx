@@ -8,6 +8,10 @@ import { RequireAuth, RequireSection } from "../features/auth/RequireAuth";
 import { branchesRouteObjects } from "../features/branches/routes";
 import { leaderboardRouteObjects } from "../features/leaderboard/routes";
 import { maintenanceRouteObjects } from "../features/maintenance/routes";
+import { MlBranchPage } from "../features/mlDemo/MlBranchPage";
+import { MlBranchesPage } from "../features/mlDemo/MlBranchesPage";
+import { MlLeaderboardPage } from "../features/mlDemo/MlLeaderboardPage";
+import { mlDemoEnabled } from "../features/mlDemo/mode";
 import { reportsRouteObjects } from "../features/reports/routes";
 import { resourcesRouteObjects } from "../features/resources/routes";
 import type { AppSectionKey } from "../shared/lib/roles";
@@ -32,6 +36,11 @@ const FEATURE_CHILD_ROUTES: RouteObject[] = [
   ...leaderboardRouteObjects,
   ...reportsRouteObjects,
   ...adminRouteObjects,
+  ...(mlDemoEnabled ? [
+    { path: "ml-demo/branches", element: <MlBranchesPage /> },
+    { path: "ml-demo/branches/:branchId", element: <MlBranchPage /> },
+    { path: "ml-demo/leaderboard", element: <MlLeaderboardPage /> },
+  ] : []),
 ];
 
 function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {

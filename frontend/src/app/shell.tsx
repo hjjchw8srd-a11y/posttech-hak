@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 
 import { NotificationsPanel } from "../features/auth/NotificationsPanel";
 import { useAuth } from "../features/auth/authContext";
+import { mlDemoEnabled } from "../features/mlDemo/mode";
 import {
   formatUserScopeSummary,
   getAccessibleNavItems,
@@ -72,7 +73,15 @@ export function AppShell() {
     return null;
   }
 
-  const navItems = getAccessibleNavItems(user.role_code);
+  const navItems = [
+    ...getAccessibleNavItems(user.role_code).map((item) => ({
+      path: item.path, label: item.label, Icon: SECTION_ICONS[item.key],
+    })),
+    ...(mlDemoEnabled ? [
+      { path: "/ml-demo/branches", label: "ML-реестр", Icon: Building2 },
+      { path: "/ml-demo/leaderboard", label: "ML-лидерборд", Icon: Trophy },
+    ] : []),
+  ];
 
   return (
     <div className="app-frame">
@@ -139,25 +148,22 @@ export function AppShell() {
         >
           <div className="sidebar-caption">Рабочее пространство</div>
           <ul className="app-nav-list">
-            {navItems.map((item) => {
-              const Icon = SECTION_ICONS[item.key];
-              return (
-              <li key={item.key}>
+            {navItems.map(({ path, label, Icon }) => (
+              <li key={path}>
                 <NavLink
-                  to={item.path}
-                  end={item.path === "/"}
+                  to={path}
+                  end={path === "/"}
                   className={({ isActive }) =>
                     isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
                   }
                   onClick={closeMobileNav}
                 >
                   <Icon size={19} strokeWidth={1.65} aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <span>{label}</span>
                   <ChevronRight className="nav-chevron" size={15} aria-hidden="true" />
                 </NavLink>
               </li>
-              );
-            })}
+            ))}
           </ul>
           <div className="sidebar-footer">
             <span className="local-status-dot" aria-hidden="true" />

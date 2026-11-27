@@ -1,5 +1,7 @@
 # Integration map
 
+> Stage 6 supersedes the separate demo launcher and mode settings. Use `pwsh -NoProfile -File scripts/dev.ps1` for the unified application. Earlier stage sections are historical.
+
 ## Existing data paths
 
 | Stage | Entry point | Inputs and outputs |
@@ -70,3 +72,11 @@ Forecast response status is `available`, `missing`, `stale`, `failed`, `unsuppor
 The ML launcher supplies `VITE_ML_DEMO_MODE=true` to Vite and enables the matching backend setting. React adds the read-only `/ml-demo/branches`, `/ml-demo/branches/:branchId` and `/ml-demo/leaderboard` routes and navigation. Standard routes such as `/branches` and `/rating` remain available.
 
 `frontend/src/features/mlDemo/mlDemoApi.ts` uses the existing authenticated API client, generated OpenAPI types and user-scoped query keys. The registry response includes region and settlement choices and historical months derived from the persisted intervals visible to the authenticated user. Filters and pagination use API requests. Leaderboard links carry the selected month and resource into the branch card. The card displays backend values and status. Null values use a dash, and genuine zero values remain numeric. The ML views expose no mutation controls.
+
+## Stage 6. Unified runtime
+
+`data/synthetic/data.zip` is the only runtime source for the network. The v2 JSON state stores the lossless public payload, the source UUIDv5 manifest, published model batches, and the demo roles, users and sessions. Its native branch, meter, reading and tariff collections must stay empty. Source geography and resource IDs back the read-only catalogs and authorization. Regional accounts receive a source region UUID, employees receive one source branch UUID, and global roles can read the full registry.
+
+The default registry is `GET /api/v1/branches` and `GET /api/v1/branches/{id}`. Source readings and tariff schedules are read through `GET /api/v1/branches/{branch_id}/source-data`. They retain local dates and do not convert date-only fields to invented UTC instants. Source analytics uses `GET /api/v1/analytics/source-heat` and sums only branches with one comparable whole-month forecast and recorded actual. ML ranking and its CSV use `/api/v1/leaderboard/ml` and `/api/v1/leaderboard/ml.csv`. `/api/v1/leaderboard/peers` runs the existing peer calculator against the unified archive. Scoped users receive only rows for their allowed branches. The peer calculation uses the full synthetic network as the comparison pool and exposes no peer IDs.
+
+Existing page and navigation paths now use those APIs. The retired ML registry alias and dataset-mode flags were removed. Mutation requests against the unified registry are denied. Operations or indicators without source data are shown as unavailable. Original v1 regression support and the moved `backend/tests/fixtures/legacy_seed/` generate legacy data only inside tests.

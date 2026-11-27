@@ -1,5 +1,7 @@
 # Integration plan
 
+> Stage 6 supersedes the separate demo launcher and mode settings. Use `pwsh -NoProfile -File scripts/dev.ps1` for the unified application. Earlier stage sections are historical.
+
 ## 1. Use one source for a separate demo snapshot
 
 Use `data/synthetic/data.zip` as the canonical source for a new opt-in heat demo. ML continues to consume the original archive. A staging importer would project the same records into a separate JSON snapshot using a dedicated `DATA_DIR` and `STATE_FILE`. The existing backend demo and its seed stay independent. No verified mapping exists between the two networks.
@@ -82,3 +84,17 @@ Open `http://127.0.0.1:5173` and select the network manager or administrator dem
 The ML ranking shows priced exceedances for one selected calendar month. Its historical months and geographic filters come from the API. Regions remain constrained by server authorization. Heat is the sole supported ML resource. Electricity, water and gas display the API's unsupported status.
 
 Acceptance passed in Chromium for both the standard application and the ML launcher. The ML test selected March 2025, opened OPS-1285 from the live ranking, verified 3.852 Gcal actual, 1.30352 Gcal displayed forecast and RUB 6207.97 against the real API, then verified unsupported resources and an inapplicable heat forecast. No unexpected browser console errors, page exceptions or HTTP 5xx responses were observed. Frontend lint, typecheck, build, API type parity and 46 unit tests passed, as did 103 Backend tests, 37 ML tests and the PowerShell launcher regression.
+
+## Stage 6. Unified startup and data limits
+
+From the repository root:
+
+```powershell
+pwsh -NoProfile -File scripts/dev.ps1
+```
+
+Open `http://127.0.0.1:5173`. Setup on a fresh checkout uses `scripts/bootstrap.ps1`, including the existing pinned ML dependencies. The launcher imports and validates the archive into `.app-data/demo-state.json`, creates deterministic demo account scopes, refreshes the existing LightGBM batch and starts Uvicorn and Vite. `-PrepareOnly` prepares the state, `-BackendOnly` runs the API, and `-DataDir` selects another runtime directory. Previously generated legacy backups are left in place and the launcher does not select them. The production seed module and the separate ML launcher were retired. The legacy generator and its fixtures remain available to automated tests.
+
+The default snapshot contains 2,000 source branches and five demo roles. All 18,855 heat interval results, including 11,074 available forecasts, compare equal to the previous isolated ML snapshot. The public payload, source identifiers, historical dates, model files and algorithms are unchanged. Heat forecast selection uses the saved historical periods. Unknown passport fields, absent readings and undefined prices remain null. The UI keeps unsupported resources explicit. Maintenance history, visitor-based metrics, unsupported historical export formats and registry edits require their own valid sources and write workflows.
+
+Verification: 103 Backend tests, 46 Frontend unit tests, 37 ML tests, Ruff, lint, typecheck, build, OpenAPI type parity and the launcher regression passed. Two Chromium journeys passed, covering the unified application and the legacy regression fixture. The unified browser test verified the 2,000-branch registry, OPS-1285 in March 2025, original readings and tariffs, peer ranking, CSV download, missing maintenance data and administrative read access.

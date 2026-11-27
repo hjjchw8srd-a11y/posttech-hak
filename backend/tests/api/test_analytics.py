@@ -1,0 +1,278 @@
+import json
+from datetime import datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+import jsonschema
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from legacy_seed.config import DEFAULT_AS_OF_ISO
+from legacy_seed.generator import build_seed_snapshot
+
+from app.api.auth import router as auth_router
+from app.api.errors import register_domain_exception_handlers
+from app.api.routes.analytics import router as analytics_router
+from app.api.routes.branches import router as branches_router
+from app.api.routes.catalogs import router as catalogs_router
+from app.api.routes.leaderboard import router as leaderboard_router
+from app.config import Settings
+from app.domain.clock import ensure_utc
+from app.domain.common import RoleCode
+from app.main import create_app
+from app.storage.json_uow import JsonUnitOfWork
+
+pytestmark = pytest.mark.api
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+OPENAPI_PATH = PROJECT_ROOT / "contracts" / "openapi.json"
+ALLOWED_ORIGIN = "http://127.0.0.1:5173"
+
+
+class MutableClock:
+    def __init__(self, initial_time: datetime) -> None:
+        self.current_time = ensure_utc(initial_time)
+
+    def now(self) -> datetime:
+        return self.current_time
+
+    def advance(self, **kwargs: int) -> datetime:
+        self.current_time = self.current_time + timedelta(**kwargs)
+        return self.current_time
+
+
+def _load_openapi_spec() -> dict[str, Any]:
+    with OPENAPI_PATH.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def assert_matches_openapi(schema_name: str, payload: Any) -> None:
+    spec = _load_openapi_spec()
+    schema = {"$ref": f"#/components/schemas/{schema_name}", **spec}
+    validator_cls = jsonschema.validators.validator_for(spec)
+    validator_cls(schema).validate(payload)
+
+
+def build_analytics_test_app(
+    settings: Settings,
+    *,
+    clock: MutableClock | None = None,
+) -> tuple[FastAPI, MutableClock, JsonUnitOfWork, dict[str, str]]:
+    default_time = datetime.fromisoformat(DEFAULT_AS_OF_ISO.replace("Z", "+00:00"))
+    active_clock = clock or MutableClock(default_time)
+    assert settings.state_file is not None
+    uow = JsonUnitOfWork(settings.state_file, clock=active_clock)
+    snapshot, manifest = build_seed_snapshot(as_of=active_clock.now())
+    uow.write_initial_snapshot(snapshot)
+    app = create_app(settings)
+    app.state.clock = active_clock
+    register_domain_exception_handlers(app)
+    for router in (
+        auth_router,
+        branches_router,
+        catalogs_router,
+        analytics_router,
+        leaderboard_router,
+    ):
+        app.include_router(router)
+    return app, active_clock, uow, manifest.scenario_ids
+
+
+def login_as_user(client: TestClient, user_id: UUID) -> None:
+    resp = client.post(
+        "/api/v1/auth/demo-session",
+        json={"user_id": str(user_id)},
+        headers={"Origin": ALLOWED_ORIGIN},
+    )
+    assert resp.status_code == 200
+
+
+def login_as_role(client: TestClient, uow: JsonUnitOfWork, role_code: RoleCode) -> UUID:
+    snapshot = uow.read_snapshot()
+    target = next(item for item in snapshot.users if item.role_code == role_code)
+    login_as_user(client, target.id)
+    return target.id
+
+
+def test_analytics_dashboard_consumption_anomalies_recommendations_api(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, scenario_ids = build_analytics_test_app(test_settings)
+    snap = uow.read_snapshot()
+    spike_id = scenario_ids["electricity_spike"]
+    leak_id = scenario_ids["water_leak"]
+    tariff_branch_id = scenario_ids["tariff_change"]
+
+    with TestClient(app) as client:
+        assert client.get("/api/v1/analytics/dashboard?month=2026-10").status_code == 401
+
+        login_as_role(client, uow, RoleCode.MANAGER)
+
+        future = client.get("/api/v1/analytics/dashboard?month=2026-12")
+        assert future.status_code == 422
+        assert future.json()["error"]["code"] == "FUTURE_PERIOD"
+
+        dash = client.get("/api/v1/analytics/dashboard?month=2026-10")
+        assert dash.status_code == 200
+        dash_body = dash.json()
+        assert_matches_openapi("Dashboard", dash_body)
+        assert dash_body["branch_count"] == 64
+        assert dash_body["total_cost_rub"] is None
+        assert Decimal(dash_body["known_total_rub"]) > Decimal("0")
+        assert len(dash_body["dynamics"]) == 6
+        assert dash_body["anomalies_count"] >= 2
+        assert dash_body["overdue_count"] >= 2
+        assert dash_body["is_demo"] is True
+        assert len(dash_body["attention"]) >= 1
+
+        bad_sort = client.get("/api/v1/analytics/consumption?month=2026-10&sort=unknown")
+        assert bad_sort.status_code == 422
+        assert_matches_openapi("Error", bad_sort.json())
+
+        cons = client.get(
+            f"/api/v1/analytics/consumption?month=2026-10&branch_id={tariff_branch_id}"
+        )
+        assert cons.status_code == 200
+        assert_matches_openapi("ConsumptionList", cons.json())
+        assert cons.json()["total"] == 3
+
+        anom = client.get("/api/v1/analytics/anomalies?month=2026-10")
+        assert anom.status_code == 200
+        assert_matches_openapi("AnomalyList", anom.json())
+        anom_branches = {item["branch_id"] for item in anom.json()["items"]}
+        assert spike_id in anom_branches
+        assert leak_id in anom_branches
+
+        recs = client.get("/api/v1/analytics/recommendations?month=2026-10")
+        assert recs.status_code == 200
+        assert_matches_openapi("RecommendationList", recs.json())
+        assert recs.json()["total"] == anom.json()["total"]
+        assert all(
+            Decimal(item["potential_saving_rub"]) > Decimal("0")
+            for item in recs.json()["items"]
+            if item["potential_saving_rub"] is not None
+        )
+
+        other_settlement = next(
+            s for s in snap.settlements if s.region_id != snap.regions[0].id
+        )
+        incompat = client.get(
+            f"/api/v1/analytics/consumption?month=2026-10"
+            f"&region_id={snap.regions[0].id}&settlement_id={other_settlement.id}"
+        )
+        assert incompat.status_code == 422
+        assert incompat.json()["error"]["code"] == "INCOMPATIBLE_GEOGRAPHY"
+
+
+def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings) -> None:
+    app, _, uow, scenario_ids = build_analytics_test_app(test_settings)
+    snap = uow.read_snapshot()
+    tie_id = UUID(scenario_ids["tie_scores"])
+    tie_peer_id = UUID(scenario_ids["tie_scores_peer"])
+    insuf_id = UUID(scenario_ids["insufficient_cohort"])
+    tie_branch = next(b for b in snap.branches if b.id == tie_id)
+    tie_settlement = next(s for s in snap.settlements if s.id == tie_branch.settlement_id)
+
+    employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE and u.branch_ids)
+    reg_mgr = next(
+        u for u in snap.users if u.role_code == RoleCode.REGIONAL_MANAGER and u.region_ids
+    )
+    settlement_region = {s.id: s.region_id for s in snap.settlements}
+    foreign_branch = next(
+        b for b in snap.branches if settlement_region[b.settlement_id] not in reg_mgr.region_ids
+    )
+    foreign_region_id = settlement_region[foreign_branch.settlement_id]
+
+    with TestClient(app) as client:
+        assert client.get("/api/v1/leaderboard/methodology").status_code == 401
+
+        login_as_role(client, uow, RoleCode.MANAGER)
+
+        meth = client.get("/api/v1/leaderboard/methodology")
+        assert meth.status_code == 200
+        assert_matches_openapi("Methodology", meth.json())
+        assert meth.json()["min_group_size"] == 5
+        assert meth.json()["min_peers"] == 5
+
+        bad_country = client.get(
+            f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={tie_id}&region_id={tie_settlement.region_id}"
+        )
+        assert bad_country.status_code == 422
+
+        bad_city = client.get(
+            f"/api/v1/leaderboard?level=city&month=2026-10&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={tie_id}&region_id={tie_settlement.region_id}"
+        )
+        assert bad_city.status_code == 422
+
+        bad_metric = client.get(
+            f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=water"
+            f"&metric=intensity_area&cohort_branch_id={tie_id}"
+        )
+        assert bad_metric.status_code == 422
+        assert bad_metric.json()["error"]["code"] == "METRIC_RESOURCE_MISMATCH"
+
+        not_closed = client.get(
+            f"/api/v1/leaderboard?level=country&month=2026-11&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={tie_id}"
+        )
+        assert not_closed.status_code == 422
+        assert not_closed.json()["error"]["code"] == "PERIOD_NOT_CLOSED"
+
+        city_board = client.get(
+            f"/api/v1/leaderboard?level=city&month=2026-10&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={tie_id}"
+            f"&region_id={tie_settlement.region_id}&settlement_id={tie_settlement.id}"
+        )
+        assert city_board.status_code == 200
+        city_body = city_board.json()
+        assert_matches_openapi("Leaderboard", city_body)
+        assert city_body["status"] == "complete"
+        ranks = {item["branch_id"]: item["rank"] for item in city_body["rows"]}
+        assert ranks[str(tie_id)] == ranks[str(tie_peer_id)]
+
+        insuf_board = client.get(
+            f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={insuf_id}"
+        )
+        assert insuf_board.status_code == 200
+        assert_matches_openapi("Leaderboard", insuf_board.json())
+        assert insuf_board.json()["status"] == "insufficient"
+
+        login_as_user(client, reg_mgr.id)
+        assert (
+            client.get(
+                f"/api/v1/analytics/dashboard?month=2026-10&branch_id={foreign_branch.id}"
+            ).status_code
+            == 404
+        )
+        assert (
+            client.get(
+                f"/api/v1/leaderboard?level=region&month=2026-10&resource_id=electricity"
+                f"&metric=intensity_area&cohort_branch_id={tie_id}&region_id={foreign_region_id}"
+            ).status_code
+            == 404
+        )
+        assert (
+            client.get(
+                f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
+                f"&metric=intensity_area&cohort_branch_id={foreign_branch.id}"
+            ).status_code
+            == 404
+        )
+
+        login_as_user(client, employee.id)
+        emp_dash = client.get("/api/v1/analytics/dashboard?month=2026-10")
+        assert emp_dash.status_code == 200
+        assert emp_dash.json()["branch_count"] == 1
+        assert emp_dash.json()["anomalies_count"] == 0
+        emp_board = client.get(
+            f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
+            f"&metric=intensity_area&cohort_branch_id={employee.branch_ids[0]}"
+        )
+        assert emp_board.status_code == 200
+        assert emp_board.json()["status"] == "insufficient"
+        assert emp_board.json()["eligible_count"] == 1

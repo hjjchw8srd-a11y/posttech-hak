@@ -134,13 +134,13 @@ export class E2EStack {
     await waitForUrl("http://127.0.0.1:5173");
   }
 
-  async startPrimary(): Promise<void> {
+  async startPrimary(archive = "data/synthetic/heat-operations-demo.zip"): Promise<void> {
     await assertPortFree(8000);
     await assertPortFree(5173);
     let logs = "";
     const launcher = spawn(
       "pwsh",
-      ["-NoProfile", "-File", "scripts/dev.ps1", "-DataDir", this.dataDir],
+      ["-NoProfile", "-File", "scripts/dev.ps1", "-DataDir", this.dataDir, "-Archive", archive],
       { cwd: REPO_ROOT, env: { ...process.env, OMP_NUM_THREADS: "2" }, stdio: "pipe" },
     );
     this.frontendProc = launcher;

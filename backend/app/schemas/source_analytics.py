@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.domain.forecasts import Resource
 from app.schemas.custom_fields import StrictDTO
-from app.schemas.ml_demo import ForecastAvailability
+from app.schemas.ml_demo import ForecastAvailability, SourcePeerDTO
 
 MONTH_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
 AnalyticsView = Literal["consumption", "anomalies", "recommendations"]
@@ -50,6 +50,7 @@ class SourceAnalyticsRowDTO(StrictDTO):
     forecast_status: ForecastAvailability
     anomaly_status: Literal["normal", "above_threshold", "unknown"]
     recommendation: str | None
+    peers: SourcePeerDTO | None = None
 
 
 class SourcePeriodStatsDTO(StrictDTO):
@@ -93,6 +94,9 @@ class SourceAnalyticsDTO(StrictDTO):
     total: int
     limit: int
     offset: int
+    peer_based: bool = False
+    peer_coverage: int | None = None
+    peer_excess_share: str | None = None
 
 
 class TerritoryPeerRowDTO(StrictDTO):

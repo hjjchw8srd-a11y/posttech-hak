@@ -16,6 +16,13 @@ from app.services.auth import (
 )
 from app.storage.json_uow import JsonUnitOfWork
 
+ML_WRITE_ROUTES = {
+    "/api/v1/branches/{branch_id}/source-data/readings/{reading_id}",
+    "/api/v1/branches/{branch_id}/heat-operations/{month}/tasks",
+    "/api/v1/branches/{branch_id}/heat-operations/{month}/claims/{episode_id}",
+    "/api/v1/maintenance/source-heat/{task_id}/complete",
+}
+
 
 def get_app_settings(request: Request) -> Settings:
     return request.app.state.settings
@@ -80,7 +87,7 @@ def get_current_auth(
     request.state.auth = context
     if context.snapshot.ml_dataset is not None and request.method in {
         "POST", "PATCH", "PUT", "DELETE",
-    }:
+    } and getattr(request.scope.get("route"), "path", None) not in ML_WRITE_ROUTES:
         raise ForbiddenError("ML_SOURCE_READ_ONLY", "Данные исходного архива доступны для чтения.")
     if context.snapshot.ml_dataset is not None and (
         request.url.path in {"/api/v1/leaderboard", "/api/v1/leaderboard/methodology"}
@@ -91,6 +98,7 @@ def get_current_auth(
                 "/api/v1/analytics/source-heat",
                 "/api/v1/analytics/source-resource",
                 "/api/v1/analytics/source-resource/export",
+                "/api/v1/analytics/source-heat-finance",
             }
         )
     ):

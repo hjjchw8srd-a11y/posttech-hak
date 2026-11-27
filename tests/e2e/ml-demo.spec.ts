@@ -20,7 +20,7 @@ test("unified registry serves historic rankings, source data and persisted forec
   });
 
   try {
-    await stack.startPrimary();
+    await stack.startPrimary("data/synthetic/data.zip");
     await page.goto("/login");
     await page.locator("label.demo-user-option").filter({ hasText: "Руководитель сети" }).click();
     await page.getByRole("button", { name: "Войти в систему" }).click();
@@ -46,6 +46,7 @@ test("unified registry serves historic rankings, source data and persisted forec
     await expect(page.getByRole("button", { name: /Добавить|Редактировать|Сохранить/ })).toHaveCount(0);
 
     await navigation.getByRole("link", { name: "Рейтинг", exact: true }).click();
+    await page.getByRole("button", { name: "Прогноз LightGBM" }).click();
     await page.getByLabel("Период").selectOption("2025-03");
     const rankedBranch = page.getByRole("row").filter({ hasText: "OPS-1285" });
     await expect(rankedBranch.getByRole("cell", { name: /6\s207,97\s₽/u })).toBeVisible();
@@ -73,7 +74,7 @@ test("unified registry serves historic rankings, source data and persisted forec
     await expect(page.getByRole("img", { name: "График динамики потребления" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "История тарифов" })).toBeVisible();
     await expect(page.getByRole("cell", { name: /2\s435,95/u }).first()).toBeVisible();
-    await page.getByRole("link", { name: "Прогноз", exact: true }).click();
+    await page.getByRole("link", { name: "Оценка тепла", exact: true }).click();
 
     for (const resource of ["electricity", "water", "gas"]) {
       await page.getByLabel("Ресурс").selectOption(resource);

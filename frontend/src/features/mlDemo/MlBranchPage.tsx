@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { BranchHeatOperations } from "./BranchHeatOperations";
+import { BranchPeerAssessment } from "./BranchPeerAssessment";
 import { MlForecastStatus, MlPeriods } from "./MlControls";
 import { SourceDataPanel } from "./SourceDataPanel";
 import { mlBranchLink, mlMoney, mlQuantity, monthBounds, useMlParams } from "./presentation";
-import { useMlBranch, useMlBranches, useMlForecasts } from "./mlDemoApi";
+import { useBranchPeers, useMlBranch, useMlBranches, useMlForecasts } from "./mlDemoApi";
 
 const passportLabels: Record<string, string> = {
   detached: "Отдельное здание", embedded: "Встроенное помещение",
@@ -30,9 +33,12 @@ export function MlBranchPage() {
   const months = registry.data?.months ?? [];
   const { params, month, resource, update } = useMlParams(months);
   const showReadings = params.get("view") === "readings";
+  const peers = useBranchPeers(branchId, month, branch.isSuccess && !showReadings && resource === "heat");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const showHistory = historyOpen || resource !== "heat" || (peers.isSuccess && !peers.data);
   const forecasts = useMlForecasts(
     branchId, { resource, ...monthBounds(month), limit: 100 },
-    branch.isSuccess && registry.isSuccess && !showReadings,
+    branch.isSuccess && registry.isSuccess && !showReadings && showHistory,
   );
 
   if (branch.isPending) return <LoadingState />;
@@ -71,7 +77,7 @@ export function MlBranchPage() {
       </section>
       <nav className="button-row" aria-label="Данные отделения">
         <Link className="secondary-button" to={mlBranchLink(branchId, month, resource)}>
-          Прогноз
+          Оценка тепла
         </Link>
         <Link className="secondary-button" to={mlBranchLink(branchId, month, resource, true)}>
           Показания и тарифы
@@ -82,11 +88,16 @@ export function MlBranchPage() {
         </Link>
       </nav>
       {showReadings ? <SourceDataPanel branchId={branchId} month={month} meters={data.meters} />
-        : <section className="surface-card" aria-label="Прогноз потребления">
-        <h2 className="card-title">Прогноз потребления</h2>
+        : <section className="surface-card" aria-label="Оценка расхода тепла">
+        <h2 className="card-title">Сравнение за закрытый месяц</h2>
         <MlPeriods months={months} month={month} resource={resource} onChange={update} />
+        {resource === "heat" && peers.isError ? <ErrorState error={peers.error} /> : null}
+        {resource === "heat" && month && peers.isPending ? <LoadingState /> : null}
+        {peers.data ? <BranchPeerAssessment data={peers.data} /> : null}
+        <details open={showHistory} onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+          <summary>Прогноз LightGBM по истории ОПС</summary>
         {registry.isError ? <ErrorState error={registry.error} onRetry={() => void registry.refetch()} /> : null}
-        {registry.isPending || (registry.isSuccess && forecasts.isPending) ? <LoadingState /> : null}
+        {registry.isPending || (showHistory && registry.isSuccess && forecasts.isPending) ? <LoadingState /> : null}
         {forecasts.isError ? <ErrorState error={forecasts.error} onRetry={() => void forecasts.refetch()} /> : null}
         {forecasts.data ? (
           <>
@@ -117,7 +128,11 @@ export function MlBranchPage() {
             ) : null}
           </>
         ) : null}
+        </details>
       </section>}
+      {!showReadings && resource === "heat" && peers.data ? (
+        <BranchHeatOperations branchId={branchId} month={month} />
+      ) : null}
     </div>
   );
 }

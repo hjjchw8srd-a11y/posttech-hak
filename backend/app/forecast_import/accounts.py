@@ -40,6 +40,15 @@ def attach_demo_accounts(snapshot: ReadSnapshot) -> ReadSnapshot:
             row["branch_id"]: row["location_id"]
             for row in csv.DictReader(TextIOWrapper(br, encoding="utf-8", newline=""))
         }
+        complaint_table = PUBLIC_ROOT + "heat_quality_complaints.csv"
+        operations = complaint_table in archive.namelist()
+        complaints = set()
+        if operations:
+            with archive.open(complaint_table) as stream:
+                complaints = {
+                    row["branch_id"]
+                    for row in csv.DictReader(TextIOWrapper(stream, encoding="utf-8", newline=""))
+                }
     by_location = {row["location_id"]: row for row in locations}
     regions = {}
     settlements = []
@@ -58,8 +67,12 @@ def attach_demo_accounts(snapshot: ReadSnapshot) -> ReadSnapshot:
             key("location", row["location_id"]), *stamp,
             region_id, row["settlement_name"], row["location_id"],
         ))
-    branch = "OPS-1285" if "OPS-1285" in assignments else min(assignments)
+    example = "OPS-0061" if operations else "OPS-1285"
+    branch = example if example in assignments else min(assignments)
     employee_region = regions[by_location[assignments[branch]]["region_code"]].id
+    maintenance_regions = tuple(sorted({
+        regions[by_location[assignments[item]]["region_code"]].id for item in complaints | {branch}
+    }))
     roles = tuple(
         RoleRecord(key("role", role), *stamp, role, name) for role, name in ROLE_NAMES.items()
     )
@@ -67,7 +80,9 @@ def attach_demo_accounts(snapshot: ReadSnapshot) -> ReadSnapshot:
         UserRecord(
             key("user", role), *stamp, f"Демо: {name}", role,
             (key("branch", branch),) if role == RoleCode.EMPLOYEE else (),
-            (employee_region,) if role in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER) else (),
+            maintenance_regions if role == RoleCode.MAINTENANCE else (
+                (employee_region,) if role == RoleCode.REGIONAL_MANAGER else ()
+            ),
             True,
         ) for role, name in ROLE_NAMES.items()
     )

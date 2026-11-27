@@ -65,6 +65,53 @@ export function useSourceData(branchId: string, enabled: boolean) {
   });
 }
 
+export function useBranchPeers(branchId: string, month: string, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "branch-peers", { branchId, month }),
+    queryFn: ({ signal }) => client.request<Schemas["SourcePeerDTO"] | null>({
+      method: "GET", path: `/branches/${encodeURIComponent(branchId)}/source-peers`, query: { month }, signal,
+    }),
+    enabled: enabled && Boolean(month),
+  });
+}
+
+export function useHeatOperations(branchId: string, month: string, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "heat-operations", { branchId, month }),
+    queryFn: ({ signal }) => client.request<Schemas["HeatBranchOperationsDTO"] | null>({
+      method: "GET", path: `/branches/${encodeURIComponent(branchId)}/heat-operations/${month}`, signal,
+    }),
+    enabled: enabled && Boolean(month),
+  });
+}
+
+export function useHeatWork() {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "heat-work"),
+    queryFn: ({ signal }) => client.request<Schemas["HeatWorkDTO"][] | null>({
+      method: "GET", path: "/maintenance/source-heat", signal,
+    }),
+  });
+}
+
+export function useHeatFinance(month: string, filters: SourceAnalyticsFilters, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  const query = {
+    month, region_id: filters.region_id ?? undefined, settlement_id: filters.settlement_id ?? undefined,
+    branch_id: filters.branch_id ?? undefined,
+  };
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "heat-finance", query),
+    queryFn: ({ signal }) => client.request<Schemas["HeatNetworkMoneyDTO"]>({
+      method: "GET", path: "/analytics/source-heat-finance", query, signal,
+    }),
+    enabled: enabled && Boolean(month),
+  });
+}
+
 export function useSourcePeers(month: string, resource: Resource, offset: number, enabled: boolean,
   region?: string, settlement?: string) {
   const { client, scope } = useScopedMlClient();

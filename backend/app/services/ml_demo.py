@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import UUID
 from zipfile import ZipFile
 
-from app.domain.common import NotFoundError, RoleCode, ValidationDomainError
+from app.domain.common import NotFoundError, ReadingSource, RoleCode, ValidationDomainError
 from app.domain.forecasts import ForecastResult, Resource, source_uuid
 from app.schemas.ml_demo import (
     ForecastAvailability,
@@ -41,6 +41,8 @@ from app.services.auth import AuthenticatedContext
 from app.services.forecasts import ForecastLookup, ForecastService
 from app.services.resource_adapters import build_resource_registry
 from app.services.source_analytics import SourceBranch, build_resource_analytics
+from app.services.source_peers import DEMO_MONTH, peer_assessments, peer_coverage, uses_operations
+from app.services.source_readings import dataset_with_readings, refreshed_history, save_reading
 from app.storage.forecast_codec import PUBLIC_ROOT, public_archive
 from app.storage.json_uow import JsonUnitOfWork
 
@@ -111,11 +113,11 @@ def peer_scores(payload: bytes, month: str) -> PeerScores | None:
             )
             for level, table, columns in (
                 ("settlement", "locations", [
-                    "location_id", "settlement_name", "index",
+                    "location_id", "settlement_name", "excess_heat_pct",
                     "scored_branches", "registered_branches",
                 ]),
                 ("region", "regions", [
-                    "region_code", "region_name", "index",
+                    "region_code", "region_name", "excess_heat_pct",
                     "scored_branches", "registered_branches",
                 ]),
             )
@@ -134,7 +136,10 @@ class MlDemoService:
         self.dataset = dataset
         self._uow = uow
         self._bundle = bundle
-        self._payload = public_archive(dataset)
+        self._auth = auth
+        self._effective_dataset = dataset_with_readings(dataset, self.snapshot.meter_readings)
+        self._payload = public_archive(self._effective_dataset)
+        self.has_operations = uses_operations(self._payload)
         with ZipFile(BytesIO(self._payload)) as archive:
             locations = {x["location_id"]: x for x in csv_rows(archive, "locations")}
             records = csv_rows(archive, "branches")
@@ -254,7 +259,10 @@ class MlDemoService:
             total=len(keys), limit=page.limit, offset=page.offset,
             regions=sorted(regions.values(), key=lambda item: (item.name, item.id)),
             settlements=sorted(settlements.values(), key=lambda item: (item.name, item.id)),
-            months=sorted(months, reverse=True),
+            months=sorted(
+                months, key=lambda month: (self.has_operations and month == DEMO_MONTH, month),
+                reverse=True,
+            ),
         )
 
     def _lookup(self, resource: Resource) -> ForecastLookup:
@@ -262,7 +270,22 @@ class MlDemoService:
             adapters = build_resource_registry(self._bundle)
         except ImportError:
             return ForecastLookup("failed")
-        return ForecastService(self._uow, adapters).lookup(resource, self.snapshot)
+        lookup = ForecastService(self._uow, adapters).lookup(resource, self.snapshot)
+        if (
+            resource == "heat" and lookup.batch is not None
+            and self._effective_dataset != self.dataset
+        ):
+            return refreshed_history(
+                self._effective_dataset, self._bundle, lookup.batch.model_version,
+            )
+        return lookup
+
+    def save_source_reading(self, branch_id, reading_id, body, request_id):
+        self._require_branch(branch_id)
+        return save_reading(
+            self._uow, self._auth, (self._branches[branch_id][0]["branch_id"], branch_id),
+            reading_id, body.value, body.version, request_id, ReadingSource(body.source),
+        )
 
     def source_data(self, branch_id: UUID) -> SourceDataDTO:
         self._require_branch(branch_id)
@@ -277,6 +300,7 @@ class MlDemoService:
             tariffs = [
                 row for row in csv_rows(archive, "tariffs") if row["contract_id"] in contracts
             ]
+        versions = {record.id: record.version for record in self.snapshot.meter_readings}
         return SourceDataDTO(
             branch_id=branch_id,
             readings=[SourceReadingDTO(
@@ -285,6 +309,7 @@ class MlDemoService:
                 recorded_on=date.fromisoformat(row["reading_date"]),
                 value=row["reading_gcal"] or None,
                 status=row["reading_status"],
+                version=versions.get(self._uuid("reading", row["reading_id"]), 0),
                 unit="gcal",
             ) for row in sorted(readings, key=lambda item: item["reading_date"], reverse=True)],
             tariffs=[SourceTariffDTO(
@@ -316,12 +341,19 @@ class MlDemoService:
         result: list[PeerRankRowDTO] = []
         if resource == "heat":
             month_period(month)
-            result_scores = peer_scores(self._payload, month)
-            scores = result_scores.branches if result_scores else ()
             visible = {
                 self._branches[key][0]["branch_id"]: key
                 for key in self._in_scope(region_id, settlement_id)
             }
+            if self.has_operations:
+                scores = [
+                    (source_id, Decimal(row.score))
+                    for source_id, row in peer_assessments(self._payload, month).items()
+                    if source_id in visible and row.score is not None
+                ]
+            else:
+                result_scores = peer_scores(self._payload, month)
+                scores = result_scores.branches if result_scores else ()
             ordered = sorted(
                 (score, source_id) for source_id, score in scores if source_id in visible
             )
@@ -351,20 +383,35 @@ class MlDemoService:
         result: list[TerritoryPeerRowDTO] = []
         if resource == "heat":
             month_period(month)
-            scores = peer_scores(self._payload, month)
             entity, field = (
                 ("region", "region_code") if level == "region" else ("location", "location_id")
             )
             authorized = set(self._in_scope(region_id, settlement_id))
-            hidden = {
-                location[field] for key, (_, location) in self._branches.items()
-                if key not in authorized
-            }
-            candidates = [] if scores is None else [
-                (score, source_id, name, scored, registered)
-                for source_id, name, score, scored, registered in scores.territories[level]
-                if source_id not in hidden
-            ]
+            if self.has_operations:
+                assessments = peer_assessments(self._payload, month)
+                by_territory = defaultdict(list)
+                title = "region_name" if level == "region" else "settlement_name"
+                for key in authorized:
+                    row, location = self._branches[key]
+                    if assessment := assessments.get(row["branch_id"]):
+                        by_territory[(location[field], location[title])].append(assessment)
+                candidates = [
+                    (score, source_id, name, scored, len(rows))
+                    for (source_id, name), rows in by_territory.items()
+                    for score, scored in [peer_coverage(rows)]
+                    if score is not None
+                ]
+            else:
+                scores = peer_scores(self._payload, month)
+                hidden = {
+                    location[field] for key, (_, location) in self._branches.items()
+                    if key not in authorized
+                }
+                candidates = [] if scores is None else [
+                    (score, source_id, name, scored, registered)
+                    for source_id, name, score, scored, registered in scores.territories[level]
+                    if source_id not in hidden
+                ]
             previous, rank = None, 0
             for position, (score, source_id, name, scored, registered) in enumerate(
                 sorted(candidates), start=1,
@@ -396,10 +443,22 @@ class MlDemoService:
             candidates[row["branch_id"]] = SourceBranch(
                 key, row["branch_id"], loc["settlement_name"], row["weather_automation"],
             )
-        lookup = self._lookup(query.resource) if query.resource == "heat" else ForecastLookup(
-            "unsupported",
+        lookup = (
+            ForecastLookup("unsupported") if query.resource != "heat"
+            else ForecastLookup("missing") if self.has_operations
+            else self._lookup(query.resource)
         )
-        return build_resource_analytics(self._payload, candidates, query, lookup)
+        return build_resource_analytics(
+            self._payload, candidates, query, lookup, self.has_operations,
+        )
+
+    def branch_peers(self, branch_id: UUID, month: str):
+        self._require_branch(branch_id)
+        month_period(month)
+        if not self.has_operations:
+            return None
+        source_id = self._branches[branch_id][0]["branch_id"]
+        return peer_assessments(self._payload, month).get(source_id)
 
     def source_report_readings(
         self, branches: list[MlBranchDTO], month: str,

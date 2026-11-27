@@ -24,7 +24,7 @@ from app.storage.codec import (
     encode_snapshot_bytes,
     format_decimal_str,
 )
-from app.storage.forecast_codec import validate_ml_section
+from app.storage.forecast_codec import source_meter_branches, validate_ml_section
 
 POSTAL_CODE_PATTERN = re.compile(r"^[0-9]{6}$")
 MONTH_PATTERN = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -171,6 +171,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     if snapshot.schema_version == 2:
         ml_collections = {
             "roles", "users", "regions", "settlements", "resource_types", "audit_logs", "sessions",
+            "meter_readings", "maintenance_types", "maintenance_tasks", "maintenance_logs",
         }
         if (
             not snapshot.is_demo
@@ -205,6 +206,8 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     branch_ids = ensure_unique_ids(snapshot.branches, "branches")
     equipment_ids = ensure_unique_ids(snapshot.equipment, "equipment")
     meter_ids = ensure_unique_ids(snapshot.meters, "meters")
+    if snapshot.ml_dataset is not None and snapshot.meter_readings:
+        meter_ids.update(source_meter_branches(snapshot.ml_dataset))
     ensure_unique_ids(snapshot.meter_readings, "meter_readings")
     ensure_unique_ids(snapshot.tariffs, "tariffs")
     ensure_unique_ids(snapshot.visitor_statistics, "visitor_statistics")
@@ -459,7 +462,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     )
     for task in snapshot.maintenance_tasks:
         if (
-            task.branch_id not in branch_ids
+            task.branch_id not in branch_ids | source_branch_ids
             or task.maintenance_type_id not in maintenance_type_ids
             or task.assigned_user_id not in user_ids
         ):

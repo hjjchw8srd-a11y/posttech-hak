@@ -12,6 +12,10 @@ export const RESOURCES: Record<Resource, string> = {
   gas: "Газ",
 };
 
+export const heatTaskStatuses: Record<string, string> = {
+  planned: "Назначена", in_progress: "В работе", completed: "Проверка завершена", cancelled: "Отменена",
+};
+
 export function sourceReportLink(
   filters: SourceAnalyticsFilters, format: "csv" | "xlsx",
   dataset: SourceExportQuery["dataset"] = "consumption",

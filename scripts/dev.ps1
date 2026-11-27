@@ -7,7 +7,8 @@
     [scriptblock]$StackStarter = $null,
     [switch]$PrepareOnly,
     [switch]$BackendOnly,
-    [string]$DataDir = '.app-data'
+    [string]$DataDir = '.app-data/heat-operations-v1',
+    [string]$Archive = 'data/synthetic/heat-operations-demo.zip'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -144,7 +145,7 @@ try {
     $state = Join-Path $base 'demo-state.json'
     $argsForPrepare = @(
         '-m', 'app.forecasts', '--state-file', $state, 'prepare-primary',
-        '--archive', 'data/synthetic/data.zip', '--created-at', '2026-11-27T00:00:00Z'
+        '--archive', $Archive, '--created-at', '2026-11-27T00:00:00Z'
     )
     if ($null -ne $PrepareCommandRunner) {
         & $PrepareCommandRunner $venvPython $argsForPrepare $backendDir

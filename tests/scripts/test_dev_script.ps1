@@ -49,7 +49,7 @@ try {
         -StackStarter { param($backend, $frontend) $launches.Add(@($backend, $frontend)) }
     Assert-True ($prepares.Count -eq 1 -and $launches.Count -eq 1) 'Expected one prepare and launch.'
     $arguments = $prepares[0] -join ' '
-    Assert-True ($arguments -match 'app.forecasts.+prepare-primary.+data/synthetic/data.zip') 'Expected source archive preparation.'
+    Assert-True ($arguments -match 'app.forecasts.+prepare-primary.+data/synthetic/heat-operations-demo.zip') 'Expected source archive preparation.'
     Assert-True ($launches[0][0].Environment.STATE_FILE -like "*.app-data*demo-state.json") 'Expected an isolated primary path.'
     Assert-True ($launches[0][0].Environment.FRONTEND_ORIGIN -eq 'http://localhost:15173') 'Unexpected frontend origin.'
     Assert-True ($launches[0][1].Environment.VITE_BACKEND_TARGET -eq 'http://localhost:18080') 'Unexpected proxy target.'

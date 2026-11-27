@@ -19,6 +19,7 @@ from app.schemas.source_analytics import (
     SourcePeriodStatsDTO,
 )
 from app.services.forecasts import ForecastLookup
+from app.services.source_peers import DEMO_MONTH, REVIEW_SCOPES, peer_assessments, peer_coverage
 from app.storage.forecast_codec import PUBLIC_ROOT
 
 
@@ -156,10 +157,12 @@ def source_row(
 
 def build_resource_analytics(
     payload: bytes, branches: dict[str, SourceBranch], query: SourceAnalyticsQuery,
-    lookup: ForecastLookup,
+    lookup: ForecastLookup, has_operations: bool = False,
 ) -> SourceAnalyticsDTO:
     source = observed_months(payload)
-    months = sorted(source, reverse=True)
+    months = sorted(
+        source, key=lambda item: (has_operations and item == DEMO_MONTH, item), reverse=True,
+    )
     month = query.month or months[0]
     try:
         preceding = shift_month(month, -1)
@@ -181,11 +184,23 @@ def build_resource_analytics(
         source_row(row, branches[row.branch], predictions.get(row.identifier), default_status)
         for row in actual
     ]
-    anomalies = [row for row in rows if row.anomaly_status == "above_threshold"]
-    assessed = any(row.anomaly_status != "unknown" for row in rows)
-    excess_costs = [
-        Decimal(row.excess_cost) for row in anomalies if row.excess_cost is not None
-    ]
+    peer_based = has_operations and query.resource == "heat"
+    assessments = peer_assessments(payload, month) if peer_based else {}
+    for row in rows:
+        row.peers = assessments.get(row.source_branch_id)
+    if peer_based:
+        anomalies = [row for row in rows if row.peers and row.peers.alert]
+        share, covered = peer_coverage([assessments[key] for key in branches if key in assessments])
+        assessed = covered > 0
+        excess_costs = [Decimal(row.peers.excess_cost) for row in anomalies
+                        if row.peers and row.peers.excess_cost is not None]
+    else:
+        anomalies = [row for row in rows if row.anomaly_status == "above_threshold"]
+        assessed = any(row.anomaly_status != "unknown" for row in rows)
+        excess_costs = [
+            Decimal(row.excess_cost) for row in anomalies if row.excess_cost is not None
+        ]
+        share, covered = None, None
     area_rows = [(row.actual, row.area) for row in actual if row.area is not None and row.area > 0]
     weather_rows = [
         (row.actual, row.area * row.hdd) for row in actual
@@ -193,8 +208,16 @@ def build_resource_analytics(
     ]
     selected = rows if query.view == "consumption" else anomalies
     if query.view == "recommendations":
-        selected = [row for row in selected if row.recommendation is not None]
-    if query.sort != "branch":
+        if peer_based:
+            selected = [row for row in rows if row.peers and row.peers.review in REVIEW_SCOPES]
+        else:
+            selected = [row for row in selected if row.recommendation is not None]
+    if peer_based and (query.view == "recommendations" or query.sort == "-excess"):
+        selected.sort(key=lambda row: (
+            row.peers is None or row.peers.excess_cost is None,
+            -Decimal((row.peers.excess_cost if row.peers else None) or 0), row.source_branch_id,
+        ))
+    elif query.sort != "branch":
         attribute = {"-actual": "actual", "-cost": "cost", "-excess": "excess"}[query.sort]
         selected.sort(key=lambda row: (
             getattr(row, attribute) is None, -Decimal(getattr(row, attribute) or 0),
@@ -223,6 +246,7 @@ def build_resource_analytics(
         if weather_rows else None,
         weather_count=len(weather_rows),
         anomaly_count=len(anomalies) if assessed else None, known_excess_cost=total(excess_costs),
+        peer_based=peer_based, peer_coverage=covered, peer_excess_share=text(share),
         items=selected[query.offset:query.offset + query.limit], total=len(selected),
         limit=query.limit, offset=query.offset,
     )

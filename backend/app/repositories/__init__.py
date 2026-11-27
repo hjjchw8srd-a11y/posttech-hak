@@ -40,6 +40,7 @@ from app.domain.common import (
 )
 from app.domain.forecasts import ForecastBatch, MlDemoDataset
 from app.domain.repository import Repository
+from app.storage.forecast_codec import source_meter_branches
 
 ScopePredicate = Callable[[Any, AccessScope, "MutableSnapshotState"], bool]
 
@@ -223,6 +224,9 @@ def allow_branch_child(entity: Any, scope: AccessScope, _state: MutableSnapshotS
 def allow_reading(entity: ReadingRecord, scope: AccessScope, state: MutableSnapshotState) -> bool:
     if scope.is_global:
         return True
+    if state.ml_dataset is not None:
+        branch = source_meter_branches(state.ml_dataset).get(entity.meter_id)
+        return branch is not None and scope.allows_branch_id(branch)
     meter = next((m for m in state.meters if m.id == entity.meter_id), None)
     if meter is None:
         return False

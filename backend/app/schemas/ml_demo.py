@@ -1,6 +1,9 @@
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
+
+from pydantic import Field
 
 from app.domain.forecasts import AnomalyStatus, ForecastStatus, Resource
 from app.schemas.custom_fields import StrictDTO
@@ -133,6 +136,17 @@ class SourceReadingDTO(StrictDTO):
     value: str | None
     status: str
     unit: Literal["gcal"]
+    version: int = 0
+
+
+class SourceReadingWriteDTO(StrictDTO):
+    value: Decimal = Field(ge=0, max_digits=15, decimal_places=3)
+    version: int = Field(ge=0)
+    source: Literal["manual", "import"] = "manual"
+
+
+class SourceReadingSavedDTO(StrictDTO):
+    version: int
 
 
 class SourceTariffDTO(StrictDTO):
@@ -152,6 +166,24 @@ class SourceDataDTO(StrictDTO):
     branch_id: UUID
     readings: list[SourceReadingDTO]
     tariffs: list[SourceTariffDTO]
+
+
+class SourcePeerDTO(StrictDTO):
+    month: str
+    actual: str | None
+    expected: str | None
+    lower: str | None
+    upper: str | None
+    threshold: str | None
+    count: int
+    reason: str | None
+    score: str | None
+    alert: bool
+    review: str
+    advice: str | None
+    excess: str | None
+    excess_cost: str | None
+    payment_scheme: str
 
 
 class PeerRankRowDTO(StrictDTO):

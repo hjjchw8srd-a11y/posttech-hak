@@ -11,7 +11,7 @@ import {
 export function MlLeaderboardPage() {
   const registry = useMlBranches();
   const { params: routeParams } = useMlParams([]);
-  const peers = routeParams.get("metric") === "peers";
+  const peers = routeParams.get("metric") !== "ml";
   const calendar = useSourceAnalytics({ resource: "heat", limit: 1 }, peers);
   const months = (peers ? calendar.data?.months : registry.data?.months) ?? [];
   const { params, month, resource, offset, update } = useMlParams(months);
@@ -40,12 +40,12 @@ export function MlLeaderboardPage() {
         <div>
           <h1 className="page-title">Рейтинг энергоэффективности</h1>
           <p className="page-subtitle">{peers
-            ? "Расход относительно сопоставимых отделений, в процентах."
-            : "Рейтинг отделений по стоимости превышения прогноза."}</p>
+            ? "Сравнение отделений по расходу и территорий по доле лишнего тепла."
+            : "Стоимость превышения индивидуального прогноза LightGBM."}</p>
         </div>
         <div className="button-row">
           <button type="button" className="secondary-button" aria-pressed={!peers}
-            onClick={() => update({ metric: "" })}>ML-лидерборд</button>
+            onClick={() => update({ metric: "ml" })}>Прогноз LightGBM</button>
           <button type="button" className="secondary-button" aria-pressed={peers}
             onClick={() => update({ metric: "peers" })}>Рейтинг по аналогам</button>
         </div>
@@ -87,7 +87,8 @@ export function MlLeaderboardPage() {
                   <thead><tr><th>Место</th>
                     {showTerritories ? <><th>Территория</th><th>ОПС в расчёте</th></>
                       : <><th>ОПС</th><th>Населённый пункт</th></>}
-                    <th>{peers ? "К уровню аналогов, %" : "Стоимость превышения"}</th></tr></thead>
+                    <th>{showTerritories ? "Доля лишнего тепла, %" :
+                      peers ? "К уровню аналогов, %" : "Стоимость превышения"}</th></tr></thead>
                   <tbody>{ranking.data.items.map((row) => "registered_branches" in row ? (
                     <tr key={row.id}>
                       <td>{row.rank}</td><td>{row.name}</td>

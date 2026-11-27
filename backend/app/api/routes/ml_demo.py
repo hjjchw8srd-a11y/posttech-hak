@@ -2,34 +2,72 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
-from app.api.dependencies import get_app_settings, require_permission
+from app.api.dependencies import enforce_write_rate_limit, get_app_settings, require_permission
 from app.config import Settings
 from app.domain.access import PermissionAction
 from app.domain.common import NotFoundError
 from app.domain.forecasts import Resource
 from app.domain.reporting import ReportColumn, ReportTable
 from app.schemas.errors import ErrorEnvelopeDTO
+from app.schemas.heat_operations import (
+    HeatBranchOperationsDTO,
+    HeatNetworkMoneyDTO,
+    HeatPaymentDTO,
+    HeatQualityCaseDTO,
+    HeatWorkCompleteDTO,
+    HeatWorkCreateDTO,
+    HeatWorkDTO,
+)
 from app.schemas.ml_demo import (
     ResourceForecastListDTO,
     SourceDataDTO,
     SourceHeatSummaryDTO,
+    SourcePeerDTO,
+    SourceReadingSavedDTO,
+    SourceReadingWriteDTO,
 )
-from app.schemas.source_analytics import SourceAnalyticsDTO, SourceAnalyticsQuery, SourceExportQuery
+from app.schemas.source_analytics import (
+    MONTH_PATTERN,
+    SourceAnalyticsDTO,
+    SourceAnalyticsQuery,
+    SourceExportQuery,
+)
 from app.services.auth import AuthenticatedContext
 from app.services.exports import _render_csv, _render_xlsx
 from app.services.ml_demo import MlDemoService, Page, month_period
+from app.services.source_heat_operations import SourceHeatOperations
 from app.storage.json_uow import JsonUnitOfWork
 
 ML_ERRORS = {
     status: {"model": ErrorEnvelopeDTO}
     for status in (401, 403, 404, 422, 500, 503)
 }
+ML_WRITE_ERRORS = ML_ERRORS | {
+    status: {"model": ErrorEnvelopeDTO} for status in (409, 412, 429)
+}
 router = APIRouter(prefix="/api/v1")
 BranchReader = Annotated[
     AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ)),
 ]
+TaskReader = Annotated[
+    AuthenticatedContext, Depends(require_permission(PermissionAction.TASK_READ)),
+]
+TaskWriter = Annotated[
+    AuthenticatedContext, Depends(require_permission(PermissionAction.TASK_WRITE)),
+]
+TaskCompleter = Annotated[
+    AuthenticatedContext, Depends(require_permission(PermissionAction.TASK_COMPLETE)),
+]
+AnalyticsReader = Annotated[
+    AuthenticatedContext, Depends(require_permission(PermissionAction.ANALYTICS_READ)),
+]
+ReadingWriter = Annotated[
+    AuthenticatedContext, Depends(require_permission(PermissionAction.READING_WRITE)),
+]
+AppSettings = Annotated[Settings, Depends(get_app_settings)]
+HeatMonth = Annotated[str, Path(pattern=MONTH_PATTERN)]
 
 
 def ml_demo(settings: Settings, auth: AuthenticatedContext) -> MlDemoService:
@@ -69,6 +107,111 @@ def get_source_data(
     auth: BranchReader,
 ) -> SourceDataDTO:
     return ml_demo(settings, auth).source_data(branch_id)
+
+
+@router.get(
+    "/branches/{branch_id}/source-peers", response_model=SourcePeerDTO | None,
+    operation_id="getSourceBranchPeers", summary="Сопоставимые отделения за закрытый месяц",
+    responses=ML_ERRORS,
+)
+def get_source_branch_peers(
+    branch_id: UUID, month: Annotated[str, Query(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")],
+    settings: Annotated[Settings, Depends(get_app_settings)], auth: BranchReader,
+) -> SourcePeerDTO | None:
+    return ml_demo(settings, auth).branch_peers(branch_id, month)
+
+
+@router.put(
+    "/branches/{branch_id}/source-data/readings/{reading_id}", response_model=SourceReadingSavedDTO,
+    operation_id="saveSourceReading", summary="Записать или исправить архивное показание",
+    dependencies=[Depends(enforce_write_rate_limit)], responses=ML_WRITE_ERRORS,
+)
+def save_source_reading(
+    branch_id: UUID, reading_id: UUID, body: SourceReadingWriteDTO, request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    auth: ReadingWriter,
+) -> SourceReadingSavedDTO:
+    version = ml_demo(settings, auth).save_source_reading(
+        branch_id, reading_id, body, request.state.request_id,
+    )
+    return SourceReadingSavedDTO(version=version)
+
+
+@router.get(
+    "/branches/{branch_id}/heat-operations/{month}", response_model=HeatBranchOperationsDTO | None,
+    operation_id="getHeatBranchOperations", summary="Договор и действия отделения",
+    responses=ML_ERRORS,
+)
+def get_heat_branch_operations(
+    branch_id: UUID, month: HeatMonth, settings: AppSettings, auth: BranchReader,
+):
+    demo = ml_demo(settings, auth)
+    demo._require_branch(branch_id)
+    return SourceHeatOperations(demo).detail(branch_id, month) if demo.has_operations else None
+
+
+@router.put(
+    "/branches/{branch_id}/heat-operations/{month}/tasks", response_model=HeatWorkDTO,
+    operation_id="createHeatBranchTask", summary="Назначить инженеру проверку отопления",
+    dependencies=[Depends(enforce_write_rate_limit)], responses=ML_WRITE_ERRORS,
+)
+def create_heat_branch_task(
+    branch_id: UUID, month: HeatMonth, body: HeatWorkCreateDTO, request: Request,
+    settings: AppSettings, auth: TaskWriter,
+):
+    operations = SourceHeatOperations(ml_demo(settings, auth))
+    return operations.add_task(branch_id, month, body, request.state.request_id)
+
+
+@router.get(
+    "/maintenance/source-heat", response_model=list[HeatWorkDTO] | None,
+    operation_id="listHeatWork", summary="Журнал проверок отопления", responses=ML_ERRORS,
+)
+def get_heat_work(settings: AppSettings, auth: TaskReader):
+    demo = ml_demo(settings, auth)
+    return SourceHeatOperations(demo).tasks() if demo.has_operations else None
+
+
+@router.put(
+    "/maintenance/source-heat/{task_id}/complete", response_model=HeatWorkDTO,
+    operation_id="completeHeatWork", summary="Сохранить результат проверки отопления",
+    dependencies=[Depends(enforce_write_rate_limit)], responses=ML_WRITE_ERRORS,
+)
+def complete_heat_work(
+    task_id: UUID, body: HeatWorkCompleteDTO, request: Request,
+    settings: AppSettings, auth: TaskCompleter,
+):
+    operations = SourceHeatOperations(ml_demo(settings, auth))
+    return operations.complete_task(task_id, body.result, request.state.request_id)
+
+
+@router.put(
+    "/branches/{branch_id}/heat-operations/{month}/claims/{episode_id}",
+    response_model=HeatQualityCaseDTO, operation_id="recordHeatPayment",
+    summary="Записать подтверждение или получение перерасчёта",
+    dependencies=[Depends(enforce_write_rate_limit)], responses=ML_WRITE_ERRORS,
+)
+def record_heat_payment(
+    branch_id: UUID, month: HeatMonth, episode_id: Annotated[str, Path(pattern=r"^[a-f0-9]{24}$")],
+    body: HeatPaymentDTO, request: Request, settings: AppSettings, auth: TaskWriter,
+):
+    return SourceHeatOperations(ml_demo(settings, auth)).record_payment(
+        branch_id, month, episode_id, body, request.state.request_id,
+    )
+
+
+@router.get(
+    "/analytics/source-heat-finance", response_model=HeatNetworkMoneyDTO,
+    operation_id="getHeatFinancialTotals", summary="Расчётные требования и полученный перерасчёт",
+    responses=ML_ERRORS,
+)
+def get_heat_financial_totals(
+    month: Annotated[str, Query(pattern=MONTH_PATTERN)],
+    settings: AppSettings, auth: AnalyticsReader,
+    region_id: UUID | None = None, settlement_id: UUID | None = None, branch_id: UUID | None = None,
+):
+    operations = SourceHeatOperations(ml_demo(settings, auth))
+    return operations.totals(month, region_id, settlement_id, branch_id)
 
 
 @router.get(
@@ -218,6 +361,20 @@ def source_report(
         ReportColumn("anomaly_status", "Статус аномалии", "text"),
         ReportColumn("recommendation", "Рекомендация", "text"),
     ]
+    if result.peer_based:
+        columns = [
+            *columns[:6],
+            ReportColumn("expected", "Норма по аналогам, Гкал", "decimal"),
+            ReportColumn("threshold", "Порог проверки, Гкал", "decimal"),
+            ReportColumn("excess_cost", "Стоимость лишнего тепла, ₽", "decimal"),
+            ReportColumn("review", "Статус проверки", "text"),
+            ReportColumn("advice", "Действие для проверки", "text"),
+        ]
+        return columns, [
+            {col.key: getattr(row, col.key) if index < 6 else getattr(row.peers, col.key, None)
+             for index, col in enumerate(columns)}
+            for row in result.items
+        ], result.month
     return columns, [
         {col.key: getattr(row, col.key) for col in columns} for row in result.items
     ], result.month

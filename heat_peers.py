@@ -36,19 +36,13 @@ def operating_months(branches, months, logs):
     return operations.drop(columns="weekly_schedule")
 
 
-def peer_values(candidates, branch):
-    same_type = candidates.object_type.eq(branch.object_type)
-    distance = (np.log(candidates.heated_area_used / branch.heated_area_used).abs()
-                + np.log(candidates.operating_hours / branch.operating_hours).abs()
-                + (candidates.cold_share - branch.cold_share).abs()
-                + .45 * ~same_type)
-    selected = candidates.assign(distance=distance).sort_values(["distance", "branch_id"]).head(MAX_PEERS)
+def peer_values(selected, branch):
     outcome = dict(count=len(selected), ids="|".join(selected.branch_id), expected_gcal=np.nan,
                    lower_gcal=np.nan, upper_gcal=np.nan, iqr_ratio=np.nan,
-                   insulation_known=int(selected.insulation_level.notna().sum()),
-                   same_insulation=int(selected.insulation_level.eq(branch.insulation_level).sum()),
-                   glazing_known=int(selected.window_type.notna().sum()),
-                   same_glazing=int(selected.window_type.eq(branch.window_type).sum()), reason=None)
+                   insulation_known=int(pd.notna(selected.insulation_level).sum()),
+                   same_insulation=int((selected.insulation_level == branch.insulation_level).sum()),
+                   glazing_known=int(pd.notna(selected.window_type).sum()),
+                   same_glazing=int((selected.window_type == branch.window_type).sum()), reason=None)
     if len(selected) < MIN_PEERS:
         return dict(outcome, reason="insufficient_peers")
     lower, q1, median, q3, upper = np.quantile(selected.intensity, [.10, .25, .50, .75, .90])
@@ -84,19 +78,27 @@ def score_month(registry, intervals, operations, month):
     rows["object_group"] = rows.object_type.str.startswith("rural_", na=False)
     eligible["object_group"] = rows.loc[eligible.index, "object_group"]
     keys = ["climate_profile", "placement_type", "heating_type", "object_group"]
-    pools = dict(tuple(eligible.groupby(keys, observed=True)))
     reference = []
-    for branch in eligible.itertuples(index=False):
-        pool = pools[tuple(getattr(branch, k) for k in keys)]
-        candidates = pool.loc[pool.branch_id.ne(branch.branch_id)
-            & pool.heated_area_used.between(branch.heated_area_used / 2, branch.heated_area_used * 2)
-            & pool.operating_hours.between(branch.operating_hours * .70, branch.operating_hours / .70)
-            & pool.cold_share.between(branch.cold_share - .30, branch.cold_share + .30)]
-        primary = peer_values(candidates, branch)
-        external = peer_values(candidates[candidates.location_id.ne(branch.location_id)], branch)
-        reference.append(dict(branch_id=branch.branch_id, **primary,
-            external_count=external["count"], external_iqr_ratio=external["iqr_ratio"],
-            external_expected_gcal=external["expected_gcal"], external_upper_gcal=external["upper_gcal"]))
+    for _, group in eligible.groupby(keys, observed=True):
+        pool = group.to_records(index=False)
+        for branch in pool:
+            area, hours, cold = branch.heated_area_used, branch.operating_hours, branch.cold_share
+            candidates = pool[(pool.branch_id != branch.branch_id)
+                & (area / 2 <= pool.heated_area_used) & (pool.heated_area_used <= area * 2)
+                & (hours * .70 <= pool.operating_hours) & (pool.operating_hours <= hours / .70)
+                & (cold - .30 <= pool.cold_share) & (pool.cold_share <= cold + .30)]
+            distance = (
+                np.abs(np.log(candidates.heated_area_used / area))
+                + np.abs(np.log(candidates.operating_hours / hours))
+                + np.abs(candidates.cold_share - cold)
+                + .45 * (candidates.object_type != branch.object_type)
+            )
+            ordered = candidates[np.lexsort((candidates.branch_id, distance))]
+            primary = peer_values(ordered[:MAX_PEERS], branch)
+            external = peer_values(ordered[ordered.location_id != branch.location_id][:MAX_PEERS], branch)
+            reference.append(dict(branch_id=branch.branch_id, **primary,
+                external_count=external["count"], external_iqr_ratio=external["iqr_ratio"],
+                external_expected_gcal=external["expected_gcal"], external_upper_gcal=external["upper_gcal"]))
     names = ["branch_id", "count", "ids", "expected_gcal", "lower_gcal", "upper_gcal",
              "iqr_ratio", "insulation_known", "same_insulation", "glazing_known",
              "same_glazing", "reason", "external_count", "external_iqr_ratio", "external_expected_gcal",

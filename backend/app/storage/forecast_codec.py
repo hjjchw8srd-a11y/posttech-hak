@@ -5,9 +5,12 @@ import re
 from dataclasses import asdict, fields
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from io import BytesIO, TextIOWrapper
 from uuid import UUID
 from zipfile import ZipFile
+
+from tools.energy_dataset.config import PUBLIC_TABLE_SCHEMAS
 
 from app.domain.forecasts import (
     ForecastBatch,
@@ -20,6 +23,19 @@ from app.domain.forecasts import (
 AMOUNTS = ("actual", "forecast", "upper_bound", "excess", "tariff", "excess_cost")
 PUBLIC_ROOT = "data/synthetic/energy_v1/public/"
 MAX_PUBLIC_BYTES = 64 * 1024 * 1024
+OPERATIONS_CSV = {
+    "heat_operation_hours.csv": {"branch_id", "month", "operating_hours", "is_synthetic"},
+    "heat_service_notices.csv": {"location_id", "month", "published_at", "notice", "is_synthetic"},
+    "heat_quality_complaints.csv": {
+        "branch_id", "contract_id", "observed_at", "issue", "is_synthetic",
+    },
+    "heat_quality_observations.csv": {
+        "observation_id", "branch_id", "contract_id", "start", "end", "point", "parameter",
+        "measured_c", "unit", "outdoor_c", "source", "during_work", "is_synthetic",
+    },
+}
+QUALITY_TERMS = "heat_quality_terms.json"
+OPERATIONS_TABLES = {*OPERATIONS_CSV, QUALITY_TERMS}
 
 
 def public_archive(dataset: MlDemoDataset) -> bytes:
@@ -27,6 +43,19 @@ def public_archive(dataset: MlDemoDataset) -> bytes:
     if hashlib.sha256(archive).hexdigest() != dataset.payload_sha256:
         raise ValueError("ML demo payload checksum mismatch")
     return archive
+
+
+@lru_cache(maxsize=4)
+def source_meter_branches(dataset: MlDemoDataset) -> dict[UUID, UUID]:
+    with (
+        ZipFile(BytesIO(public_archive(dataset))) as archive,
+        archive.open(PUBLIC_ROOT + "meters.csv") as stream,
+    ):
+        return {
+            source_uuid(dataset.source_sha256, "meter", row["meter_id"]):
+            source_uuid(dataset.source_sha256, "branch", row["branch_id"])
+            for row in csv.DictReader(TextIOWrapper(stream, encoding="utf-8", newline=""))
+        }
 
 
 def validate_heat_coverage(
@@ -62,6 +91,8 @@ def validate_ml_section(dataset: MlDemoDataset, batches: tuple[ForecastBatch, ..
         or any(not key for key in dataset.branch_ids)
         or len(dataset.row_counts) != len(dict(dataset.row_counts))
         or any(type(count) is not int or count < 0 for _, count in dataset.row_counts)
+        or any(key not in PUBLIC_TABLE_SCHEMAS and key not in OPERATIONS_TABLES
+               for key, _ in dataset.row_counts)
         or dict(dataset.row_counts).get("branches.csv") != len(dataset.branch_ids)
     ):
         raise ValueError("Invalid ML source manifest")

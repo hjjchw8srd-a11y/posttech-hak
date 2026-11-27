@@ -1,12 +1,16 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 
+import { useApiClient } from "../../shared/lib/apiContext";
 import { getRoleLabel } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { useAuth } from "../auth/authContext";
 import { MlForecastStatus, MlPeriods } from "./MlControls";
-import { sourceReportLink, useMlParams } from "./presentation";
+import { heatTaskStatuses, mlBranchLink, sourceReportLink, useMlParams } from "./presentation";
 import { SourceGeoFilters } from "./SourceGeoFilters";
 import {
-  useMlBranches, useMlRank, usePrimaryCatalog, usePrimaryUsers, useSourceAnalytics, useSourcePeers,
+  useHeatWork, useMlBranches, useMlRank, usePrimaryCatalog, usePrimaryUsers, useSourceAnalytics, useSourcePeers,
 } from "./mlDemoApi";
 
 export { SourceAnalyticsPage as PrimaryOverview } from "./SourceAnalyticsPage";
@@ -63,7 +67,6 @@ export function PrimaryReports() {
         {resource !== "heat" ? <p className="meta-note">В архиве нет показаний для выбранного ресурса.</p> : null}
         {resource === "heat" && peers.data?.status === "missing" && !peers.isPlaceholderData
           ? <p className="meta-note">За этот месяц нет сопоставимых аналогов в выбранной области.</p> : null}
-        <p className="meta-note">Отчёт по эксплуатационным работам недоступен: в архиве нет журнала работ.</p>
       </section>
       <section className="surface-card">
         <h2 className="card-title">Стоимость превышения прогноза по доступной сети</h2>
@@ -83,19 +86,60 @@ export function PrimaryReports() {
 }
 
 export function PrimaryMaintenance() {
+  const work = useHeatWork();
+  const cache = useQueryClient();
+  const client = useApiClient();
+  const { user } = useAuth();
+  const [editing, setEditing] = useState<string | null>(null);
+  const complete = useMutation({
+    mutationFn: ({ id, result }: { id: string; result: string }) => client.request({
+      method: "PUT", path: `/maintenance/source-heat/${id}/complete`, body: { result },
+    }),
+    onSuccess: async () => { await cache.invalidateQueries(); setEditing(null); },
+  });
+  const canComplete = ["maintenance", "manager", "admin"].includes(user?.role_code ?? "");
+
   return (
     <div>
       <h1 className="page-title">Эксплуатация</h1>
-      <EmptyState title="Журнал работ недоступен"
-        description="В основном архиве нет заявок на обслуживание, календаря и истории работ." />
-      <div className="split-grid">
-        <section className="surface-card"><h2 className="card-title">Календарь обслуживания</h2>
-          <p className="meta-note">Нужны регламенты, даты работ и привязка к оборудованию.</p>
-        </section>
-        <section className="surface-card"><h2 className="card-title">Заявки на обслуживание</h2>
-          <p className="meta-note">Нужны заявки с исполнителями, сроками и статусами.</p>
-        </section>
-      </div>
+      {work.isPending ? <LoadingState /> : null}
+      {work.isError ? <ErrorState error={work.error} /> : null}
+      {work.data === null ? <EmptyState title="Журнал работ недоступен"
+        description="В этом архиве нет эксплуатационного сценария." /> : null}
+      {work.data ? <section className="surface-card">
+        <h2 className="card-title">Задачи по отоплению</h2>
+        {work.data.length ? <div className="table-scroll"><table className="data-table">
+          <thead><tr><th>ОПС</th><th>Месяц</th><th>Действие</th><th>Инженер</th><th>Статус</th></tr></thead>
+          <tbody>{work.data.map((task) => (
+            <tr key={task.id} id={task.id}>
+              <td><Link className="table-link" to={mlBranchLink(task.branch_id, task.month, "heat")}>
+                {task.source_id}
+              </Link></td>
+              <td>{task.month}</td><td>{task.title}{task.result ? <p>{task.result}</p> : null}</td>
+              <td>{task.assignee}</td>
+              <td>{heatTaskStatuses[task.status]}
+                {canComplete && task.status === "planned" && editing !== task.id ? (
+                  <div><button className="secondary-button" type="button"
+                    onClick={() => { complete.reset(); setEditing(task.id); }}>Записать результат</button></div>
+                ) : null}
+                {editing === task.id ? <form onSubmit={(event) => {
+                  event.preventDefault();
+                  const result = String(new FormData(event.currentTarget).get("result") ?? "").trim();
+                  if (result) complete.mutate({ id: task.id, result });
+                }}>
+                  <label>Результат проверки <textarea className="field-input" name="result" required maxLength={2000} /></label>
+                  <div className="button-row">
+                    <button className="action-button" disabled={complete.isPending}>Завершить проверку</button>
+                    <button className="secondary-button" type="button" disabled={complete.isPending}
+                      onClick={() => setEditing(null)}>Отмена</button>
+                  </div>
+                  {complete.isError ? <ErrorState error={complete.error} /> : null}
+                </form> : null}
+              </td>
+            </tr>
+          ))}</tbody>
+        </table></div> : <EmptyState title="Задач пока нет" description="Откройте карточку ОПС из очереди проверок." />}
+      </section> : null}
     </div>
   );
 }

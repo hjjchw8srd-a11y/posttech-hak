@@ -4,10 +4,11 @@ import type { components } from "../../shared/api/schema";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import "../analytics/analytics-layout.css";
+import { PeerAssessmentStatus } from "./BranchPeerAssessment";
 import { MlForecastStatus, MlPagination, MlPeriods } from "./MlControls";
 import { SourceGeoFilters } from "./SourceGeoFilters";
 import { SourceTrend } from "./SourceTrends";
-import { PAGE_SIZE, type SourceAnalyticsFilters, useMlBranches, useSourceAnalytics } from "./mlDemoApi";
+import { PAGE_SIZE, type SourceAnalyticsFilters, useHeatFinance, useMlBranches, useSourceAnalytics } from "./mlDemoApi";
 import { mlBranchLink, mlMoney, mlQuantity, sourceReportLink, useMlParams } from "./presentation";
 
 const tabs = {
@@ -35,15 +36,19 @@ function AnalyticsMetrics({ data }: { data: Analytics }) {
         <div className="kpi-card"><span className="kpi-label">Известные начисления за тепло</span>
           <strong className="kpi-value">{mlMoney(actual.known_cost)}</strong>
           <span className="kpi-note">ОПС с отдельной подтверждённой стоимостью: {actual.priced_count}</span></div>
-        <div className="kpi-card"><span className="kpi-label">Аномалии по LightGBM</span>
+        <div className="kpi-card"><span className="kpi-label">{data.peer_based
+          ? "Отклонения по аналогам" : "Аномалии по LightGBM"}</span>
           <strong className="kpi-value">{data.anomaly_count ?? "—"}</strong>
-          <span className="kpi-note">ОПС с фактом и актуальным прогнозом: {actual.paired_count}</span></div>
+          <span className="kpi-note">{data.peer_based
+            ? `Охват оценки: ${data.peer_coverage ?? 0} из ${data.branch_count} ОПС`
+            : `ОПС с фактом и актуальным прогнозом: ${actual.paired_count}`}</span></div>
       </div>
       <div className="split-grid">
         <section className="surface-card">
           <h2 className="card-title">Динамика потребления</h2>
           <SourceTrend periods={data.dynamics} />
-          {actual.forecast === null ? <MlForecastStatus status={data.forecast_status} /> : null}
+          {!data.peer_based && actual.forecast === null
+            ? <MlForecastStatus status={data.forecast_status} /> : null}
         </section>
         <section className="surface-card">
           <h2 className="card-title">Динамика расходов</h2>
@@ -77,8 +82,11 @@ function AnalyticsMetrics({ data }: { data: Analytics }) {
             <div className="info-item"><dt>С поправкой на погоду</dt>
               <dd>{mlQuantity(data.usage_per_m2_hdd, "Гкал/(м²·ГСОП)")}</dd>
               <p className="meta-note">ОПС с площадью и положительным ГСОП: {data.weather_count}</p></div>
-            <div className="info-item"><dt>Известная стоимость превышений порога</dt>
-              <dd>{mlMoney(data.known_excess_cost)}</dd></div>
+            {data.peer_based ? <div className="info-item"><dt>Доля лишнего тепла</dt>
+              <dd>{mlQuantity(data.peer_excess_share ?? null, "%")}</dd>
+              <p className="meta-note">Сумма положительных отклонений к сумме норм по допущенным ОПС.</p>
+            </div> : <div className="info-item"><dt>Известная стоимость превышений порога</dt>
+              <dd>{mlMoney(data.known_excess_cost)}</dd></div>}
           </dl>
           <p className="meta-note">На посетителя — недоступно: архив не содержит посещаемость.</p>
         </section>
@@ -109,6 +117,7 @@ export function SourceAnalyticsPage({ analytics = false }: { analytics?: boolean
   };
   const query = useSourceAnalytics({ ...filters, limit: PAGE_SIZE, offset });
   const data = query.data;
+  const finance = useHeatFinance(data?.month ?? "", filters, Boolean(data?.peer_based && !query.isPlaceholderData));
   const items = registry.data?.items ?? [];
   const selectedBranch = branchQuery.data?.items[0];
   const options = selectedBranch && !items.some((item) => item.id === selectedBranch.id)
@@ -119,7 +128,7 @@ export function SourceAnalyticsPage({ analytics = false }: { analytics?: boolean
       <div className="feature-header">
         <div>
           <h1 className="page-title">{analytics ? "Аналитика потребления и отклонений" : "Обзор сети"}</h1>
-          <p className="page-subtitle">Исходные интервалы учёта и опубликованные прогнозы.</p>
+          <p className="page-subtitle">Расход, начисления и сравнение с аналогами за закрытый месяц.</p>
         </div>
         <Link className="secondary-button" to="/branches">Открыть реестр</Link>
       </div>
@@ -160,6 +169,17 @@ export function SourceAnalyticsPage({ analytics = false }: { analytics?: boolean
               ? "В data.zip нет исходных показаний, объёмов и тарифов по этому ресурсу."
               : "За выбранный месяц нет полного интервала индивидуального учёта тепла."} /> : null}
           <AnalyticsMetrics data={data} />
+          {data.peer_based && finance.isError ? <ErrorState error={finance.error} /> : null}
+          {finance.data && finance.data.assessed_contracts > 0 ? <section className="surface-card">
+            <h2 className="card-title">Перерасчёт за качество теплоснабжения</h2>
+            <dl className="info-grid">
+              <div className="info-item"><dt>Расчётные требования</dt>
+                <dd>{mlMoney(finance.data.potential_claim_rub)}</dd></div>
+              <div className="info-item"><dt>Полученный перерасчёт</dt>
+                <dd>{mlMoney(finance.data.received_rub)}</dd></div>
+              <div className="info-item"><dt>Проверено договоров</dt><dd>{finance.data.assessed_contracts}</dd></div>
+            </dl>
+          </section> : null}
           <section className="surface-card">
             <div className="feature-header">
               <h2 className="card-title">{analytics ? "Таблицы аналитики" : "Отклонения и рекомендации"}</h2>
@@ -170,7 +190,9 @@ export function SourceAnalyticsPage({ analytics = false }: { analytics?: boolean
             <div className="tab-row" aria-label="Разделы аналитики">
               {(Object.entries(tabs) as [View, string][]).map(([key, label]) => (
                 <button type="button" className="secondary-button" key={key} aria-pressed={view === key}
-                  onClick={() => update({ view: key })}>{label}</button>
+                  onClick={() => update({ view: key })}>
+                  {data.peer_based && key === "recommendations" ? "Очередь проверок" : label}
+                </button>
               ))}
             </div>
             <div className="filter-grid">
@@ -193,19 +215,24 @@ export function SourceAnalyticsPage({ analytics = false }: { analytics?: boolean
             {data.items.length ? <div className="table-scroll">
               <table className="data-table">
                 <thead><tr><th>ОПС</th><th>Факт, Гкал</th><th>Гкал/м²</th><th>Начисление, ₽</th>
-                  <th>Прогноз</th><th>Верхняя граница</th><th>Перерасход</th><th>Стоимость превышения</th>
+                  <th>{data.peer_based ? "Норма по аналогам" : "Прогноз"}</th>
+                  <th>{data.peer_based ? "Порог проверки" : "Верхняя граница"}</th>
+                  <th>Перерасход</th><th>Стоимость превышения</th>
                   {view === "recommendations" ? <th>Действие для проверки</th> : <th>Статус</th>}</tr></thead>
                 <tbody>{data.items.map((row) => <tr key={row.interval_id}>
                   <td><Link className="table-link" to={mlBranchLink(row.branch_id, data.month, resource)}>
                     {row.source_branch_id}
                   </Link><div className="meta-note">{row.settlement}</div></td>
                   <td>{mlQuantity(row.actual)}</td><td>{mlQuantity(row.usage_per_m2)}</td>
-                  <td>{mlMoney(row.cost)}</td><td>{mlQuantity(row.forecast, "Гкал")}</td>
-                  <td>{mlQuantity(row.upper_bound, "Гкал")}</td><td>{mlQuantity(row.excess, "Гкал")}</td>
-                  <td>{mlMoney(row.excess_cost)}</td>
-                  {view === "recommendations" ? <td>{row.recommendation}</td> : <td>
-                    {row.anomaly_status === "above_threshold" ? <StatusBadge tone="warning">Выше порога</StatusBadge>
-                      : <MlForecastStatus status={row.forecast_status} />}
+                  <td>{mlMoney(row.cost)}</td>
+                  <td>{mlQuantity(data.peer_based ? row.peers?.expected ?? null : row.forecast, "Гкал")}</td>
+                  <td>{mlQuantity(data.peer_based ? row.peers?.threshold ?? null : row.upper_bound, "Гкал")}</td>
+                  <td>{mlQuantity(data.peer_based ? row.peers?.excess ?? null : row.excess, "Гкал")}</td>
+                  <td>{mlMoney(data.peer_based ? row.peers?.excess_cost ?? null : row.excess_cost)}</td>
+                  {view === "recommendations" ? <td>{data.peer_based ? row.peers?.advice : row.recommendation}</td> : <td>
+                    {data.peer_based ? <PeerAssessmentStatus data={row.peers} />
+                      : row.anomaly_status === "above_threshold" ? <StatusBadge tone="warning">Выше порога</StatusBadge>
+                        : <MlForecastStatus status={row.forecast_status} />}
                   </td>}
                 </tr>)}</tbody>
               </table>

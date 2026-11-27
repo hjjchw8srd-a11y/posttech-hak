@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"
     session_ttl_hours: int = 8
+    ml_demo_mode: bool = False
+    ml_demo_state_file: Path | None = None
+    ml_demo_bundle_dir: Path = Path(__file__).resolve().parents[2] / "heat_results/heat_norm"
 
     @field_validator("backend_host")
     @classmethod
@@ -57,6 +60,18 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [self.frontend_origin.rstrip("/")]
+
+    @model_validator(mode="after")
+    def validate_ml_demo_paths(self) -> Self:
+        if self.ml_demo_mode:
+            if not self.demo_mode or self.ml_demo_state_file is None:
+                raise ValueError("ML demo requires DEMO_MODE and ML_DEMO_STATE_FILE")
+            if self.state_file is not None:
+                state = self.state_file.resolve()
+                backup = state.with_name(f"{state.stem}.backup.json")
+                if self.ml_demo_state_file.resolve() in (state, backup):
+                    raise ValueError("ML demo requires a separate snapshot")
+        return self
 
 
 def build_settings() -> Settings:

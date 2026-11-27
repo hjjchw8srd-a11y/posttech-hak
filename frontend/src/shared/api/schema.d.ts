@@ -884,6 +884,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ml-demo/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Доступные отделения ML-демо */
+        get: operations["listMlDemoBranches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ml-demo/branches/{branch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Паспорт отделения ML-демо */
+        get: operations["getMlDemoBranch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/resource-forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Прогнозы ресурсов отделения ML-демо */
+        get: operations["getBranchResourceForecasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leaderboard/ml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Рейтинг по стоимости превышения теплового прогноза */
+        get: operations["getMlLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2028,6 +2096,280 @@ export interface components {
         FileUpload: {
             /** Format: binary */
             file: string;
+        };
+        /** MlBranchListDTO */
+        MlBranchListDTO: {
+            /** Items */
+            items: components["schemas"]["MlBranchDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** MlBranchDTO */
+        MlBranchDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Region Id
+             * Format: uuid
+             */
+            region_id: string;
+            /** Region Name */
+            region_name: string;
+            /**
+             * Settlement Id
+             * Format: uuid
+             */
+            settlement_id: string;
+            /** Settlement Name */
+            settlement_name: string;
+            /** Address */
+            address: string;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Timezone */
+            timezone: string | null;
+            /** Area M2 */
+            area_m2: string | null;
+            /** Heated Area M2 */
+            heated_area_m2: string | null;
+            /** Floors */
+            floors: number | null;
+            /** Weekly Schedule */
+            weekly_schedule: string | null;
+            /** Object Type */
+            object_type: string | null;
+            /** Heating Type */
+            heating_type: string | null;
+            /** Meters */
+            meters: components["schemas"]["MlMeterDTO"][];
+        };
+        /** MlMeterDTO */
+        MlMeterDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Unit */
+            unit: string;
+            /** Accounting Boundary */
+            accounting_boundary: string;
+            /** Meter Scope */
+            meter_scope: string;
+            /** Installed Before 2023 */
+            installed_before_2023: boolean;
+            /** Installed At */
+            installed_at: string | null;
+        };
+        /** ErrorEnvelopeDTO */
+        ErrorEnvelopeDTO: {
+            error: components["schemas"]["ErrorBodyDTO"];
+        };
+        /** ErrorBodyDTO */
+        ErrorBodyDTO: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Details */
+            details: components["schemas"]["ErrorDetailDTO"][];
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** ErrorDetailDTO */
+        ErrorDetailDTO: {
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
+        };
+        /** ResourceForecastListDTO */
+        ResourceForecastListDTO: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /**
+             * Resource
+             * @enum {string}
+             */
+            resource: "heat" | "electricity" | "water" | "gas";
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "missing" | "stale" | "failed" | "unsupported" | "not_applicable" | "insufficient_data";
+            /** Model Version */
+            model_version: string | null;
+            /** Items */
+            items: components["schemas"]["ResourceForecastDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** ResourceForecastDTO */
+        ResourceForecastDTO: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /**
+             * Meter Id
+             * Format: uuid
+             */
+            meter_id: string;
+            /** Source Interval Id */
+            source_interval_id: string;
+            /**
+             * Resource
+             * @enum {string}
+             */
+            resource: "heat" | "electricity" | "water" | "gas";
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Unit */
+            unit: string;
+            /** Actual */
+            actual: string | null;
+            /** Forecast */
+            forecast: string | null;
+            /** Upper Bound */
+            upper_bound: string | null;
+            /** Excess */
+            excess: string | null;
+            /** Tariff */
+            tariff: string | null;
+            /** Excess Cost */
+            excess_cost: string | null;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "RUB";
+            /**
+             * Forecast Status
+             * @enum {string}
+             */
+            forecast_status: "available" | "insufficient_data" | "unsupported" | "failed" | "not_applicable";
+            /**
+             * Anomaly Status
+             * @enum {string}
+             */
+            anomaly_status: "normal" | "above_threshold" | "unknown";
+            /** Model Version */
+            model_version: string;
+        };
+        /** MlLeaderboardDTO */
+        MlLeaderboardDTO: {
+            /**
+             * Metric
+             * @constant
+             */
+            metric: "ml_excess_cost";
+            /**
+             * Resource
+             * @enum {string}
+             */
+            resource: "heat" | "electricity" | "water" | "gas";
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "RUB";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "missing" | "stale" | "failed" | "unsupported" | "not_applicable" | "insufficient_data";
+            /** Model Version */
+            model_version: string | null;
+            /** Source Revision */
+            source_revision: number;
+            /** Items */
+            items: components["schemas"]["MlRankRowDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** MlRankRowDTO */
+        MlRankRowDTO: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Source Branch Id */
+            source_branch_id: string;
+            /** Settlement Name */
+            settlement_name: string;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Source Interval Id */
+            source_interval_id: string;
+            /** Score */
+            score: string;
+            /** Rank */
+            rank: number;
         };
     };
     responses: never;
@@ -15601,6 +15943,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listMlDemoBranches: {
+        parameters: {
+            query?: {
+                region_id?: string | null;
+                settlement_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MlBranchListDTO"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+        };
+    };
+    getMlDemoBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MlBranchDTO"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+        };
+    };
+    getBranchResourceForecasts: {
+        parameters: {
+            query: {
+                resource: "heat" | "electricity" | "water" | "gas";
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceForecastListDTO"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+        };
+    };
+    getMlLeaderboard: {
+        parameters: {
+            query: {
+                month: string;
+                metric?: "ml_excess_cost";
+                resource?: "heat" | "electricity" | "water" | "gas";
+                region_id?: string | null;
+                settlement_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MlLeaderboardDTO"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelopeDTO"];
                 };
             };
         };

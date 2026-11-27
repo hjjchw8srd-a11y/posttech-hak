@@ -11,6 +11,7 @@ from app.api.routes.imports import router as imports_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.api.routes.maintenance import router as maintenance_router
 from app.api.routes.media import router as media_router
+from app.api.routes.ml_demo import router as ml_demo_router
 from app.api.routes.resources import router as resources_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
@@ -30,6 +31,7 @@ API_V1_ROUTERS = (
     exports_router,
     analytics_router,
     leaderboard_router,
+    ml_demo_router,
 )
 
 

@@ -51,3 +51,20 @@ The remaining native-data decision is to obtain authoritative required fields or
 - The 2025 batch contains 18,855 results. There are 11,074 available forecasts, 1,143 with insufficient data and 6,638 with incompatible scope. The published snapshot is 16,203,436 bytes, within the existing 25 MiB limit.
 - The second refresh preserved the revision and bytes. An absent adapter publishes no rows. A changed model fingerprint hides prior results, and a failed adapter or partial or duplicate batch leaves the published file intact. The source ZIP, original demo state and original backup retained their hashes.
 - Ruff, all 97 backend regression tests, all 37 ML regression tests and the three new integration tests passed. The existing v1 snapshot also round-tripped byte for byte through the updated codec.
+
+## Stage 4. Prepare and serve the ML demo
+
+Use the repository-root PowerShell command with the existing backend and ML dependencies:
+
+```powershell
+pwsh -NoProfile -File scripts/ml-demo.ps1
+```
+
+Add `-PrepareOnly` to create or refresh the snapshots without starting Uvicorn. The script prepares `.ml-demo/ml-state.json` from the existing source archive and an independent `.ml-demo/auth/demo-state.json` from the unchanged seed. Existing files are reused. The default endpoint is `http://127.0.0.1:8000/api/v1`. `BACKEND_PORT` can select a different loopback port.
+
+To run Uvicorn manually, set `DEMO_MODE=true`, `ML_DEMO_MODE=true`, `ML_DEMO_STATE_FILE` to the prepared ML state and `STATE_FILE` to the separate demo login snapshot. `ML_DEMO_BUNDLE_DIR` defaults to the checked-in heat model bundle. The regular application uses its normal configuration with `ML_DEMO_MODE=false`.
+
+Use `GET /auth/demo-users` and `POST /auth/demo-session` with the configured Origin and a cookie session. Then read `/ml-demo/branches`, `/branches/{branch_id}/resource-forecasts?resource=heat&from=2025-03-01&to=2025-04-01` and `/leaderboard/ml?month=2025-03`. The optional ranking query `metric=ml_excess_cost` is explicit. The ML leaderboard has its own response with nullable postal code. The existing leaderboard and exports keep their response schemas.
+
+Verified over loopback HTTP: all 2,000 distinct ML branches were paged, the existing registry had 64 branches, and a regional account saw 72 branches in Yaroslavl Region. Anonymous registry read returned 401, cross-region forecast access returned 404, and a registry PATCH returned 405. In March 2025, OPS-1285 had actual 3.852 Gcal, forecast 1.303520360572225 Gcal, threshold 1.3869689406859418 Gcal and excess cost 6207.97 RUB. It ranked first among 24 entries. The source archive, original Backend state and served ML snapshot retained their hashes. The next stage is UI consumption of these endpoints.
+Regression checks passed: 103 Backend tests, 37 ML tests, Ruff, and generated API type parity. The normative OpenAPI operations and schemas already present before this stage are unchanged.

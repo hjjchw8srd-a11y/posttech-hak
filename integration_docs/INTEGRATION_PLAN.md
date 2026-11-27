@@ -26,3 +26,28 @@ Result fields are `branch_id`, `resource`, `period_start`, `period_end`, `unit`,
 Start with the heat adapter. Electricity, water and gas can each supply independent preprocessing, coverage rules, units and artifacts. Until an adapter exists, return `unsupported`. Retain the existing online leaderboard and exports, Frontend and public API during this stage. Any authorized forecast endpoint or model-based ranking metric requires a separate design decision.
 
 Acceptance checks: identity collision and dangling-FK rejection, period and time-zone round trips, reading gap and meter scope cases, tariff changes and unmapped pricing, forecast parity against direct `score_bundle` calls, unchanged training split, unchanged-input reruns without duplicate rows or revision churn, stale-revision rejection, decoding v1 snapshots, and unchanged leaderboard regression tests.
+
+## Stage 3 delivery and local commands
+
+Run from the repository root using the existing venv and staged archive. Choose a fresh state filename for import.
+
+```powershell
+$env:PYTHONPATH = "backend"
+$python = ".\backend\.venv\Scripts\python.exe"
+New-Item -ItemType Directory -Force .venv/ml-demo | Out-Null
+& $python -m app.forecasts --state-file .venv/ml-demo/state.json import --archive data/synthetic/data.zip --created-at 2026-11-27T00:00:00Z
+& $python -m app.forecasts --state-file .venv/ml-demo/state.json refresh --resource heat
+```
+
+The import refuses an existing state or backup. The CLI refuses the configured active state and the default active path and their backups. Omitting `--created-at` records the current UTC creation time. Supplying it makes the imported snapshot reproducible at the same runtime and archive bytes. `--bundle` defaults to `heat_results/heat_norm`. A repeated refresh with the same fingerprint performs no write. A new fingerprint is calculated before inference, checked again after inference, and published as one batch using the existing revision-checked UnitOfWork and atomic JSON replace. The codec checks forecast identity, source interval coverage, result consistency and payload integrity. The v1 codec path retains existing seed and leaderboard behavior.
+
+Implemented paths are `backend/app/forecast_import/__init__.py`, `backend/app/forecasts/__main__.py`, `backend/app/services/{resource_adapters,heat_resource_adapter,forecasts}.py`, `backend/app/domain/forecasts.py` and `backend/app/storage/forecast_codec.py`. Forecast repository writes are exposed through `UnitOfWorkTransaction.forecasts`. Integration acceptance is covered by `backend/tests/test_forecast_integration.py`.
+
+The remaining native-data decision is to obtain authoritative required fields or agree on a schema that represents their absence, then implement a reviewed projection into the application registry. Public API and Frontend work require a separate decision.
+
+### Verified local result
+
+- Staging imported 2,000 source branches, 1,599 meters, 59,163 readings, 2,000 contracts, 5,002 tariffs, 56,586 intervals, 100 locations and 109,600 daily weather rows. Native application branch count is zero.
+- The 2025 batch contains 18,855 results. There are 11,074 available forecasts, 1,143 with insufficient data and 6,638 with incompatible scope. The published snapshot is 16,203,436 bytes, within the existing 25 MiB limit.
+- The second refresh preserved the revision and bytes. An absent adapter publishes no rows. A changed model fingerprint hides prior results, and a failed adapter or partial or duplicate batch leaves the published file intact. The source ZIP, original demo state and original backup retained their hashes.
+- Ruff, all 97 backend regression tests, all 37 ML regression tests and the three new integration tests passed. The existing v1 snapshot also round-tripped byte for byte through the updated codec.

@@ -6,7 +6,7 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { useAuth } from "../auth/authContext";
 
 type Schemas = components["schemas"];
-type BranchFilters = NonNullable<paths["/ml-demo/branches"]["get"]["parameters"]["query"]>;
+type BranchFilters = NonNullable<paths["/branches"]["get"]["parameters"]["query"]>;
 type RankFilters = paths["/leaderboard/ml"]["get"]["parameters"]["query"];
 type ForecastFilters = paths["/branches/{branch_id}/resource-forecasts"]["get"]["parameters"]["query"];
 export type Resource = ForecastFilters["resource"];
@@ -27,11 +27,12 @@ export function useMlBranches(filters: BranchFilters = {}) {
     offset: filters.offset,
     region_id: filters.region_id ?? undefined,
     settlement_id: filters.settlement_id ?? undefined,
+    q: filters.q ?? undefined,
   };
   return useQuery({
     queryKey: scopedQueryKey(scope, "ml-branches", query),
     queryFn: ({ signal }) => client.request<Schemas["MlBranchListDTO"]>({
-      method: "GET", path: "/ml-demo/branches", query, signal,
+      method: "GET", path: "/branches", query, signal,
     }),
     placeholderData: (previous, lastQuery) =>
       lastQuery?.queryKey[0] === scope.userId && lastQuery.queryKey[1] === scope.scopeRevision
@@ -44,7 +45,52 @@ export function useMlBranch(branchId: string) {
   return useQuery({
     queryKey: scopedQueryKey(scope, "ml-branch", branchId),
     queryFn: ({ signal }) => client.request<Schemas["MlBranchDTO"]>({
-      method: "GET", path: `/ml-demo/branches/${encodeURIComponent(branchId)}`, signal,
+      method: "GET", path: `/branches/${encodeURIComponent(branchId)}`, signal,
+    }),
+  });
+}
+
+export function useSourceData(branchId: string, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "source-data", branchId),
+    queryFn: ({ signal }) => client.request<Schemas["SourceDataDTO"]>({
+      method: "GET", path: `/branches/${encodeURIComponent(branchId)}/source-data`, signal,
+    }),
+    enabled,
+  });
+}
+
+export function useSourcePeers(month: string, resource: Resource, offset: number, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  const query = { month, resource, offset, limit: PAGE_SIZE };
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "source-peers", query),
+    queryFn: ({ signal }) => client.request<Schemas["PeerLeaderboardDTO"]>({
+      method: "GET", path: "/leaderboard/peers", query, signal,
+    }),
+    enabled,
+  });
+}
+
+export function usePrimaryHeat(month: string, resource: Resource, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  const query = { month, resource };
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "source-heat-summary", query),
+    queryFn: ({ signal }) => client.request<Schemas["SourceHeatSummaryDTO"]>({
+      method: "GET", path: "/analytics/source-heat", query, signal,
+    }),
+    enabled,
+  });
+}
+
+export function usePrimaryUsers() {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "source-users"),
+    queryFn: ({ signal }) => client.request<Schemas["UserList"]>({
+      method: "GET", path: "/users", signal,
     }),
   });
 }

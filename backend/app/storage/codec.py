@@ -744,7 +744,7 @@ def _decode_region(item: Any) -> RegionRecord:
         *base,
         name=parse_str(item["name"], "regions.name"),
         code=parse_str(item["code"], "regions.code"),
-        climate_zone=parse_str(item["climate_zone"], "regions.climate_zone"),
+        climate_zone=parse_optional_str(item["climate_zone"], "regions.climate_zone"),
     )
 
 

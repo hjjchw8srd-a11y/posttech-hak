@@ -11,7 +11,10 @@ import { maintenanceRouteObjects } from "../features/maintenance/routes";
 import { MlBranchPage } from "../features/mlDemo/MlBranchPage";
 import { MlBranchesPage } from "../features/mlDemo/MlBranchesPage";
 import { MlLeaderboardPage } from "../features/mlDemo/MlLeaderboardPage";
-import { mlDemoEnabled } from "../features/mlDemo/mode";
+import {
+  PrimaryAdmin, PrimaryMaintenance, PrimaryOverview, PrimaryReports,
+} from "../features/mlDemo/PrimaryPages";
+import { legacyFixtureEnabled } from "../features/mlDemo/mode";
 import { reportsRouteObjects } from "../features/reports/routes";
 import { resourcesRouteObjects } from "../features/resources/routes";
 import type { AppSectionKey } from "../shared/lib/roles";
@@ -27,7 +30,7 @@ export interface CreateAppRouterOptions {
   useFeatureRoutes?: boolean;
 }
 
-const FEATURE_CHILD_ROUTES: RouteObject[] = [
+const LEGACY_TEST_ROUTES: RouteObject[] = [
   ...overviewRouteObjects,
   ...branchesRouteObjects,
   ...resourcesRouteObjects,
@@ -36,11 +39,18 @@ const FEATURE_CHILD_ROUTES: RouteObject[] = [
   ...leaderboardRouteObjects,
   ...reportsRouteObjects,
   ...adminRouteObjects,
-  ...(mlDemoEnabled ? [
-    { path: "ml-demo/branches", element: <MlBranchesPage /> },
-    { path: "ml-demo/branches/:branchId", element: <MlBranchPage /> },
-    { path: "ml-demo/leaderboard", element: <MlLeaderboardPage /> },
-  ] : []),
+];
+
+const PRIMARY_ROUTES: RouteObject[] = [
+  { index: true, element: <PrimaryOverview /> },
+  { path: "branches", element: <MlBranchesPage /> },
+  { path: "branches/:branchId", element: <MlBranchPage /> },
+  { path: "readings", element: <MlBranchesPage readings /> },
+  { path: "maintenance", element: <PrimaryMaintenance /> },
+  { path: "analytics", element: <PrimaryOverview analytics /> },
+  { path: "rating", element: <MlLeaderboardPage /> },
+  { path: "reports", element: <PrimaryReports /> },
+  { path: "admin", element: <RequireSection section="admin"><PrimaryAdmin /></RequireSection> },
 ];
 
 function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {
@@ -93,7 +103,7 @@ export function createAppRoutes(
   useFeatureRoutes = false,
 ): RouteObject[] {
   const sectionChildren = useFeatureRoutes
-    ? FEATURE_CHILD_ROUTES
+    ? (legacyFixtureEnabled ? LEGACY_TEST_ROUTES : PRIMARY_ROUTES)
     : buildPlaceholderChildren(pages);
 
   return [

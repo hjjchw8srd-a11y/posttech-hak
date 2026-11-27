@@ -9,11 +9,11 @@ from uuid import uuid4
 import jsonschema
 import pytest
 from fastapi.testclient import TestClient
+from legacy_seed.cli import execute_seed
+from legacy_seed.config import DEFAULT_AS_OF_ISO
 
 from app.config import Settings
 from app.main import create_app
-from app.seed.cli import execute_seed
-from app.seed.config import DEFAULT_AS_OF_ISO
 
 HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete", "options", "head"})
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -477,8 +477,18 @@ def _compare_schemas(
     if not spec_schema:
         return errors
     if "anyOf" in spec_schema or "anyOf" in runtime_schema:
-        if spec_schema != runtime_schema:
-            errors.append(f"{location}: anyOf mismatch {spec_schema} != {runtime_schema}")
+        expected = spec_schema.get("anyOf")
+        actual = runtime_schema.get("anyOf")
+        if expected is None or actual is None or len(expected) != len(actual):
+            return [f"{location}: anyOf variant count mismatch"]
+        for index, (expected_variant, actual_variant) in enumerate(
+            zip(expected, actual, strict=True),
+        ):
+            errors.extend(_compare_schemas(
+                expected_variant, actual_variant, f"{location}.anyOf[{index}]",
+                method_upper=method_upper, path=path, is_request=is_request,
+                is_multipart=is_multipart,
+            ))
         return errors
 
     spec_types = spec_schema.get("types")

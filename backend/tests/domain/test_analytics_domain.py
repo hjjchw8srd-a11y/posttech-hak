@@ -4,6 +4,8 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+from legacy_seed.config import DEFAULT_AS_OF_ISO
+from legacy_seed.generator import build_seed_snapshot
 
 from app.domain.access_scope import AccessScope
 from app.domain.calculations import build_consumption_report, month_period_bounds_utc
@@ -23,8 +25,6 @@ from app.domain.common import (
     VisitorRecord,
 )
 from app.domain.reporting import ReportQuery
-from app.seed.config import DEFAULT_AS_OF_ISO
-from app.seed.generator import build_seed_snapshot
 from app.services.analytics import AnalyticsService
 from app.services.auth import AuthenticatedContext
 from app.services.leaderboard import AnalyticsReportingService

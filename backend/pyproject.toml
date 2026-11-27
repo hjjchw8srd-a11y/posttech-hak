@@ -5,7 +5,7 @@ requires-python = ">=3.12,<3.13"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "tests/fixtures"]
 addopts = "-ra --strict-markers"
 markers = [
     "contract: OpenAPI and schema contract verification",

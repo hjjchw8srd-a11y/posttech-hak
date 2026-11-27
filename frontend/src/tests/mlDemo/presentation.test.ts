@@ -14,7 +14,7 @@ describe("ML presentation", () => {
     expect(monthBounds("2025-12")).toEqual({ from: "2025-12-01", to: "2026-01-01" });
     expect(monthBounds("")).toEqual({});
     expect(mlBranchLink("source/id", "2025-12", "heat")).toBe(
-      "/ml-demo/branches/source%2Fid?month=2025-12&resource=heat",
+      "/branches/source%2Fid?month=2025-12&resource=heat",
     );
   });
 });

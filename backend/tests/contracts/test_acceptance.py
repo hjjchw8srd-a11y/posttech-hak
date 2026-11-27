@@ -10,13 +10,13 @@ from uuid import uuid4
 import openpyxl
 import pytest
 from fastapi.testclient import TestClient
+from legacy_seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED
+from legacy_seed.generator import build_seed_snapshot
 
 from app.config import Settings
 from app.domain.calculations import calculate_delta
 from app.domain.clock import FixedClock, parse_utc_datetime
 from app.main import create_app
-from app.seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED
-from app.seed.generator import build_seed_snapshot
 from app.storage.json_uow import JsonUnitOfWork
 
 ALLOWED_ORIGIN = "http://127.0.0.1:5173"

@@ -1,1 +1,2 @@
-export const mlDemoEnabled = import.meta.env.VITE_ML_DEMO_MODE === "true";
+export const legacyFixtureEnabled = import.meta.env.MODE === "test"
+  || import.meta.env.VITE_LEGACY_TEST_FIXTURE === "true";

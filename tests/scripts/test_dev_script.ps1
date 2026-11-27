@@ -16,7 +16,6 @@ function Assert-True {
 function New-TempWorkspace {
     $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("postcode-dev-test-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path (Join-Path $tempRoot 'backend\.venv\Scripts') | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $tempRoot 'backend\app\seed') | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $tempRoot 'frontend\node_modules') | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $tempRoot 'data\media') | Out-Null
     New-Item -ItemType File -Force -Path (Join-Path $tempRoot 'backend\.venv\Scripts\python.exe') | Out-Null
@@ -40,68 +39,33 @@ foreach ($badHost in @('0.0.0.0', '::', '192.168.1.10', 'evil.example', ' ')) {
 
 $tempWorkspace = New-TempWorkspace
 try {
-    $seedMain = Join-Path $tempWorkspace 'backend\app\seed\__main__.py'
-    Set-Content -Path $seedMain -Value '' -Encoding utf8
-
-    $capturedSeedCalls = [System.Collections.Generic.List[object]]::new()
-    $capturedStackCalls = [System.Collections.Generic.List[object]]::new()
-
-    & $DevScript `
-        -BindHost 'localhost' `
-        -BackendPort 18080 `
-        -FrontendPort 15173 `
-        -RootPath $tempWorkspace `
-        -SeedCommandRunner {
-            param($exe, $seedArgs, $backendDir)
-            $capturedSeedCalls.Add(@{ Exe = $exe; Args = $seedArgs; BackendDir = $backendDir })
-        } `
-        -StackStarter {
-            param($backendLaunch, $frontendLaunch)
-            $capturedStackCalls.Add(@{ Backend = $backendLaunch; Frontend = $frontendLaunch })
-        }
-
-    Assert-True -Condition ($capturedSeedCalls.Count -eq 1) -Message 'Seed должен запускаться один раз при отсутствии snapshot и backup.'
-    $actualArgs = $capturedSeedCalls[0].Args -join ' '
-    Assert-True -Condition ($actualArgs -eq '-m app.seed --seed 20261125 --as-of 2026-11-25T09:00:00Z') -Message "Неверная команда seed: $actualArgs"
-
-    Assert-True -Condition ($capturedStackCalls.Count -eq 1) -Message 'StackStarter должен быть вызван один раз.'
-    $backendEnv = $capturedStackCalls[0].Backend.Environment
-    $frontendEnv = $capturedStackCalls[0].Frontend.Environment
-    Assert-True -Condition ($backendEnv.FRONTEND_ORIGIN -eq 'http://localhost:15173') -Message 'FRONTEND_ORIGIN должен совпадать с портом frontend.'
-    Assert-True -Condition ($frontendEnv.VITE_BACKEND_TARGET -eq 'http://localhost:18080') -Message 'VITE_BACKEND_TARGET должен совпадать с портом backend.'
-
-    Set-Content -Path (Join-Path $tempWorkspace 'data\demo-state.backup.json') -Value '{}' -Encoding utf8
-    $capturedSeedCalls.Clear()
-    & $DevScript `
-        -BackendPort 18080 `
-        -FrontendPort 15173 `
-        -RootPath $tempWorkspace `
-        -SeedCommandRunner {
-            param($exe, $seedArgs, $backendDir)
-            $capturedSeedCalls.Add($seedArgs)
-        } `
-        -StackStarter {
-            param($backendLaunch, $frontendLaunch)
-        }
-    Assert-True -Condition ($capturedSeedCalls.Count -eq 0) -Message 'Seed не должен запускаться при наличии demo-state.backup.json.'
-
-    Remove-Item (Join-Path $tempWorkspace 'data\demo-state.backup.json')
-    Set-Content -Path (Join-Path $tempWorkspace 'data\demo-state.json') -Value '{corrupted' -Encoding utf8
-    $capturedSeedCalls.Clear()
-    & $DevScript `
-        -BackendPort 18080 `
-        -FrontendPort 15173 `
-        -RootPath $tempWorkspace `
-        -SeedCommandRunner {
-            param($exe, $seedArgs, $backendDir)
-            $capturedSeedCalls.Add($seedArgs)
-        } `
-        -StackStarter {
-            param($backendLaunch, $frontendLaunch)
-        }
-    Assert-True -Condition ($capturedSeedCalls.Count -eq 0) -Message 'Seed не должен перезаписывать существующий (включая повреждённый) demo-state.json.'
+    $before = Join-Path $tempWorkspace 'data/demo-state.json'
+    Set-Content -LiteralPath $before -Value 'legacy fixture must be ignored'
+    $hash = (Get-FileHash -LiteralPath $before).Hash
+    $prepares = [System.Collections.Generic.List[object]]::new()
+    $launches = [System.Collections.Generic.List[object]]::new()
+    & $DevScript -BindHost 'localhost' -BackendPort 18080 -FrontendPort 15173 -RootPath $tempWorkspace `
+        -PrepareCommandRunner { param($exe, $prepareArgs, $dir) $prepares.Add($prepareArgs) } `
+        -StackStarter { param($backend, $frontend) $launches.Add(@($backend, $frontend)) }
+    Assert-True ($prepares.Count -eq 1 -and $launches.Count -eq 1) 'Expected one prepare and launch.'
+    $arguments = $prepares[0] -join ' '
+    Assert-True ($arguments -match 'app.forecasts.+prepare-primary.+data/synthetic/data.zip') 'Expected source archive preparation.'
+    Assert-True ($launches[0][0].Environment.STATE_FILE -like "*.app-data*demo-state.json") 'Expected an isolated primary path.'
+    Assert-True ($launches[0][0].Environment.FRONTEND_ORIGIN -eq 'http://localhost:15173') 'Unexpected frontend origin.'
+    Assert-True ($launches[0][1].Environment.VITE_BACKEND_TARGET -eq 'http://localhost:18080') 'Unexpected proxy target.'
+    Assert-True ((Get-FileHash -LiteralPath $before).Hash -eq $hash) 'Existing legacy snapshot was changed.'
+    & $DevScript -PrepareOnly -RootPath $tempWorkspace `
+        -PrepareCommandRunner { param($exe, $prepareArgs, $dir) $prepares.Add($prepareArgs) } `
+        -StackStarter { throw 'PrepareOnly must never launch services.' }
+    Assert-True ($prepares.Count -eq 2) 'PrepareOnly did not prepare source data.'
 } finally {
-    Remove-Item -Recurse -Force $tempWorkspace
+    $expected = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
+    $resolved = (Resolve-Path -LiteralPath $tempWorkspace).Path
+    if ((Split-Path -Parent $resolved) -ne $expected.TrimEnd([IO.Path]::DirectorySeparatorChar) -or
+        (Split-Path -Leaf $resolved) -notmatch '^postcode-dev-test-[0-9a-f]{32}$') {
+        throw "Unexpected temporary workspace: $resolved"
+    }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 
-Write-Host 'Все regression-проверки scripts/dev.ps1 пройдены.'
+Write-Host 'Launcher regression passed.'

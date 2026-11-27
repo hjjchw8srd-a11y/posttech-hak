@@ -188,7 +188,7 @@ class RegionRecord:
     archived_at: datetime | None
     name: str
     code: str
-    climate_zone: str
+    climate_zone: str | None
 
 
 @dataclass(frozen=True)

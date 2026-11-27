@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 from collections import Counter
 from datetime import UTC, datetime
@@ -9,6 +10,7 @@ from app.domain.clock import parse_utc_datetime
 from app.domain.common import DomainError
 from app.domain.forecasts import UNITS
 from app.forecast_import import import_archive
+from app.forecast_import.accounts import attach_demo_accounts
 from app.services.forecasts import ForecastRefreshError, ForecastService
 from app.services.resource_adapters import build_resource_registry
 from app.storage.json_uow import JsonUnitOfWork, backup_path_for
@@ -21,6 +23,10 @@ def main() -> int:
     prepare = actions.add_parser("import")
     prepare.add_argument("--archive", type=Path, required=True)
     prepare.add_argument("--created-at", type=parse_utc_datetime)
+    primary = actions.add_parser("prepare-primary")
+    primary.add_argument("--archive", type=Path, required=True)
+    primary.add_argument("--created-at", type=parse_utc_datetime)
+    primary.add_argument("--bundle", type=Path, default=Path("heat_results/heat_norm"))
     refresh = actions.add_parser("refresh")
     refresh.add_argument("--resource", choices=UNITS, default="heat")
     refresh.add_argument("--bundle", type=Path, default=Path("heat_results/heat_norm"))
@@ -29,10 +35,32 @@ def main() -> int:
         state = args.state_file.resolve()
         active = build_settings().state_file.resolve()
         default = Path("data/demo-state.json").resolve()
-        if state in {active, default, backup_path_for(active), backup_path_for(default)}:
-            raise ValueError("Choose a separate ML demo path outside the active backend state")
+        protected = {default, backup_path_for(active), backup_path_for(default)}
+        if state in protected or (state == active and args.action == "import"):
+            raise ValueError("Use prepare-primary for the active state and preserve its backup")
         uow = JsonUnitOfWork(state)
-        if args.action == "import":
+        if args.action == "prepare-primary":
+            if not state.exists():
+                snapshot = import_archive(
+                    args.archive, created_at=args.created_at or datetime.now(UTC),
+                )
+                uow.write_initial_snapshot(
+                    attach_demo_accounts(snapshot), allow_overwrite=False,
+                )
+            snapshot = uow.read_snapshot()
+            digest = hashlib.sha256(args.archive.read_bytes()).hexdigest()
+            if (snapshot.ml_dataset is None or snapshot.ml_dataset.source_sha256 != digest
+                    or not snapshot.users):
+                raise ValueError("Use a fresh state path for this source archive")
+            service = ForecastService(uow, build_resource_registry(args.bundle))
+            outcome = service.refresh("heat")
+            print(json.dumps({
+                "status": outcome.status,
+                "branches": len(snapshot.ml_dataset.branch_ids),
+                "forecasts": sum(row.forecast_status == "available"
+                                 for row in outcome.batch.results) if outcome.batch else 0,
+            }))
+        elif args.action == "import":
             snapshot = import_archive(
                 args.archive, created_at=args.created_at or datetime.now(UTC),
             )

@@ -9,6 +9,8 @@ import jsonschema
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from legacy_seed.config import DEFAULT_AS_OF_ISO
+from legacy_seed.generator import build_seed_snapshot
 
 from app.api.auth import router as auth_router
 from app.api.errors import register_domain_exception_handlers
@@ -22,8 +24,6 @@ from app.domain.common import (
     RoleCode,
 )
 from app.main import create_app
-from app.seed.config import DEFAULT_AS_OF_ISO
-from app.seed.generator import build_seed_snapshot
 from app.services.auth import LOGIN_RATE_LIMIT, hash_session_token
 from app.storage.json_uow import JsonUnitOfWork
 

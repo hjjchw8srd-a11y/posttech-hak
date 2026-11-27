@@ -1,13 +1,16 @@
+import csv
+from io import StringIO
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.dependencies import get_app_settings, get_clock, get_uow, require_permission
 from app.api.routes.ml_demo import ML_ERRORS, ml_demo
 from app.config import Settings
 from app.domain.access import PermissionAction
 from app.domain.clock import Clock
+from app.domain.common import NotFoundError
 from app.domain.forecasts import Resource
 from app.schemas.leaderboard import (
     LeaderboardDirection,
@@ -16,7 +19,7 @@ from app.schemas.leaderboard import (
     LeaderboardMetric,
     MethodologyDTO,
 )
-from app.schemas.ml_demo import MlLeaderboardDTO
+from app.schemas.ml_demo import MlLeaderboardDTO, PeerLeaderboardDTO
 from app.services.auth import AuthenticatedContext
 from app.services.leaderboard import LeaderboardService
 from app.services.ml_demo import Page
@@ -108,4 +111,51 @@ def get_ml_leaderboard(
 ) -> MlLeaderboardDTO:
     return ml_demo(settings, auth).leaderboard(
         resource, month, region_id, settlement_id, Page(limit, offset),
+    )
+
+
+@router.get(
+    "/leaderboard/peers", response_model=PeerLeaderboardDTO, operation_id="getSourcePeerRanking",
+    summary="Рейтинг отделений по сопоставимым аналогам", responses=ML_ERRORS,
+)
+def get_source_peer_ranking(
+    month: Annotated[str, Query(pattern=MONTH_QUERY_PATTERN)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.LEADERBOARD_READ))
+    ],
+    resource: Resource = "heat",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> PeerLeaderboardDTO:
+    return ml_demo(settings, auth).peers(resource, month, Page(limit, offset))
+
+
+@router.get(
+    "/leaderboard/ml.csv", response_class=Response, operation_id="exportMlLeaderboard",
+    summary="Выгрузка рейтинга превышений прогнозов", responses={
+        200: {"content": {"text/csv": {"schema": {"type": "string"}}}},
+        **ML_ERRORS,
+    },
+)
+def export_ml_leaderboard(
+    month: Annotated[str, Query(pattern=MONTH_QUERY_PATTERN)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.EXPORT_READ))
+    ],
+) -> Response:
+    rank = ml_demo(settings, auth).leaderboard("heat", month, None, None, Page(2**31 - 1, 0))
+    if rank.status != "available":
+        raise NotFoundError("SOURCE_RANK_UNAVAILABLE", "За выбранный месяц выгрузка недоступна.")
+    out = StringIO()
+    writer = csv.writer(out)
+    writer.writerow(("month", "rank", "branch_id", "source_branch_id", "cost_rub", "interval_id"))
+    writer.writerows(
+        (month, row.rank, row.branch_id, row.source_branch_id, row.score, row.source_interval_id)
+        for row in rank.items
+    )
+    return Response(
+        out.getvalue().encode("utf-8-sig"), media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="heat-excess-{month}.csv"'},
     )

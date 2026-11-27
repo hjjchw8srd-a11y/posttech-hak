@@ -5,11 +5,14 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.api.dependencies import (
     enforce_write_rate_limit,
+    get_app_settings,
     get_clock,
     get_uow,
     require_permission,
 )
 from app.api.routes.catalogs import require_if_match
+from app.api.routes.ml_demo import ml_demo
+from app.config import Settings
 from app.domain.access import PermissionAction
 from app.domain.clock import Clock
 from app.schemas.branches import (
@@ -24,8 +27,10 @@ from app.schemas.branches import (
     RegionListDTO,
     SettlementListDTO,
 )
+from app.schemas.ml_demo import MlBranchDTO, MlBranchListDTO
 from app.services.auth import AuthenticatedContext
 from app.services.branches import BranchesService
+from app.services.ml_demo import Page
 from app.storage.json_uow import JsonUnitOfWork
 
 router = APIRouter(prefix="/api/v1")
@@ -97,7 +102,7 @@ def list_settlements(
 
 @router.get(
     "/branches",
-    response_model=BranchListDTO,
+    response_model=BranchListDTO | MlBranchListDTO,
     operation_id="listBranch",
     summary="Список отделений почтовой связи",
 )
@@ -106,6 +111,7 @@ def list_branches(
         AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))
     ],
     service: Annotated[BranchesService, Depends(get_branches_service)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     q: Annotated[str | None, Query(max_length=200)] = None,
@@ -113,7 +119,11 @@ def list_branches(
     branch_id: Annotated[UUID | None, Query()] = None,
     region_id: Annotated[UUID | None, Query()] = None,
     settlement_id: Annotated[UUID | None, Query()] = None,
-) -> BranchListDTO:
+) -> BranchListDTO | MlBranchListDTO:
+    if auth.snapshot.ml_dataset is not None:
+        return ml_demo(settings, auth).branches(
+            region_id, settlement_id, Page(limit, offset), branch_id=branch_id, q=q,
+        )
     page = service.list_branches(
         auth,
         branch_id=branch_id,
@@ -166,7 +176,7 @@ def create_branch(
 
 @router.get(
     "/branches/{id}",
-    response_model=BranchDTO,
+    response_model=BranchDTO | MlBranchDTO,
     operation_id="getBranch",
     summary="Паспорт отделения почтовой связи",
 )
@@ -177,7 +187,10 @@ def get_branch(
         AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))
     ],
     service: Annotated[BranchesService, Depends(get_branches_service)],
-) -> BranchDTO:
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> BranchDTO | MlBranchDTO:
+    if auth.snapshot.ml_dataset is not None:
+        return ml_demo(settings, auth).branch(id)
     dto = service.get_branch(auth, id)
     response.headers["ETag"] = f'"{dto.version}"'
     return dto

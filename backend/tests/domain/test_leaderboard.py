@@ -4,6 +4,8 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+from legacy_seed.config import DEFAULT_AS_OF_ISO
+from legacy_seed.generator import build_seed_snapshot
 
 from app.domain.access_scope import AccessScope
 from app.domain.calculations import month_period_bounds_utc
@@ -20,8 +22,6 @@ from app.domain.common import (
     ValidationDomainError,
     VisitorRecord,
 )
-from app.seed.config import DEFAULT_AS_OF_ISO
-from app.seed.generator import build_seed_snapshot
 from app.services.leaderboard import LeaderboardService
 from app.services.recommendations import compute_area_band
 

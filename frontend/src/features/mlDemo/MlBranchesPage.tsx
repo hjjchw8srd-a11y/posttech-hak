@@ -5,25 +5,34 @@ import { MlPagination } from "./MlControls";
 import { mlBranchLink, mlQuantity, useMlParams } from "./presentation";
 import { useMlBranches } from "./mlDemoApi";
 
-export function MlBranchesPage() {
+export function MlBranchesPage({ readings = false }: { readings?: boolean }) {
   const { params, offset, update } = useMlParams([]);
   const region = params.get("region_id") ?? "";
   const settlement = params.get("settlement_id") ?? "";
+  const q = params.get("q") ?? "";
   const query = useMlBranches({
-    region_id: region || undefined, settlement_id: settlement || undefined, offset,
+    region_id: region || undefined, settlement_id: settlement || undefined, offset, q,
   });
   const data = query.data;
   return (
     <div>
       <div className="feature-header">
         <div>
-          <h1 className="page-title">ML-реестр отделений</h1>
+          <h1 className="page-title">{readings ? "Ресурсы и показания" : "Реестр отделений"}</h1>
           <p className="page-subtitle">Синтетические паспорта. Только чтение.</p>
         </div>
-        <Link className="secondary-button" to="/ml-demo/leaderboard">ML-лидерборд</Link>
+        <Link className="secondary-button" to="/rating">Рейтинг отделений</Link>
       </div>
       {data ? <section className="surface-card" aria-label="Фильтры ML-реестра">
         <div className="filter-grid">
+          <form className="field-group" onSubmit={(event) => {
+            event.preventDefault();
+            update({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+          }}>
+            <label className="field-label" htmlFor="source-branch-search">Поиск ОПС</label>
+            <input key={q} id="source-branch-search" name="q" className="field-input" defaultValue={q} />
+            <button type="submit" className="secondary-button">Найти</button>
+          </form>
           <div className="field-group">
             <label className="field-label" htmlFor="ml-region">Регион</label>
             <select id="ml-region" className="field-select" value={region}
@@ -55,7 +64,7 @@ export function MlBranchesPage() {
                   <th>Площадь, м²</th><th>Этажей</th></tr></thead>
                 <tbody>{data.items.map((item) => (
                   <tr key={item.id}>
-                    <td><Link className="table-link" to={mlBranchLink(item.id)}>
+                    <td><Link className="table-link" to={mlBranchLink(item.id, undefined, undefined, readings)}>
                       {item.source_id}
                     </Link></td>
                     <td>{item.settlement_name}<div className="meta-note">{item.region_name}</div></td>

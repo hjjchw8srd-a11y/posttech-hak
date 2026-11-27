@@ -124,7 +124,7 @@ class ScheduleDTO(StrictDTO):
 class RegionDTO(BaseEntityDTO):
     name: str
     code: str
-    climate_zone: str
+    climate_zone: str | None
 
     @classmethod
     def from_record(cls, record: RegionRecord) -> "RegionDTO":

@@ -2,7 +2,7 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 
 export const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const BACKEND_DIR = join(REPO_ROOT, "backend");
@@ -86,14 +86,13 @@ export class E2EStack {
   private backendEnv(): NodeJS.ProcessEnv {
     return {
       ...process.env,
-      PYTHONPATH: BACKEND_DIR,
+      PYTHONPATH: [BACKEND_DIR, join(BACKEND_DIR, "tests", "fixtures")].join(delimiter),
       TEST_DATA_DIR: this.dataDir,
       DATA_DIR: this.dataDir,
       STATE_FILE: this.stateFile,
       MEDIA_DIR: this.mediaDir,
       DEMO_MODE: "true",
-      ML_DEMO_MODE: "false",
-      BACKEND_HOST: "127.0.0.1",
+        BACKEND_HOST: "127.0.0.1",
       BACKEND_PORT: "8000",
       FRONTEND_ORIGIN: "http://127.0.0.1:5173",
       PYTHONIOENCODING: "utf-8",
@@ -106,7 +105,7 @@ export class E2EStack {
 
     execFileSync(
       PYTHON_EXE,
-      ["-m", "app.seed", "--seed", "20261125", "--as-of", "2026-11-25T09:00:00Z"],
+      ["-m", "legacy_seed", "--seed", "20261125", "--as-of", "2026-11-25T09:00:00Z"],
       {
         cwd: BACKEND_DIR,
         env: this.backendEnv(),
@@ -126,7 +125,7 @@ export class E2EStack {
           VITE_FRONTEND_HOST: "127.0.0.1",
           VITE_FRONTEND_PORT: "5173",
           VITE_BACKEND_TARGET: "http://127.0.0.1:8000",
-          VITE_ML_DEMO_MODE: "false",
+          VITE_LEGACY_TEST_FIXTURE: "true",
         },
         stdio: "pipe",
       },
@@ -135,13 +134,13 @@ export class E2EStack {
     await waitForUrl("http://127.0.0.1:5173");
   }
 
-  async startMl(): Promise<void> {
+  async startPrimary(): Promise<void> {
     await assertPortFree(8000);
     await assertPortFree(5173);
     let logs = "";
     const launcher = spawn(
       "pwsh",
-      ["-NoProfile", "-File", "scripts/ml-demo.ps1", "-DemoDataDir", this.dataDir],
+      ["-NoProfile", "-File", "scripts/dev.ps1", "-DataDir", this.dataDir],
       { cwd: REPO_ROOT, env: { ...process.env, OMP_NUM_THREADS: "2" }, stdio: "pipe" },
     );
     this.frontendProc = launcher;

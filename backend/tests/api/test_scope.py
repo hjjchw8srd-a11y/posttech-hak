@@ -8,6 +8,8 @@ import jsonschema
 import pytest
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.testclient import TestClient
+from legacy_seed.config import DEFAULT_AS_OF_ISO
+from legacy_seed.generator import build_seed_snapshot
 
 from app.api.auth import router as auth_router
 from app.api.dependencies import (
@@ -46,8 +48,6 @@ from app.domain.common import (
     ValidationDomainError,
 )
 from app.main import create_app
-from app.seed.config import DEFAULT_AS_OF_ISO
-from app.seed.generator import build_seed_snapshot
 from app.services.auth import WRITE_RATE_LIMIT, AuthenticatedContext
 from app.storage.json_uow import JsonUnitOfWork
 

@@ -4,7 +4,6 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 
 import { NotificationsPanel } from "../features/auth/NotificationsPanel";
 import { useAuth } from "../features/auth/authContext";
-import { mlDemoEnabled } from "../features/mlDemo/mode";
 import {
   formatUserScopeSummary,
   getAccessibleNavItems,
@@ -73,15 +72,9 @@ export function AppShell() {
     return null;
   }
 
-  const navItems = [
-    ...getAccessibleNavItems(user.role_code).map((item) => ({
-      path: item.path, label: item.label, Icon: SECTION_ICONS[item.key],
-    })),
-    ...(mlDemoEnabled ? [
-      { path: "/ml-demo/branches", label: "ML-реестр", Icon: Building2 },
-      { path: "/ml-demo/leaderboard", label: "ML-лидерборд", Icon: Trophy },
-    ] : []),
-  ];
+  const navItems = getAccessibleNavItems(user.role_code).map((item) => ({
+    path: item.path, label: item.label, Icon: SECTION_ICONS[item.key],
+  }));
 
   return (
     <div className="app-frame">

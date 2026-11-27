@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { MlForecastStatus, MlPeriods } from "./MlControls";
-import { mlMoney, mlQuantity, monthBounds, useMlParams } from "./presentation";
+import { SourceDataPanel } from "./SourceDataPanel";
+import { mlBranchLink, mlMoney, mlQuantity, monthBounds, useMlParams } from "./presentation";
 import { useMlBranch, useMlBranches, useMlForecasts } from "./mlDemoApi";
 
 export function MlBranchPage() {
@@ -11,14 +12,15 @@ export function MlBranchPage() {
   const branch = useMlBranch(branchId);
   const registry = useMlBranches();
   const months = registry.data?.months ?? [];
-  const { month, resource, update } = useMlParams(months);
+  const { params, month, resource, update } = useMlParams(months);
+  const showReadings = params.get("view") === "readings";
   const forecasts = useMlForecasts(
     branchId, { resource, ...monthBounds(month), limit: 100 },
-    branch.isSuccess && registry.isSuccess,
+    branch.isSuccess && registry.isSuccess && !showReadings,
   );
 
   if (branch.isPending) return <LoadingState />;
-  if (branch.isError) return <ErrorState error={branch.error} backTo="/ml-demo/branches" />;
+  if (branch.isError) return <ErrorState error={branch.error} backTo="/branches" />;
   const data = branch.data;
   const details = [
     ["Регион", data.region_name], ["Индекс", data.postal_code],
@@ -34,7 +36,9 @@ export function MlBranchPage() {
           <h1 className="page-title">{data.source_id}</h1>
           <p className="page-subtitle">{data.settlement_name} · {data.address}</p>
         </div>
-        <Link className="secondary-button" to="/ml-demo/branches">К ML-реестру</Link>
+        <Link className="secondary-button" to={showReadings ? "/readings" : "/branches"}>
+          К реестру
+        </Link>
       </div>
       <section className="surface-card">
         <h2 className="card-title">Паспорт отделения</h2>
@@ -42,7 +46,15 @@ export function MlBranchPage() {
           <div className="info-item" key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>
         ))}</dl>
       </section>
-      <section className="surface-card" aria-label="Прогноз потребления">
+      <nav className="button-row" aria-label="Данные отделения">
+        <Link className="secondary-button" to={mlBranchLink(branchId, month, resource)}>
+          Прогноз
+        </Link>
+        <Link className="secondary-button" to={mlBranchLink(branchId, month, resource, true)}>
+          Показания и тарифы
+        </Link>
+      </nav>
+      {showReadings ? <SourceDataPanel branchId={branchId} /> : <section className="surface-card" aria-label="Прогноз потребления">
         <h2 className="card-title">Прогноз потребления</h2>
         <MlPeriods months={months} month={month} resource={resource} onChange={update} />
         {registry.isError ? <ErrorState error={registry.error} onRetry={() => void registry.refetch()} /> : null}
@@ -77,7 +89,7 @@ export function MlBranchPage() {
             ) : null}
           </>
         ) : null}
-      </section>
+      </section>}
     </div>
   );
 }

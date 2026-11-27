@@ -117,3 +117,59 @@ class MlLeaderboardDTO(StrictDTO):
     total: int
     limit: int
     offset: int
+
+
+class SourceReadingDTO(StrictDTO):
+    id: UUID
+    meter_id: UUID
+    recorded_on: date
+    value: str | None
+    status: str
+    unit: Literal["gcal"]
+
+
+class SourceTariffDTO(StrictDTO):
+    id: UUID
+    contract_id: UUID
+    valid_from: date
+    valid_to: date
+    payment_scheme: str
+    variable_rate: str | None
+    variable_rate_status: Literal["available", "missing", "not_applicable"]
+    fixed_monthly: str | None
+    fixed_monthly_status: Literal["available", "missing", "not_applicable"]
+    currency: Literal["RUB"]
+
+
+class SourceDataDTO(StrictDTO):
+    branch_id: UUID
+    readings: list[SourceReadingDTO]
+    tariffs: list[SourceTariffDTO]
+
+
+class PeerRankRowDTO(StrictDTO):
+    branch_id: UUID
+    source_branch_id: str
+    settlement_name: str
+    score: str
+    rank: int
+
+
+class PeerLeaderboardDTO(StrictDTO):
+    month: str
+    resource: Resource
+    status: ForecastAvailability
+    items: list[PeerRankRowDTO]
+    total: int
+    limit: int
+    offset: int
+
+
+class SourceHeatSummaryDTO(StrictDTO):
+    month: str
+    resource: Resource
+    status: ForecastAvailability
+    branch_count: int | None
+    actual: str | None
+    forecast: str | None
+    known_excess_cost: str | None

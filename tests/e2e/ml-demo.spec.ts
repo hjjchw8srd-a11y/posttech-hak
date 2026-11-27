@@ -4,7 +4,7 @@ import { E2EStack } from "./support/stack";
 
 test.use({ actionTimeout: 15_000 });
 
-test("ML demo reads the registry, historic ranking and persisted heat forecasts", async ({ page }) => {
+test("unified registry serves historic rankings, source data and persisted forecasts", async ({ page }) => {
   const stack = new E2EStack();
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
@@ -20,13 +20,13 @@ test("ML demo reads the registry, historic ranking and persisted heat forecasts"
   });
 
   try {
-    await stack.startMl();
+    await stack.startPrimary();
     await page.goto("/login");
     await page.locator("label.demo-user-option").filter({ hasText: "Руководитель сети" }).click();
     await page.getByRole("button", { name: "Войти в систему" }).click();
     const navigation = page.getByRole("navigation", { name: "Основная навигация" });
 
-    await navigation.getByRole("link", { name: "ML-реестр", exact: true }).click();
+    await navigation.getByRole("link", { name: "Отделения", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Найдено отделений: 2000" })).toBeVisible();
     await expect(page.getByText("Показано 1–25 из 2000")).toBeVisible();
     await page.getByRole("button", { name: "Вперёд" }).click();
@@ -38,7 +38,7 @@ test("ML demo reads the registry, historic ranking and persisted heat forecasts"
     await expect(page.getByText("Синтетические паспорта. Только чтение.")).toBeVisible();
     await expect(page.getByRole("button", { name: /Добавить|Редактировать|Сохранить/ })).toHaveCount(0);
 
-    await navigation.getByRole("link", { name: "ML-лидерборд", exact: true }).click();
+    await navigation.getByRole("link", { name: "Рейтинг", exact: true }).click();
     await page.getByLabel("Период").selectOption("2025-03");
     const rankedBranch = page.getByRole("row").filter({ hasText: "OPS-1285" });
     await expect(rankedBranch.getByRole("cell", { name: /6\s207,97\s₽/u })).toBeVisible();
@@ -59,20 +59,43 @@ test("ML demo reads the registry, historic ranking and persisted heat forecasts"
     await expect(page.getByRole("cell", { name: "1,38697 Гкал", exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: /6\s207,97\s₽/u })).toBeVisible();
     await expect(page.getByText("Выше порога")).toBeVisible();
+    await page.getByRole("link", { name: "Показания и тарифы" }).click();
+    await expect(page.getByRole("heading", { name: "Исходные показания" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "История тарифов" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: /2\s435,95/u }).first()).toBeVisible();
+    await page.getByRole("link", { name: "Прогноз", exact: true }).click();
 
     for (const resource of ["electricity", "water", "gas"]) {
       await page.getByLabel("Ресурс").selectOption(resource);
       await expect(page.getByText("Для этого ресурса ML-модель недоступна")).toBeVisible();
       await expect(page.getByRole("table")).toHaveCount(0);
     }
-    const registry = await (await page.request.get("/api/v1/ml-demo/branches?limit=100")).json();
+    const registry = await (await page.request.get("/api/v1/branches?limit=100")).json();
     const electricOnly = registry.items.find(
       (branch: { heating_type: string | null }) => branch.heating_type === "electric_only",
     );
     expect(electricOnly).toBeTruthy();
-    await page.goto(`/ml-demo/branches/${electricOnly.id}?month=2025-03&resource=heat`);
+    await page.goto(`/branches/${electricOnly.id}?month=2025-03&resource=heat`);
     await expect(page.getByText("Прогноз неприменим")).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
+    await page.goto("/analytics?month=2025-03");
+    await expect(page.getByText("Известная стоимость превышений порога")).toBeVisible();
+    await page.goto("/rating?metric=peers&month=2025-03");
+    await expect(
+      page.getByRole("columnheader", { name: "К уровню аналогов, %" }),
+    ).toBeVisible({ timeout: 30_000 });
+    await page.goto("/reports?month=2025-03");
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Скачать CSV" }).click();
+    expect((await download).suggestedFilename()).toBe("heat-excess-2025-03.csv");
+    await page.goto("/maintenance");
+    await expect(page.getByRole("heading", { name: "Журнал работ недоступен" })).toBeVisible();
+    await page.getByRole("button", { name: "Выйти", exact: true }).click();
+    await page.locator("label.demo-user-option").filter({ hasText: "Администратор" }).click();
+    await page.getByRole("button", { name: "Войти в систему" }).click();
+    await page.getByRole("navigation", { name: "Основная навигация" })
+      .getByRole("link", { name: "Управление", exact: true }).click();
+    await expect(page.getByRole("table").getByRole("row")).toHaveCount(6);
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(serverErrors).toEqual([]);

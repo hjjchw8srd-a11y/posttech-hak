@@ -38,7 +38,8 @@ from app.domain.common import (
     UserRecord,
     VisitorRecord,
 )
-from app.seed.config import (
+from app.storage.codec import encode_snapshot_bytes
+from legacy_seed.config import (
     DEFAULT_AS_OF_ISO,
     DEFAULT_SEED,
     DEFAULT_TIMEZONE,
@@ -48,7 +49,6 @@ from app.seed.config import (
     SEED_VERSION,
     deterministic_uuid,
 )
-from app.storage.codec import encode_snapshot_bytes
 
 
 @dataclass(frozen=True)

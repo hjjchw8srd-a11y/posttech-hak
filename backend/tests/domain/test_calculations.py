@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+from legacy_seed.generator import build_seed_snapshot
 
 from app.domain.access_scope import AccessScope
 from app.domain.calculations import (
@@ -29,7 +30,6 @@ from app.domain.common import (
     ValidationDomainError,
     VisitorRecord,
 )
-from app.seed.generator import build_seed_snapshot
 from app.services.calculations import CalculationsService
 
 pytestmark = pytest.mark.domain

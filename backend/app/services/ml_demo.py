@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, fields
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
 from uuid import UUID
@@ -20,8 +21,14 @@ from app.schemas.ml_demo import (
     MlRankRowDTO,
     MlRegionOptionDTO,
     MlSettlementOptionDTO,
+    PeerLeaderboardDTO,
+    PeerRankRowDTO,
     ResourceForecastDTO,
     ResourceForecastListDTO,
+    SourceDataDTO,
+    SourceHeatSummaryDTO,
+    SourceReadingDTO,
+    SourceTariffDTO,
 )
 from app.services.auth import AuthenticatedContext
 from app.services.forecasts import ForecastLookup, ForecastService
@@ -48,9 +55,39 @@ def csv_rows(archive: ZipFile, table: str) -> list[dict[str, str]]:
         return list(csv.DictReader(TextIOWrapper(stream, encoding="utf-8", newline="")))
 
 
+def month_period(month: str) -> tuple[date, date]:
+    try:
+        start = date.fromisoformat(f"{month}-01")
+        return start, date(start.year + int(start.month == 12), start.month % 12 + 1, 1)
+    except ValueError as exc:
+        raise ValidationDomainError("INVALID_FORECAST_PERIOD", "Некорректный месяц.") from exc
+
+
+@lru_cache(maxsize=12)
+def peer_scores(payload: bytes, month: str) -> tuple[tuple[str, Decimal], ...] | None:
+    from heat_leaderboard import leaderboard
+
+    with ZipFile(BytesIO(payload)) as archive:
+        try:
+            scores = leaderboard(archive, month)["branches"]
+        except ValueError as exc:
+            if str(exc) in {
+                "The selected year needs prior years of history",
+                "The selected month extends beyond the available readings",
+            }:
+                return None
+            raise
+    return tuple(
+        (source_id, Decimal(str(value)))
+        for source_id, value in scores[["branch_id", "index"]].dropna().itertuples(index=False)
+    )
+
+
 class MlDemoService:
-    def __init__(self, uow: JsonUnitOfWork, bundle: Path, auth: AuthenticatedContext) -> None:
-        self.snapshot = uow.read_snapshot()
+    def __init__(
+        self, uow: JsonUnitOfWork, bundle: Path, auth: AuthenticatedContext,
+    ) -> None:
+        self.snapshot = auth.snapshot
         dataset = self.snapshot.ml_dataset
         if dataset is None:
             raise NotFoundError("ML_DEMO_NOT_FOUND", "ML demo snapshot is unavailable.")
@@ -67,6 +104,7 @@ class MlDemoService:
             row["branch_id"] for row in contracts
             if row["payment_scheme"] == "not_applicable_electric_only"
         }
+        self._contracts = {row["contract_id"]: row for row in contracts}
         self._meters = defaultdict(list)
         for meter in meters:
             self._meters[meter["branch_id"]].append(meter)
@@ -74,22 +112,11 @@ class MlDemoService:
             self._uuid("branch", row["branch_id"]): (row, locations[row["location_id"]])
             for row in records
         }
-        source_regions = {row["region_code"]: normalized_name(row["region_name"])
-                          for row in locations.values()}
-        source_names = Counter(source_regions.values())
-        native_names = Counter(normalized_name(row.name) for row in auth.snapshot.regions
-                               if row.archived_at is None)
-        visible_names = {
-            name for row in auth.snapshot.regions
-            if row.archived_at is None and row.id in auth.scope.allowed_region_ids
-            and native_names[name := normalized_name(row.name)] == 1
-            and source_names[name] == 1
-        }
         self._visible = {
             key for key, (_, location) in self._branches.items()
             if auth.scope.is_global or key in auth.scope.allowed_branch_ids or (
                 auth.scope.role_code in (RoleCode.REGIONAL_MANAGER, RoleCode.MAINTENANCE)
-                and source_regions[location["region_code"]] in visible_names
+                and self._uuid("region", location["region_code"]) in auth.scope.allowed_region_ids
             )
         }
 
@@ -145,8 +172,19 @@ class MlDemoService:
 
     def branches(
         self, region_id: UUID | None, settlement_id: UUID | None, page: Page,
+        *, branch_id: UUID | None = None, q: str | None = None,
     ) -> MlBranchListDTO:
         keys = self._in_scope(region_id, settlement_id)
+        if branch_id is not None:
+            keys = [key for key in keys if key == branch_id]
+        if q and (needle := normalized_name(q)):
+            keys = [
+                key for key in keys if needle in normalized_name(" ".join((
+                    self._branches[key][0]["branch_id"],
+                    self._branches[key][0]["synthetic_address"],
+                    self._branches[key][1]["settlement_name"],
+                )))
+            ]
         regions = {}
         settlements = {}
         for key in self._visible:
@@ -178,6 +216,111 @@ class MlDemoService:
         except ImportError:
             return ForecastLookup("failed")
         return ForecastService(self._uow, adapters).lookup(resource, self.snapshot)
+
+    def source_data(self, branch_id: UUID) -> SourceDataDTO:
+        self._require_branch(branch_id)
+        branch = self._branches[branch_id][0]["branch_id"]
+        meter_ids = {row["meter_id"] for row in self._meters.get(branch, ())}
+        contracts = {key: row["payment_scheme"] for key, row in self._contracts.items()
+                     if row["branch_id"] == branch}
+        with ZipFile(BytesIO(self._payload)) as archive:
+            readings = [
+                row for row in csv_rows(archive, "readings") if row["meter_id"] in meter_ids
+            ]
+            tariffs = [
+                row for row in csv_rows(archive, "tariffs") if row["contract_id"] in contracts
+            ]
+        return SourceDataDTO(
+            branch_id=branch_id,
+            readings=[SourceReadingDTO(
+                id=self._uuid("reading", row["reading_id"]),
+                meter_id=self._uuid("meter", row["meter_id"]),
+                recorded_on=date.fromisoformat(row["reading_date"]),
+                value=row["reading_gcal"] or None,
+                status=row["reading_status"],
+                unit="gcal",
+            ) for row in sorted(readings, key=lambda item: item["reading_date"], reverse=True)],
+            tariffs=[SourceTariffDTO(
+                id=self._uuid("tariff", row["tariff_id"]),
+                contract_id=self._uuid("contract", row["contract_id"]),
+                valid_from=date.fromisoformat(row["valid_from"]),
+                valid_to=date.fromisoformat(row["valid_to"]),
+                payment_scheme=contracts[row["contract_id"]],
+                variable_rate=variable if variable not in ("", "not_applicable") else None,
+                variable_rate_status="not_applicable" if variable == "not_applicable" else (
+                    "available" if variable else "missing"
+                ),
+                fixed_monthly=fixed if fixed not in ("", "not_applicable") else None,
+                fixed_monthly_status="not_applicable" if fixed == "not_applicable" else (
+                    "available" if fixed else "missing"
+                ),
+                currency="RUB",
+            ) for row in sorted(tariffs, key=lambda item: item["valid_from"], reverse=True)
+                for variable, fixed in [(
+                    row["variable_tariff_rub_per_gcal"], row["fixed_part_rub_per_month"],
+                )]],
+        )
+
+    def peers(self, resource: Resource, month: str, page: Page) -> PeerLeaderboardDTO:
+        status: ForecastAvailability = "unsupported"
+        result: list[PeerRankRowDTO] = []
+        if resource == "heat":
+            month_period(month)
+            scores = peer_scores(self._payload, month) or ()
+            visible = {self._branches[key][0]["branch_id"]: key for key in self._visible}
+            ordered = sorted(
+                (score, source_id) for source_id, score in scores if source_id in visible
+            )
+            previous = None
+            rank = 0
+            for position, (score, source_id) in enumerate(ordered, start=1):
+                if previous != score:
+                    rank, previous = position, score
+                branch_id = visible[source_id]
+                result.append(PeerRankRowDTO(
+                    branch_id=branch_id,
+                    source_branch_id=source_id,
+                    settlement_name=self._branches[branch_id][1]["settlement_name"],
+                    score=format(score, "f"),
+                    rank=rank,
+                ))
+            status = "available" if result else "missing"
+        return PeerLeaderboardDTO(
+            month=month, resource=resource, status=status,
+            items=page.items(result), total=len(result), limit=page.limit, offset=page.offset,
+        )
+
+    def heat_summary(self, resource: Resource, month: str) -> SourceHeatSummaryDTO:
+        start, end = month_period(month)
+        status: ForecastAvailability = "unsupported"
+        actual: list[Decimal] = []
+        forecasts: list[Decimal] = []
+        costs: list[Decimal] = []
+        if resource == "heat":
+            lookup = self._lookup(resource)
+            status = lookup.status
+            if lookup.batch is not None:
+                whole_month = [
+                    row for row in lookup.batch.results if row.branch_id in self._visible
+                    and row.period_start == start and row.period_end == end
+                ]
+                counts = Counter(row.branch_id for row in whole_month)
+                for row in whole_month:
+                    if (counts[row.branch_id] != 1 or row.forecast_status != "available"
+                            or row.unit != "gcal" or row.actual is None or row.forecast is None):
+                        continue
+                    actual.append(row.actual)
+                    forecasts.append(row.forecast)
+                    if row.anomaly_status == "above_threshold" and row.excess_cost is not None:
+                        costs.append(row.excess_cost)
+                status = "available" if actual else "missing"
+        return SourceHeatSummaryDTO(
+            month=month, resource=resource, status=status,
+            branch_count=len(actual) if actual else None,
+            actual=format(sum(actual), "f") if actual else None,
+            forecast=format(sum(forecasts), "f") if forecasts else None,
+            known_excess_cost=format(sum(costs), "f") if costs else None,
+        )
 
     def _forecast_dtos(self, rows: list[ForecastResult]) -> list[ResourceForecastDTO]:
         if not rows:
@@ -245,11 +388,7 @@ class MlDemoService:
         self, resource: Resource, month: str, region_id: UUID | None,
         settlement_id: UUID | None, page: Page,
     ) -> MlLeaderboardDTO:
-        try:
-            start = date.fromisoformat(f"{month}-01")
-            end = date(start.year + int(start.month == 12), start.month % 12 + 1, 1)
-        except ValueError as exc:
-            raise ValidationDomainError("INVALID_FORECAST_PERIOD", "Некорректный месяц.") from exc
+        start, end = month_period(month)
         rank_rows: list[MlRankRowDTO] = []
         model_version = None
         status: ForecastAvailability = "unsupported"

@@ -10,6 +10,8 @@ from uuid import uuid4
 
 import portalocker
 import pytest
+from legacy_seed.cli import execute_seed
+from legacy_seed.generator import build_seed_snapshot
 
 from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import FixedClock, parse_utc_datetime
@@ -37,8 +39,6 @@ from app.domain.reporting import (
     ReportQuery,
     ReportTable,
 )
-from app.seed.cli import execute_seed
-from app.seed.generator import build_seed_snapshot
 from app.storage.json_uow import (
     JsonUnitOfWork,
     acquire_file_lock,

@@ -3,9 +3,11 @@
     [int]$BackendPort = 8000,
     [int]$FrontendPort = 5173,
     [string]$RootPath = '',
-    [scriptblock]$SeedCommandRunner = $null,
+    [scriptblock]$PrepareCommandRunner = $null,
     [scriptblock]$StackStarter = $null,
-    [switch]$UsePreparedState
+    [switch]$PrepareOnly,
+    [switch]$BackendOnly,
+    [string]$DataDir = '.app-data'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,7 +78,11 @@ function Start-ChildProcess {
     $psi.WorkingDirectory = $WorkingDirectory
     $psi.UseShellExecute = $false
     foreach ($entry in $Environment.GetEnumerator()) {
-        $psi.Environment[$entry.Key] = [string]$entry.Value
+        if ($null -eq $entry.Value) {
+            [void]$psi.Environment.Remove($entry.Key)
+        } else {
+            $psi.Environment[$entry.Key] = [string]$entry.Value
+        }
     }
 
     $process = [System.Diagnostics.Process]::Start($psi)
@@ -119,55 +125,47 @@ try {
         throw "Обнаружен PowerShell $($PSVersionTable.PSVersion). Запускайте скрипт через PowerShell 7 (pwsh)."
     }
 
-    $venvPython = Join-Path $ProjectRoot 'backend\.venv\Scripts\python.exe'
-    $frontendModules = Join-Path $ProjectRoot 'frontend\node_modules'
-    if (-not (Test-Path $venvPython) -or -not (Test-Path $frontendModules)) {
-        throw 'Среда не подготовлена. Сначала выполните: pwsh -File .\scripts\bootstrap.ps1'
+    $venvPython = Join-Path $ProjectRoot 'backend/.venv/Scripts/python.exe'
+    $frontendModules = Join-Path $ProjectRoot 'frontend/node_modules'
+    if (-not (Test-Path $venvPython) -or (
+        -not $PrepareOnly -and -not $BackendOnly -and -not (Test-Path $frontendModules)
+    )) {
+        throw 'Установите зависимости командой pwsh -File scripts/bootstrap.ps1.'
     }
 
-    Assert-PortAvailable -Port $BackendPort
-    Assert-PortAvailable -Port $FrontendPort
-
-    if (-not $UsePreparedState) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $ProjectRoot 'data\media') | Out-Null
+    if (-not $PrepareOnly) {
+        Assert-PortAvailable -Port $BackendPort
+        if (-not $BackendOnly) { Assert-PortAvailable -Port $FrontendPort }
     }
 
     $backendDir = Join-Path $ProjectRoot 'backend'
     $frontendDir = Join-Path $ProjectRoot 'frontend'
-    $seedMain = Join-Path $ProjectRoot 'backend\app\seed\__main__.py'
-    $stateFile = Join-Path $ProjectRoot 'data\demo-state.json'
-    $backupFile = Join-Path $ProjectRoot 'data\demo-state.backup.json'
-    $seedArgs = @('-m', 'app.seed', '--seed', '20261125', '--as-of', '2026-11-25T09:00:00Z')
-
-    if ($UsePreparedState) {
-        if (-not $env:STATE_FILE -or -not (Test-Path -LiteralPath $env:STATE_FILE)) {
-            throw 'The prepared backend snapshot is unavailable.'
-        }
-    } elseif (Test-Path $seedMain) {
-        if ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))) {
-            Write-Host '==> Первичная генерация синтетических данных (seed)'
-            if ($null -ne $SeedCommandRunner) {
-                & $SeedCommandRunner $venvPython $seedArgs $backendDir
-            } else {
-                $previousPythonPath = $env:PYTHONPATH
-                $env:PYTHONPATH = $backendDir
-                try {
-                    & $venvPython @seedArgs
-                    if ($LASTEXITCODE -ne 0) {
-                        throw "Ошибка генерации демонстрационных данных (код $LASTEXITCODE)."
-                    }
-                } finally {
-                    $env:PYTHONPATH = $previousPythonPath
-                }
-            }
-        }
+    $base = (New-Item -ItemType Directory -Force -Path $DataDir).FullName
+    $state = Join-Path $base 'demo-state.json'
+    $argsForPrepare = @(
+        '-m', 'app.forecasts', '--state-file', $state, 'prepare-primary',
+        '--archive', 'data/synthetic/data.zip', '--created-at', '2026-11-27T00:00:00Z'
+    )
+    if ($null -ne $PrepareCommandRunner) {
+        & $PrepareCommandRunner $venvPython $argsForPrepare $backendDir
     } else {
-        Write-Host 'Модуль seed (BE-01) ещё не добавлен: backend запускается в режиме health-only.'
+        $previousPythonPath = $env:PYTHONPATH
+        $env:PYTHONPATH = $backendDir
+        try {
+            & $venvPython @argsForPrepare
+            if ($LASTEXITCODE -ne 0) { throw "Не удалось подготовить данные (код $LASTEXITCODE)." }
+        } finally {
+            $env:PYTHONPATH = $previousPythonPath
+        }
     }
-
+    if ($PrepareOnly) { return }
+    $localNode = Get-ChildItem frontend/.venv -Filter 'node-v24*' -Directory -ErrorAction SilentlyContinue |
+        Select-Object -First 1
     $backendUrl = "http://${urlHost}:${BackendPort}"
     $frontendUrl = "http://${urlHost}:${FrontendPort}"
-    $node = (Get-Command node -ErrorAction Stop).Source
+    $node = if ($BackendOnly) { '' }
+        elseif ($localNode) { Join-Path $localNode.FullName 'node.exe' }
+        else { (Get-Command node -ErrorAction Stop).Source }
     $vite = Join-Path $frontendModules 'vite/bin/vite.js'
 
     $backendLaunch = @{
@@ -177,6 +175,11 @@ try {
         Environment = @{
             PYTHONPATH = $backendDir
             PYTHONUNBUFFERED = '1'
+            DATA_DIR = $base
+            STATE_FILE = $state
+            MEDIA_DIR = (Join-Path $base 'media')
+            TEST_DATA_DIR = $null
+            DEMO_MODE = 'true'
             BACKEND_HOST = $normalizedHost
             BACKEND_PORT = "$BackendPort"
             FRONTEND_ORIGIN = $frontendUrl
@@ -188,6 +191,7 @@ try {
         ArgumentList = @($vite, '--host', $normalizedHost, '--port', "$FrontendPort", '--strictPort')
         WorkingDirectory = $frontendDir
         Environment = @{
+            VITE_LEGACY_TEST_FIXTURE = 'false'
             VITE_BACKEND_TARGET = $backendUrl
             VITE_FRONTEND_HOST = $normalizedHost
             VITE_FRONTEND_PORT = "$FrontendPort"
@@ -221,6 +225,11 @@ try {
 
     if (-not $backendReady) {
         throw "Backend не ответил на $healthUrl за отведённое время."
+    }
+
+    if ($BackendOnly) {
+        $backendProcess.WaitForExit()
+        return
     }
 
     Write-Host "==> Запуск frontend на $frontendUrl"

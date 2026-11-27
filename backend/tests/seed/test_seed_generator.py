@@ -8,6 +8,9 @@ from pathlib import Path
 from statistics import median
 
 import pytest
+from legacy_seed.cli import execute_seed
+from legacy_seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED, SEED_MONTHS
+from legacy_seed.generator import build_seed_snapshot
 
 from app.domain.access_scope import build_access_scope
 from app.domain.clock import parse_utc_datetime
@@ -17,9 +20,6 @@ from app.domain.common import (
     RoleCode,
     TaskStatus,
 )
-from app.seed.cli import execute_seed
-from app.seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED, SEED_MONTHS
-from app.seed.generator import build_seed_snapshot
 from app.storage.codec import encode_snapshot_bytes
 from app.storage.json_uow import JsonUnitOfWork
 from app.storage.validator import validate_snapshot
@@ -260,13 +260,14 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
 ) -> None:
     data_dir = tmp_path / "data"
     backend_dir = str(Path(__file__).resolve().parents[2])
-    env = {**os.environ, "PYTHONPATH": backend_dir}
+    fixture_dir = str(Path(backend_dir) / "tests" / "fixtures")
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join((backend_dir, fixture_dir))}
 
     first = subprocess.run(
         [
             sys.executable,
             "-m",
-            "app.seed",
+            "legacy_seed",
             "--seed",
             str(DEFAULT_SEED),
             "--as-of",
@@ -301,7 +302,7 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
         [
             sys.executable,
             "-m",
-            "app.seed",
+            "legacy_seed",
             "--seed",
             str(DEFAULT_SEED),
             "--as-of",
@@ -326,7 +327,7 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
         [
             sys.executable,
             "-m",
-            "app.seed",
+            "legacy_seed",
             "--seed",
             str(DEFAULT_SEED),
             "--as-of",
@@ -351,7 +352,7 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
         [
             sys.executable,
             "-m",
-            "app.seed",
+            "legacy_seed",
             "--reset-demo",
             "--data-dir",
             str(data_dir),
@@ -368,7 +369,7 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
         [
             sys.executable,
             "-m",
-            "app.seed",
+            "legacy_seed",
             "--seed",
             str(DEFAULT_SEED),
             "--as-of",

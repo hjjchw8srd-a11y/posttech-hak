@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from app.config import Settings
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.clock import Clock, SystemClock
+from app.domain.common import ForbiddenError, NotFoundError
 from app.services.auth import (
     LOGIN_RATE_LIMIT,
     WRITE_RATE_LIMIT,
@@ -77,6 +78,19 @@ def get_current_auth(
     raw_token = request.cookies.get(settings.session_cookie_name)
     context = auth_service.authenticate_session(raw_token)
     request.state.auth = context
+    if context.snapshot.ml_dataset is not None and request.method in {
+        "POST", "PATCH", "PUT", "DELETE",
+    }:
+        raise ForbiddenError("ML_SOURCE_READ_ONLY", "Данные исходного архива доступны для чтения.")
+    if context.snapshot.ml_dataset is not None and (
+        request.url.path in {"/api/v1/leaderboard", "/api/v1/leaderboard/methodology"}
+        or request.url.path.startswith("/api/v1/exports/")
+        or (
+            request.url.path.startswith("/api/v1/analytics/")
+            and request.url.path != "/api/v1/analytics/source-heat"
+        )
+    ):
+        raise NotFoundError("SOURCE_DATA_UNAVAILABLE", "Для этих показателей архивных данных нет.")
     return context
 
 

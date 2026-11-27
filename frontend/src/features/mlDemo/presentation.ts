@@ -22,11 +22,12 @@ export function mlMoney(value: string | null): string {
   return value === null ? "—" : moneyFormat.format(Number(value));
 }
 
-export function mlBranchLink(branchId: string, month?: string, resource?: Resource) {
+export function mlBranchLink(branchId: string, month?: string, resource?: Resource, readings = false) {
   const query = new URLSearchParams();
   if (month) query.set("month", month);
   if (resource) query.set("resource", resource);
-  return `/ml-demo/branches/${encodeURIComponent(branchId)}${query.size ? `?${query}` : ""}`;
+  if (readings) query.set("view", "readings");
+  return `/branches/${encodeURIComponent(branchId)}${query.size ? `?${query}` : ""}`;
 }
 
 export function useMlParams(months: string[]) {

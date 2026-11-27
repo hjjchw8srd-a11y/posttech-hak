@@ -94,6 +94,10 @@ try {
         & $venvPython -m pip install --no-deps -r $requirementsLock
     }
 
+    Invoke-CheckedCommand -Label 'Установка зависимостей ML' -Command {
+        & $venvPython -m pip install -c $requirementsLock lightgbm==4.6.0 numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 scipy==1.15.3
+    }
+
     $rootLock = Join-Path $ProjectRoot 'package-lock.json'
     if (-not (Test-Path $rootLock)) {
         throw 'Не найден файл фиксации зависимостей package-lock.json.'

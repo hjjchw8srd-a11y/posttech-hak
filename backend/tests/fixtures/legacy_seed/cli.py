@@ -7,8 +7,6 @@ from pathlib import Path
 from app.config import build_settings
 from app.domain.clock import parse_utc_datetime
 from app.domain.common import ConflictError
-from app.seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED
-from app.seed.generator import SeedManifest, build_seed_snapshot
 from app.storage.json_uow import (
     JsonUnitOfWork,
     acquire_file_lock,
@@ -16,6 +14,8 @@ from app.storage.json_uow import (
     fsync_directory_if_posix,
     write_bytes_durably,
 )
+from legacy_seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED
+from legacy_seed.generator import SeedManifest, build_seed_snapshot
 
 
 def execute_seed(

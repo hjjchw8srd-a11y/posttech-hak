@@ -16,6 +16,7 @@ from app.domain.common import (
     StorageBusyError,
     ValidationDomainError,
 )
+from app.domain.forecasts import source_uuid
 from app.storage.codec import (
     COLLECTION_NAMES,
     DECIMAL_PATTERN,
@@ -166,17 +167,29 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
                 "INVALID_SNAPSHOT", f"Коллекция {collection_name} должна быть неизменяемой."
             )
 
+    source_branch_ids: set[UUID] = set()
     if snapshot.schema_version == 2:
+        ml_collections = {
+            "roles", "users", "regions", "settlements", "resource_types", "audit_logs", "sessions",
+        }
         if (
             not snapshot.is_demo
             or snapshot.ml_dataset is None
-            or any(getattr(snapshot, name) for name in COLLECTION_NAMES)
+            or any(
+                getattr(snapshot, name) for name in COLLECTION_NAMES if name not in ml_collections
+            )
         ):
-            raise ValidationDomainError("INVALID_SNAPSHOT", "ML staging requires isolated data")
+            raise ValidationDomainError(
+                "INVALID_SNAPSHOT", "ML snapshot cannot mix native data",
+            )
         try:
             validate_ml_section(snapshot.ml_dataset, snapshot.forecast_batches)
         except (BadZipFile, KeyError, TypeError, ValueError) as exc:
             raise ValidationDomainError("INVALID_SNAPSHOT", str(exc)) from exc
+        source_branch_ids = {
+            source_uuid(snapshot.ml_dataset.source_sha256, "branch", key)
+            for key in snapshot.ml_dataset.branch_ids
+        }
     elif snapshot.ml_dataset is not None or snapshot.forecast_batches:
         raise ValidationDomainError("INVALID_SNAPSHOT", "ML data requires schema version 2")
 
@@ -297,7 +310,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         if user.role_code not in role_codes:
             raise ValidationDomainError("FK_VIOLATION", "Неизвестная роль пользователя.")
         for bid in user.branch_ids:
-            if bid not in branch_ids:
+            if bid not in branch_ids and bid not in source_branch_ids:
                 raise ValidationDomainError(
                     "FK_VIOLATION", "Область пользователя содержит неизвестное отделение."
                 )

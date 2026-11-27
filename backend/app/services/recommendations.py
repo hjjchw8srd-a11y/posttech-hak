@@ -118,7 +118,7 @@ def build_branch_cohort(
     if bt is None or settlement is None:
         return None
     region = regions_by_id.get(settlement.region_id)
-    if region is None or not region.climate_zone.strip():
+    if region is None or not region.climate_zone or not region.climate_zone.strip():
         return None
     return CohortSignature(
         branch_type_id=bt.id,

@@ -79,7 +79,7 @@ class BranchesService:
         return apply_search_sort_paginate(
             items,
             q=q,
-            search_values_fn=lambda item: (item.name, item.code, item.climate_zone),
+            search_values_fn=lambda item: (item.name, item.code, item.climate_zone or ""),
             sort=sort,
             sort_whitelist=REGION_SORT_WHITELIST,
             default_sort="name",

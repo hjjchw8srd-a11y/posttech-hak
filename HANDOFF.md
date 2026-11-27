@@ -1,3 +1,7 @@
+# Передача ветки molget
+
+Для продолжения разработки на другом компьютере начните с [краткой передачи molget](docs/molget_handoff.md). Записи по этапам интеграции ниже относятся к истории сайта, на котором собран нынешний сценарий.
+
 Актуальное решение Codex: INT-01 DONE, R1/R2/R3 закрыты; tasks/reports/INT-01_ACCEPTANCE.md. INT-02 READY — реальная E2E/приёмка по tasks/integration/INT-02.md, запуск только по разрешению владельца. Прежние CHANGES_REQUESTED/BLOCKED ниже исторические.
 
 Последнее решение Codex: INT-01 CHANGES_REQUESTED; R1/R3 закрыты, только R2 (ужесточение request boundaries и глобальный maxLength=2000 bypass). См. tasks/reports/INT-01_REREVIEW_2.md. INT-02 BLOCKED. Прежние замечания исторические.

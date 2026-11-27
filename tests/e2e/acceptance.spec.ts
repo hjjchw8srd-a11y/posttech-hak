@@ -135,6 +135,8 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await expect(page).toHaveURL(/\/login/);
 
     await loginByRole(page, "Руководитель сети");
+    await expect(page.getByRole("navigation", { name: "Основная навигация" })
+      .getByRole("link", { name: "ML-реестр" })).toHaveCount(0);
     await expect(page.getByText(/Демо/i).first()).toBeVisible();
     await expect(page.locator("h1.page-title")).toBeVisible();
     await expect(page.locator(".chart-canvas-box svg").first()).toBeVisible({ timeout: 25_000 });

@@ -1,0 +1,82 @@
+import { expect, test } from "../../frontend/node_modules/@playwright/test";
+
+import { E2EStack } from "./support/stack";
+
+test.use({ actionTimeout: 15_000 });
+
+test("ML demo reads the registry, historic ranking and persisted heat forecasts", async ({ page }) => {
+  const stack = new E2EStack();
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const serverErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().includes("status of 401")) {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 500) serverErrors.push(response.url());
+  });
+
+  try {
+    await stack.startMl();
+    await page.goto("/login");
+    await page.locator("label.demo-user-option").filter({ hasText: "Руководитель сети" }).click();
+    await page.getByRole("button", { name: "Войти в систему" }).click();
+    const navigation = page.getByRole("navigation", { name: "Основная навигация" });
+
+    await navigation.getByRole("link", { name: "ML-реестр", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Найдено отделений: 2000" })).toBeVisible();
+    await expect(page.getByText("Показано 1–25 из 2000")).toBeVisible();
+    await page.getByRole("button", { name: "Вперёд" }).click();
+    await expect(page.getByText("Показано 26–50 из 2000")).toBeVisible();
+    await page.getByLabel("Регион", { exact: true }).selectOption({ label: "Пермский край" });
+    await expect(page.getByRole("heading", { name: "Найдено отделений: 2000" })).toHaveCount(0);
+    await page.getByLabel("Населённый пункт").selectOption({ label: "Пермь" });
+    await expect(page.getByRole("table").getByRole("cell", { name: /^Пермь/ }).first()).toBeVisible();
+    await expect(page.getByText("Синтетические паспорта. Только чтение.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Добавить|Редактировать|Сохранить/ })).toHaveCount(0);
+
+    await navigation.getByRole("link", { name: "ML-лидерборд", exact: true }).click();
+    await page.getByLabel("Период").selectOption("2025-03");
+    const rankedBranch = page.getByRole("row").filter({ hasText: "OPS-1285" });
+    await expect(rankedBranch.getByRole("cell", { name: /6\s207,97\s₽/u })).toBeVisible();
+    const savedForecast = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return response.ok() && url.pathname.endsWith("/resource-forecasts")
+        && url.searchParams.get("from") === "2025-03-01" && url.searchParams.get("resource") === "heat";
+    }, { timeout: 15_000 });
+    await rankedBranch.getByRole("link", { name: "OPS-1285" }).click();
+    const api = await (await savedForecast).json();
+    expect(api.items).toHaveLength(1);
+    expect(api.items[0].actual).toBe("3.852");
+    expect(Number(api.items[0].forecast)).toBeCloseTo(1.30352, 5);
+    expect(api.items[0].excess_cost).toBe("6207.97");
+    await expect(page.getByRole("heading", { name: "OPS-1285", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "3,852 Гкал", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "1,30352 Гкал", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "1,38697 Гкал", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: /6\s207,97\s₽/u })).toBeVisible();
+    await expect(page.getByText("Выше порога")).toBeVisible();
+
+    for (const resource of ["electricity", "water", "gas"]) {
+      await page.getByLabel("Ресурс").selectOption(resource);
+      await expect(page.getByText("Для этого ресурса ML-модель недоступна")).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(0);
+    }
+    const registry = await (await page.request.get("/api/v1/ml-demo/branches?limit=100")).json();
+    const electricOnly = registry.items.find(
+      (branch: { heating_type: string | null }) => branch.heating_type === "electric_only",
+    );
+    expect(electricOnly).toBeTruthy();
+    await page.goto(`/ml-demo/branches/${electricOnly.id}?month=2025-03&resource=heat`);
+    await expect(page.getByText("Прогноз неприменим")).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  } finally {
+    await stack.stop();
+  }
+});

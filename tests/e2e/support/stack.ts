@@ -92,6 +92,7 @@ export class E2EStack {
       STATE_FILE: this.stateFile,
       MEDIA_DIR: this.mediaDir,
       DEMO_MODE: "true",
+      ML_DEMO_MODE: "false",
       BACKEND_HOST: "127.0.0.1",
       BACKEND_PORT: "8000",
       FRONTEND_ORIGIN: "http://127.0.0.1:5173",
@@ -125,12 +126,38 @@ export class E2EStack {
           VITE_FRONTEND_HOST: "127.0.0.1",
           VITE_FRONTEND_PORT: "5173",
           VITE_BACKEND_TARGET: "http://127.0.0.1:8000",
+          VITE_ML_DEMO_MODE: "false",
         },
         stdio: "pipe",
       },
     );
 
     await waitForUrl("http://127.0.0.1:5173");
+  }
+
+  async startMl(): Promise<void> {
+    await assertPortFree(8000);
+    await assertPortFree(5173);
+    let logs = "";
+    const launcher = spawn(
+      "pwsh",
+      ["-NoProfile", "-File", "scripts/ml-demo.ps1", "-DemoDataDir", this.dataDir],
+      { cwd: REPO_ROOT, env: { ...process.env, OMP_NUM_THREADS: "2" }, stdio: "pipe" },
+    );
+    this.frontendProc = launcher;
+    launcher.stdout?.on("data", (data: Buffer) => { logs = (logs + data.toString()).slice(-4000); });
+    launcher.stderr?.on("data", (data: Buffer) => { logs = (logs + data.toString()).slice(-4000); });
+    try {
+      await Promise.race([
+        waitForUrl("http://127.0.0.1:5173", 60_000),
+        new Promise<never>((_, reject) => {
+          launcher.once("error", reject);
+          launcher.once("exit", (code) => reject(new Error(`ML launcher exited ${code}\n${logs}`)));
+        }),
+      ]);
+    } catch (error) {
+      throw new Error(`ML launcher did not start:\n${logs}`, { cause: error });
+    }
   }
 
   private async startBackend(): Promise<void> {

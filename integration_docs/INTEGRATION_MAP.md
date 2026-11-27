@@ -64,3 +64,9 @@ With `ML_DEMO_MODE=true`, the application opens the separate v2 snapshot selecte
 All routes require existing session authentication and branch or leaderboard read permission. The access check combines the native regional scope with a unique exact region-name match after Unicode normalization and case folding. Unmapped or ambiguous regions grant no access. Employee scope cannot widen to the whole region. The API uses 404 for inaccessible branch IDs, and the registry exposes only GET routes. The regular branch, leaderboard and export endpoints retain their contracts and calculations.
 
 Forecast response status is `available`, `missing`, `stale`, `failed`, `unsupported`, `not_applicable` or `insufficient_data`. Missing, stale, failed and unsupported responses carry empty items. Stored rows retain Decimal values as strings and null values as null. No on-request inference or financial recalculation is performed. `forecast_status` and `anomaly_status` are independent.
+
+## Stage 5. Frontend
+
+The ML launcher supplies `VITE_ML_DEMO_MODE=true` to Vite and enables the matching backend setting. React adds the read-only `/ml-demo/branches`, `/ml-demo/branches/:branchId` and `/ml-demo/leaderboard` routes and navigation. Standard routes such as `/branches` and `/rating` remain available.
+
+`frontend/src/features/mlDemo/mlDemoApi.ts` uses the existing authenticated API client, generated OpenAPI types and user-scoped query keys. The registry response includes region and settlement choices and historical months derived from the persisted intervals visible to the authenticated user. Filters and pagination use API requests. Leaderboard links carry the selected month and resource into the branch card. The card displays backend values and status. Null values use a dash, and genuine zero values remain numeric. The ML views expose no mutation controls.

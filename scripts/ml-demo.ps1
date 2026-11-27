@@ -1,4 +1,10 @@
-param([switch]$PrepareOnly)
+param(
+    [switch]$PrepareOnly,
+    [switch]$BackendOnly,
+    [int]$BackendPort = $(if ($env:BACKEND_PORT) { [int]$env:BACKEND_PORT } else { 8000 }),
+    [int]$FrontendPort = 5173,
+    [string]$DemoDataDir = '.ml-demo'
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -9,7 +15,7 @@ if (-not (Test-Path -LiteralPath $python)) {
 
 Push-Location $root
 try {
-    $base = (New-Item -ItemType Directory -Force .ml-demo).FullName
+    $base = (New-Item -ItemType Directory -Force -Path $DemoDataDir).FullName
     $auth = (New-Item -ItemType Directory -Force (Join-Path $base 'auth')).FullName
     $state = Join-Path $base 'ml-state.json'
     $env:PYTHONPATH = Join-Path $root 'backend'
@@ -30,11 +36,16 @@ try {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     & $python -m app.seed --data-dir $auth
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    if (-not $PrepareOnly) {
-        $port = if ($env:BACKEND_PORT) { $env:BACKEND_PORT } else { '8000' }
-        & $python -m uvicorn app.main:app --host 127.0.0.1 --port $port
+    if ($PrepareOnly) { return }
+    if ($BackendOnly) {
+        & $python -m uvicorn app.main:app --host 127.0.0.1 --port $BackendPort
         exit $LASTEXITCODE
     }
+    $localNode = Get-ChildItem frontend/.venv -Filter 'node-v24*' -Directory -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($localNode) { $env:Path = "$($localNode.FullName);$env:Path" }
+    $env:VITE_ML_DEMO_MODE = 'true'
+    & (Join-Path $PSScriptRoot 'dev.ps1') -UsePreparedState -BackendPort $BackendPort -FrontendPort $FrontendPort
 } finally {
     Pop-Location
 }

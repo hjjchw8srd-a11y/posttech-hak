@@ -68,3 +68,17 @@ Use `GET /auth/demo-users` and `POST /auth/demo-session` with the configured Ori
 
 Verified over loopback HTTP: all 2,000 distinct ML branches were paged, the existing registry had 64 branches, and a regional account saw 72 branches in Yaroslavl Region. Anonymous registry read returned 401, cross-region forecast access returned 404, and a registry PATCH returned 405. In March 2025, OPS-1285 had actual 3.852 Gcal, forecast 1.303520360572225 Gcal, threshold 1.3869689406859418 Gcal and excess cost 6207.97 RUB. It ranked first among 24 entries. The source archive, original Backend state and served ML snapshot retained their hashes. The next stage is UI consumption of these endpoints.
 Regression checks passed: 103 Backend tests, 37 ML tests, Ruff, and generated API type parity. The normative OpenAPI operations and schemas already present before this stage are unchanged.
+
+## Stage 5. Run the full site
+
+From the project root with the existing Python, Node 24 and pinned dependencies:
+
+```powershell
+pwsh -NoProfile -File scripts/ml-demo.ps1
+```
+
+Open `http://127.0.0.1:5173` and select the network manager or administrator demo role to see the full registry. Choose **ML-реестр** or **ML-лидерборд** in the sidebar. The same command prepares the archive snapshot, creates an isolated demo login state, and starts both services through `scripts/dev.ps1`. Ctrl+C stops both services. `-PrepareOnly` and `-BackendOnly` retain preparation-only and API-only workflows. `-DemoDataDir` selects a separate runtime directory when needed. Use `pwsh -NoProfile -File scripts/dev.ps1` for the standard site.
+
+The ML ranking shows priced exceedances for one selected calendar month. Its historical months and geographic filters come from the API. Regions remain constrained by server authorization. Heat is the sole supported ML resource. Electricity, water and gas display the API's unsupported status.
+
+Acceptance passed in Chromium for both the standard application and the ML launcher. The ML test selected March 2025, opened OPS-1285 from the live ranking, verified 3.852 Gcal actual, 1.30352 Gcal displayed forecast and RUB 6207.97 against the real API, then verified unsupported resources and an inapplicable heat forecast. No unexpected browser console errors, page exceptions or HTTP 5xx responses were observed. Frontend lint, typecheck, build, API type parity and 46 unit tests passed, as did 103 Backend tests, 37 ML tests and the PowerShell launcher regression.

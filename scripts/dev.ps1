@@ -4,7 +4,8 @@
     [int]$FrontendPort = 5173,
     [string]$RootPath = '',
     [scriptblock]$SeedCommandRunner = $null,
-    [scriptblock]$StackStarter = $null
+    [scriptblock]$StackStarter = $null,
+    [switch]$UsePreparedState
 )
 
 $ErrorActionPreference = 'Stop'
@@ -127,7 +128,9 @@ try {
     Assert-PortAvailable -Port $BackendPort
     Assert-PortAvailable -Port $FrontendPort
 
-    New-Item -ItemType Directory -Force -Path (Join-Path $ProjectRoot 'data\media') | Out-Null
+    if (-not $UsePreparedState) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $ProjectRoot 'data\media') | Out-Null
+    }
 
     $backendDir = Join-Path $ProjectRoot 'backend'
     $frontendDir = Join-Path $ProjectRoot 'frontend'
@@ -136,7 +139,11 @@ try {
     $backupFile = Join-Path $ProjectRoot 'data\demo-state.backup.json'
     $seedArgs = @('-m', 'app.seed', '--seed', '20261125', '--as-of', '2026-11-25T09:00:00Z')
 
-    if (Test-Path $seedMain) {
+    if ($UsePreparedState) {
+        if (-not $env:STATE_FILE -or -not (Test-Path -LiteralPath $env:STATE_FILE)) {
+            throw 'The prepared backend snapshot is unavailable.'
+        }
+    } elseif (Test-Path $seedMain) {
         if ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))) {
             Write-Host '==> Первичная генерация синтетических данных (seed)'
             if ($null -ne $SeedCommandRunner) {
@@ -160,7 +167,8 @@ try {
 
     $backendUrl = "http://${urlHost}:${BackendPort}"
     $frontendUrl = "http://${urlHost}:${FrontendPort}"
-    $npmCmd = (Get-Command npm.cmd -ErrorAction Stop).Source
+    $node = (Get-Command node -ErrorAction Stop).Source
+    $vite = Join-Path $frontendModules 'vite/bin/vite.js'
 
     $backendLaunch = @{
         FilePath = $venvPython
@@ -176,8 +184,8 @@ try {
     }
 
     $frontendLaunch = @{
-        FilePath = $npmCmd
-        ArgumentList = @('run', 'dev', '--', '--host', $normalizedHost, '--port', "$FrontendPort", '--strictPort')
+        FilePath = $node
+        ArgumentList = @($vite, '--host', $normalizedHost, '--port', "$FrontendPort", '--strictPort')
         WorkingDirectory = $frontendDir
         Environment = @{
             VITE_BACKEND_TARGET = $backendUrl

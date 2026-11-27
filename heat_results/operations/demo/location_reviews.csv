@@ -1,0 +1,3 @@
+month,location_id,assessed_branches,flagged_branches,is_synthetic
+2025-02,LOC-033,6,3,True
+2025-02,LOC-056,7,4,True

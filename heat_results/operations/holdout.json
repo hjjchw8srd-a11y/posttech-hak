@@ -1,0 +1,65 @@
+{
+  "is_synthetic": true,
+  "seed": 47,
+  "rules": {
+    "min_peers": 5,
+    "max_iqr_ratio": 0.8,
+    "minimum_excess": 0.25
+  },
+  "coverage": {
+    "all": {
+      "intervals": 11852,
+      "comparable": 4123
+    },
+    "cold": {
+      "intervals": 6958,
+      "comparable": 3998
+    },
+    "transition": {
+      "intervals": 4894,
+      "comparable": 125
+    }
+  },
+  "previous": {
+    "visits": 119,
+    "valid_visits": 13,
+    "other_visits": 106,
+    "event_recall": 0.043478260869565216,
+    "visit_precision": 0.1092436974789916,
+    "chronic_found": 7,
+    "chronic_total": 36,
+    "chronic_recall": 0.19444444444444445
+  },
+  "peers": {
+    "visits": 119,
+    "valid_visits": 40,
+    "other_visits": 79,
+    "event_recall": 0.13377926421404682,
+    "visit_precision": 0.33613445378151263,
+    "chronic_found": 7,
+    "chronic_total": 36,
+    "chronic_recall": 0.19444444444444445
+  },
+  "city_case_found": false,
+  "city_checks": 9,
+  "controls": 64,
+  "controls_flagged": 11,
+  "cold_snap": {
+    "comparable": false,
+    "peer_alert": false
+  },
+  "closure_unranked": false,
+  "quality": {
+    "shortfall": "prepare_claim",
+    "complaint": "needs_measurements",
+    "building": "inspect_building",
+    "compliant": "conditions_met"
+  },
+  "quality_claims": {
+    "expected": 1,
+    "produced": 1,
+    "unsupported": 0,
+    "missed": 0,
+    "mean_absolute_error_rub": 0.0
+  }
+}

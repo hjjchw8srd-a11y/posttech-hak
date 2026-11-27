@@ -1,0 +1,5 @@
+{
+  "min_peers": 5,
+  "max_iqr_ratio": 0.8,
+  "minimum_excess": 0.25
+}

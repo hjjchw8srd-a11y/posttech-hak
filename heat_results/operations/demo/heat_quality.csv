@@ -1,0 +1,5 @@
+contract_id,branch_id,episode_id,counterparty,period_start,period_end,confirmed_hours,status,claim_rub,received_rub,observation_count,is_synthetic,report_month,variable_savings_rub,excess_price_status
+CTR-0383,OPS-0383,6b650f591682f8df1d6ba23c,"АО «ДемоТепло», учебный контрагент",2025-02-12T09:00:00+00:00,2025-02-12T15:00:00+00:00,6.0,prepare_claim,1800.0,0.0,2,True,2025-02,0.0,fixed_rent
+CTR-0579,OPS-0579,,"АО «ДемоТепло», учебный контрагент",2025-02-01T00:00:00Z,2025-03-01T00:00:00Z,,needs_measurements,,0.0,0,True,2025-02,0.0,fixed_rent
+CTR-0987,OPS-0987,,"АО «ДемоТепло», учебный контрагент",2025-02-01T00:00:00Z,2025-03-01T00:00:00Z,,inspect_building,0.0,0.0,2,True,2025-02,0.0,fixed_rent
+CTR-0285,OPS-0285,,"АО «ДемоТепло», учебный контрагент",2025-02-01T00:00:00Z,2025-03-01T00:00:00Z,,conditions_met,0.0,0.0,2,True,2025-02,0.0,fixed_rent

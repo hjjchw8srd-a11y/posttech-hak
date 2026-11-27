@@ -1,0 +1,288 @@
+{
+  "is_synthetic": true,
+  "seed": 46,
+  "selection_year": 2024,
+  "archive_sha256": "aade8547326d54f75b84e584c27655177fdbfe5c1d57569eb145b046599421f4",
+  "monthly_visit_limit": 15,
+  "selected": {
+    "visits": 135,
+    "valid_visits": 27,
+    "other_visits": 108,
+    "event_recall": 0.09375,
+    "visit_precision": 0.2,
+    "chronic_found": 6,
+    "chronic_total": 36,
+    "chronic_recall": 0.16666666666666666
+  },
+  "rules": {
+    "min_peers": 5,
+    "max_iqr_ratio": 0.8,
+    "minimum_excess": 0.25
+  },
+  "comparison": {
+    "2024-02": {
+      "common": 688,
+      "comparable_current": 688,
+      "comparable_historical": 1004,
+      "median_error_current_gcal": 0.6650326180885137,
+      "median_error_historical_gcal": 0.6706870682106993
+    },
+    "2024-10": {
+      "common": 521,
+      "comparable_current": 521,
+      "comparable_historical": 970,
+      "median_error_current_gcal": 0.3880658414873669,
+      "median_error_historical_gcal": 0.39484604411198065
+    }
+  },
+  "experiments": [
+    {
+      "rules": {
+        "min_peers": 5,
+        "max_iqr_ratio": 0.55,
+        "minimum_excess": 0.25
+      },
+      "metrics": {
+        "visits": 127,
+        "valid_visits": 24,
+        "other_visits": 103,
+        "event_recall": 0.08333333333333333,
+        "visit_precision": 0.1889763779527559,
+        "chronic_found": 6,
+        "chronic_total": 36,
+        "chronic_recall": 0.16666666666666666
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 3307
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 3224
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 83
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 5,
+        "max_iqr_ratio": 0.55,
+        "minimum_excess": 0.4
+      },
+      "metrics": {
+        "visits": 127,
+        "valid_visits": 25,
+        "other_visits": 102,
+        "event_recall": 0.08680555555555555,
+        "visit_precision": 0.1968503937007874,
+        "chronic_found": 6,
+        "chronic_total": 36,
+        "chronic_recall": 0.16666666666666666
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 3307
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 3224
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 83
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 5,
+        "max_iqr_ratio": 0.8,
+        "minimum_excess": 0.25
+      },
+      "metrics": {
+        "visits": 135,
+        "valid_visits": 27,
+        "other_visits": 108,
+        "event_recall": 0.09375,
+        "visit_precision": 0.2,
+        "chronic_found": 6,
+        "chronic_total": 36,
+        "chronic_recall": 0.16666666666666666
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 4607
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 4355
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 252
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 5,
+        "max_iqr_ratio": 0.8,
+        "minimum_excess": 0.4
+      },
+      "metrics": {
+        "visits": 135,
+        "valid_visits": 27,
+        "other_visits": 108,
+        "event_recall": 0.09375,
+        "visit_precision": 0.2,
+        "chronic_found": 6,
+        "chronic_total": 36,
+        "chronic_recall": 0.16666666666666666
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 4607
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 4355
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 252
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 7,
+        "max_iqr_ratio": 0.55,
+        "minimum_excess": 0.25
+      },
+      "metrics": {
+        "visits": 114,
+        "valid_visits": 14,
+        "other_visits": 100,
+        "event_recall": 0.04861111111111111,
+        "visit_precision": 0.12280701754385964,
+        "chronic_found": 3,
+        "chronic_total": 36,
+        "chronic_recall": 0.08333333333333333
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 2764
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 2710
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 54
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 7,
+        "max_iqr_ratio": 0.55,
+        "minimum_excess": 0.4
+      },
+      "metrics": {
+        "visits": 114,
+        "valid_visits": 13,
+        "other_visits": 101,
+        "event_recall": 0.04513888888888889,
+        "visit_precision": 0.11403508771929824,
+        "chronic_found": 3,
+        "chronic_total": 36,
+        "chronic_recall": 0.08333333333333333
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 2764
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 2710
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 54
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 7,
+        "max_iqr_ratio": 0.8,
+        "minimum_excess": 0.25
+      },
+      "metrics": {
+        "visits": 126,
+        "valid_visits": 20,
+        "other_visits": 106,
+        "event_recall": 0.06944444444444445,
+        "visit_precision": 0.15873015873015872,
+        "chronic_found": 3,
+        "chronic_total": 36,
+        "chronic_recall": 0.08333333333333333
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 3882
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 3685
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 197
+        }
+      }
+    },
+    {
+      "rules": {
+        "min_peers": 7,
+        "max_iqr_ratio": 0.8,
+        "minimum_excess": 0.4
+      },
+      "metrics": {
+        "visits": 126,
+        "valid_visits": 20,
+        "other_visits": 106,
+        "event_recall": 0.06944444444444445,
+        "visit_precision": 0.15873015873015872,
+        "chronic_found": 3,
+        "chronic_total": 36,
+        "chronic_recall": 0.08333333333333333
+      },
+      "coverage": {
+        "all": {
+          "intervals": 12166,
+          "comparable": 3882
+        },
+        "cold": {
+          "intervals": 7017,
+          "comparable": 3685
+        },
+        "transition": {
+          "intervals": 5149,
+          "comparable": 197
+        }
+      }
+    }
+  ]
+}

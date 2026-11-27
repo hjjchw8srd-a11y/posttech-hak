@@ -1,0 +1,47 @@
+[
+  {
+    "contract_id": "CTR-0383",
+    "branch_id": "OPS-0383",
+    "episode_id": "6b650f591682f8df1d6ba23c",
+    "counterparty": "АО «ДемоТепло», учебный контрагент",
+    "period_start": "2025-02-12T09:00:00+00:00",
+    "period_end": "2025-02-12T15:00:00+00:00",
+    "confirmed_hours": 6.0,
+    "is_synthetic": true,
+    "customer": "Синтетическое ОПС",
+    "point": "building_supply",
+    "parameter": "supply_temperature",
+    "unit": "C",
+    "tolerance_c": 2,
+    "minimum_hours": 2,
+    "rate_rub_per_hour": 300,
+    "episode_cap_rub": 6000,
+    "claim_rub": 1800.0,
+    "observation_ids": [
+      "CTR-0383-0",
+      "CTR-0383-1"
+    ],
+    "measurements": [
+      {
+        "observation_id": "CTR-0383-0",
+        "start": "2025-02-12T09:00:00+00:00",
+        "end": "2025-02-12T12:00:00+00:00",
+        "measured_c": 46.0,
+        "outdoor_c": -11.2,
+        "expected_c": 72.66666666666667,
+        "below": true
+      },
+      {
+        "observation_id": "CTR-0383-1",
+        "start": "2025-02-12T12:00:00+00:00",
+        "end": "2025-02-12T15:00:00+00:00",
+        "measured_c": 46.0,
+        "outdoor_c": -11.2,
+        "expected_c": 72.66666666666667,
+        "below": true
+      }
+    ],
+    "subject_ru": "Проверка качества теплоснабжения по договору CTR-0383",
+    "draft_ru": "Просим проверить отклонение качества услуги по договору CTR-0383 для OPS-0383 за период с 2025-02-12T09:00:00+00:00 по 2025-02-12T15:00:00+00:00. В приложенных измерениях подтверждено 6 ч отклонения от договорного графика. Расчётная сумма требования составляет 1800.00 ₽."
+  }
+]

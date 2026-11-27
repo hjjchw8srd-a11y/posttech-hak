@@ -31,7 +31,7 @@ def add_local_context(cards):
 
 
 def investment_screen(cards, branches, year, *, installation=40000., annual_service=1000.,
-                      recoverable_share=.5):
+                      recoverable_share=.5, peer_basis=False):
     if not all(map(math.isfinite, (installation, annual_service, recoverable_share))) or (
             installation <= 0 or annual_service < 0 or not 0 < recoverable_share <= 1):
         raise ValueError("Expected positive capex, nonnegative service and a recovery share in (0, 1]")
@@ -46,13 +46,16 @@ def investment_screen(cards, branches, year, *, installation=40000., annual_serv
         raise ValueError("Multiple heating cards for a branch and reporting month")
     rate = monthly.variable_rate_rub_per_gcal
     priced = monthly.excess_price_status.eq("single_variable_rate") & np.isfinite(rate) & rate.ge(0)
-    review = monthly.review_scope.eq("branch") & priced
+    local_scope = ["inspect_building", "check_operations"] if peer_basis else ["branch"]
+    city_scope = ["city", "city_and_branch"] if peer_basis else ["location_and_branch"]
+    threshold = "peer_threshold_gcal" if peer_basis else "alert_threshold_gcal"
+    review = monthly.review_scope.isin(local_scope) & priced
     monthly["priced"] = priced
     monthly["review"] = review
-    monthly["shared"] = monthly.review_scope.eq("location_and_branch") & priced
+    monthly["shared"] = monthly.review_scope.isin(city_scope) & priced
     monthly["few"] = monthly.review_scope.eq("too_few_neighbours") & priced
     monthly["fixed"] = monthly.excess_price_status.eq("fixed_rent")
-    monthly["above_bound_rub"] = ((monthly.actual_gcal - monthly.alert_threshold_gcal).clip(lower=0)
+    monthly["above_bound_rub"] = ((monthly.actual_gcal - monthly[threshold]).clip(lower=0)
                                   * monthly.variable_rate_rub_per_gcal).where(review, 0.)
     totals = monthly.groupby("branch_id").agg(months=("report_month", "nunique"),
         priced_months=("priced", "sum"), flagged_months=("review", "sum"), fixed_months=("fixed", "sum"),
@@ -63,6 +66,8 @@ def investment_screen(cards, branches, year, *, installation=40000., annual_serv
               "few_neighbour_alert_months"]
     result[counts] = result[counts].fillna(0).astype(int)
     result["year"] = year
+    if peer_basis:
+        result["investment_basis"] = "above_peer_threshold"
     result["observed_above_bound_rub"] = result.observed_above_bound_rub.where(result.priced_months.gt(0)).round(2)
     result["annual_basis_status"] = np.select([
         result.months.lt(12), result.fixed_months.eq(12),

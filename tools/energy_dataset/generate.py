@@ -36,6 +36,7 @@ from tools.energy_dataset.physics import (
     quantize_decimal,
 )
 from tools.energy_dataset.raw_import_demo import write_raw_import_demo
+from tools.energy_dataset.operations import add_operations
 from tools.energy_dataset.scenarios import (
     build_readings_with_missing_gaps,
     build_scenario_weather_adjustments,
@@ -65,6 +66,8 @@ def generate_dataset(
     seed: int,
     output_dir: Path,
     config: DatasetConfig = DEFAULT_CONFIG,
+    *,
+    heat_operations: bool = False,
 ) -> ValidationReport:
     rng = random.Random(seed)
     locations_map = {loc.location_id: loc for loc in LOCATIONS_CATALOG}
@@ -151,6 +154,9 @@ def generate_dataset(
     tariffs_by_branch: dict[str, list[TariffPeriod]] = {
         c.branch_id: tariffs_by_contract[c.contract_id] for c in contracts
     }
+
+    if heat_operations:
+        add_operations(seed, passports, plan, actual_monthly, weather_map, contracts, output_dir, _write_csv)
 
     readings_by_meter, missing_truth_rows = build_readings_with_missing_gaps(
         meters,
@@ -544,6 +550,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--seed", type=int, default=42, help="Deterministic PRNG seed")
     parser.add_argument("--output", required=True, help="Output directory path")
+    parser.add_argument("--heat-operations", action="store_true", help="Add heat operations and quality scenarios")
     parser.add_argument(
         "--min-branches-per-location", type=int, default=DEFAULT_CONFIG.min_branches_per_location,
         help="Minimum number of synthetic branches assigned to each settlement",
@@ -572,7 +579,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     if not 1 <= config.min_branches_per_location <= config.total_branches // config.total_locations:
         parser.error("--min-branches-per-location exceeds the branch budget or is below one")
-    report = generate_dataset(seed=args.seed, output_dir=output_dir, config=config)
+    report = generate_dataset(seed=args.seed, output_dir=output_dir, config=config, heat_operations=args.heat_operations)
     print(format_validation_summary(report))
     return 0 if report.passed else 1
 

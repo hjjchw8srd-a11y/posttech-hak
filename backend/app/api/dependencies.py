@@ -87,7 +87,11 @@ def get_current_auth(
         or request.url.path.startswith("/api/v1/exports/")
         or (
             request.url.path.startswith("/api/v1/analytics/")
-            and request.url.path != "/api/v1/analytics/source-heat"
+            and request.url.path not in {
+                "/api/v1/analytics/source-heat",
+                "/api/v1/analytics/source-resource",
+                "/api/v1/analytics/source-resource/export",
+            }
         )
     ):
         raise NotFoundError("SOURCE_DATA_UNAVAILABLE", "Для этих показателей архивных данных нет.")

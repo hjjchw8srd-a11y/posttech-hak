@@ -30,9 +30,17 @@ from app.schemas.ml_demo import (
     SourceReadingDTO,
     SourceTariffDTO,
 )
+from app.schemas.source_analytics import (
+    SourceAnalyticsDTO,
+    SourceAnalyticsQuery,
+    TerritoryLevel,
+    TerritoryPeerRowDTO,
+    TerritoryPeersDTO,
+)
 from app.services.auth import AuthenticatedContext
 from app.services.forecasts import ForecastLookup, ForecastService
 from app.services.resource_adapters import build_resource_registry
+from app.services.source_analytics import SourceBranch, build_resource_analytics
 from app.storage.forecast_codec import PUBLIC_ROOT, public_archive
 from app.storage.json_uow import JsonUnitOfWork
 
@@ -63,13 +71,19 @@ def month_period(month: str) -> tuple[date, date]:
         raise ValidationDomainError("INVALID_FORECAST_PERIOD", "Некорректный месяц.") from exc
 
 
+@dataclass(frozen=True)
+class PeerScores:
+    branches: tuple[tuple[str, Decimal], ...]
+    territories: dict[str, tuple[tuple[str, str, Decimal, int, int], ...]]
+
+
 @lru_cache(maxsize=12)
-def peer_scores(payload: bytes, month: str) -> tuple[tuple[str, Decimal], ...] | None:
+def peer_scores(payload: bytes, month: str) -> PeerScores | None:
     from heat_leaderboard import leaderboard
 
     with ZipFile(BytesIO(payload)) as archive:
         try:
-            scores = leaderboard(archive, month)["branches"]
+            scores = leaderboard(archive, month)
         except ValueError as exc:
             if str(exc) in {
                 "The selected year needs prior years of history",
@@ -77,9 +91,35 @@ def peer_scores(payload: bytes, month: str) -> tuple[tuple[str, Decimal], ...] |
             }:
                 return None
             raise
-    return tuple(
-        (source_id, Decimal(str(value)))
-        for source_id, value in scores[["branch_id", "index"]].dropna().itertuples(index=False)
+        region_codes = {
+            row["region_name"]: row["region_code"] for row in csv_rows(archive, "locations")
+        }
+    return PeerScores(
+        branches=tuple(
+            (source_id, Decimal(str(value)))
+            for source_id, value in scores["branches"][["branch_id", "index"]]
+            .dropna().itertuples(index=False)
+        ),
+        territories={
+            level: tuple(
+                (
+                    region_codes[name] if level == "region" else str(key),
+                    name, Decimal(str(value)), int(scored), int(registered),
+                )
+                for key, name, value, scored, registered in scores[table]
+                .loc[lambda frame: frame["rank"].notna(), columns].itertuples(index=False)
+            )
+            for level, table, columns in (
+                ("settlement", "locations", [
+                    "location_id", "settlement_name", "index",
+                    "scored_branches", "registered_branches",
+                ]),
+                ("region", "regions", [
+                    "region_code", "region_name", "index",
+                    "scored_branches", "registered_branches",
+                ]),
+            )
+        },
     )
 
 
@@ -155,6 +195,13 @@ class MlDemoService:
             weekly_schedule=row["weekly_schedule"] or None,
             object_type=row["object_type"] or None,
             heating_type=row["heating_type"] or None,
+            placement_type=row["placement_type"] or None,
+            build_year=int(row["build_year"]) if row["build_year"] else None,
+            wall_material=row["wall_material"] or None,
+            insulation_level=row["insulation_level"] or None,
+            window_type=row["window_type"] or None,
+            weather_automation=row["weather_automation"] or None,
+            avg_ceiling_height_m=row["avg_ceiling_height_m"] or None,
             meters=[
                 MlMeterDTO(
                     id=self._uuid("meter", meter["meter_id"]),
@@ -261,13 +308,20 @@ class MlDemoService:
                 )]],
         )
 
-    def peers(self, resource: Resource, month: str, page: Page) -> PeerLeaderboardDTO:
+    def peers(
+        self, resource: Resource, month: str, page: Page,
+        region_id: UUID | None = None, settlement_id: UUID | None = None,
+    ) -> PeerLeaderboardDTO:
         status: ForecastAvailability = "unsupported"
         result: list[PeerRankRowDTO] = []
         if resource == "heat":
             month_period(month)
-            scores = peer_scores(self._payload, month) or ()
-            visible = {self._branches[key][0]["branch_id"]: key for key in self._visible}
+            result_scores = peer_scores(self._payload, month)
+            scores = result_scores.branches if result_scores else ()
+            visible = {
+                self._branches[key][0]["branch_id"]: key
+                for key in self._in_scope(region_id, settlement_id)
+            }
             ordered = sorted(
                 (score, source_id) for source_id, score in scores if source_id in visible
             )
@@ -289,6 +343,82 @@ class MlDemoService:
             month=month, resource=resource, status=status,
             items=page.items(result), total=len(result), limit=page.limit, offset=page.offset,
         )
+
+    def territory_peers(
+        self, resource: Resource, month: str, level: TerritoryLevel, page: Page,
+        region_id: UUID | None, settlement_id: UUID | None,
+    ) -> TerritoryPeersDTO:
+        result: list[TerritoryPeerRowDTO] = []
+        if resource == "heat":
+            month_period(month)
+            scores = peer_scores(self._payload, month)
+            entity, field = (
+                ("region", "region_code") if level == "region" else ("location", "location_id")
+            )
+            authorized = set(self._in_scope(region_id, settlement_id))
+            hidden = {
+                location[field] for key, (_, location) in self._branches.items()
+                if key not in authorized
+            }
+            candidates = [] if scores is None else [
+                (score, source_id, name, scored, registered)
+                for source_id, name, score, scored, registered in scores.territories[level]
+                if source_id not in hidden
+            ]
+            previous, rank = None, 0
+            for position, (score, source_id, name, scored, registered) in enumerate(
+                sorted(candidates), start=1,
+            ):
+                if previous != score:
+                    rank, previous = position, score
+                result.append(TerritoryPeerRowDTO(
+                    id=self._uuid(entity, source_id), name=name, score=format(score, "f"),
+                    rank=rank, scored_branches=scored, registered_branches=registered,
+                ))
+        return TerritoryPeersDTO(
+            status="available" if result else ("missing" if resource == "heat" else "unsupported"),
+            items=page.items(result), total=len(result), limit=page.limit, offset=page.offset,
+        )
+
+    def resource_analytics(self, query: SourceAnalyticsQuery) -> SourceAnalyticsDTO:
+        if query.branch_id is not None:
+            self._require_branch(query.branch_id)
+        candidates = {}
+        needle = normalized_name(query.q or "")
+        for key in self._in_scope(query.region_id, query.settlement_id):
+            if query.branch_id is not None and key != query.branch_id:
+                continue
+            row, loc = self._branches[key]
+            if needle and needle not in normalized_name(" ".join((
+                row["branch_id"], row["synthetic_address"], loc["settlement_name"],
+            ))):
+                continue
+            candidates[row["branch_id"]] = SourceBranch(
+                key, row["branch_id"], loc["settlement_name"], row["weather_automation"],
+            )
+        lookup = self._lookup(query.resource) if query.resource == "heat" else ForecastLookup(
+            "unsupported",
+        )
+        return build_resource_analytics(self._payload, candidates, query, lookup)
+
+    def source_report_readings(
+        self, branches: list[MlBranchDTO], month: str,
+    ) -> list[dict[str, str | None]]:
+        meter_links = {
+            meter.source_id: branch.source_id for branch in branches for meter in branch.meters
+        }
+        with ZipFile(BytesIO(self._payload)) as archive:
+            return [
+                {
+                    "branch": meter_links[row["meter_id"]],
+                    "meter": row["meter_id"],
+                    "recorded_on": row["reading_date"],
+                    "value": row["reading_gcal"] or None,
+                    "status": row["reading_status"],
+                }
+                for row in csv_rows(archive, "readings")
+                if row["meter_id"] in meter_links and row["reading_date"][:7] == month
+            ]
 
     def heat_summary(self, resource: Resource, month: str) -> SourceHeatSummaryDTO:
         start, end = month_period(month)

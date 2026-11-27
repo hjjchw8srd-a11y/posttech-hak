@@ -1,6 +1,8 @@
+from csv import DictReader
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from io import BytesIO, StringIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -8,6 +10,7 @@ import heat_norm
 import pytest
 from fastapi.testclient import TestClient
 from heat_features import table
+from openpyxl import load_workbook
 
 from app.config import Settings
 from app.domain.forecasts import source_uuid
@@ -61,6 +64,7 @@ def test_registry_auth_scope_and_read_only(demo):
     with TestClient(app) as client:
         assert client.get(url).status_code == 401
         assert client.get("/api/v1/leaderboard/ml?month=2025-03").status_code == 401
+        assert client.get("/api/v1/analytics/source-resource").status_code == 401
         login(client, "admin")
         body = client.get(url, params={"limit": 100, "offset": 1900}).json()
         assert body["total"] == 2000 and len(body["items"]) == 100
@@ -90,9 +94,31 @@ def test_registry_auth_scope_and_read_only(demo):
         ).status_code == 404
         rank = regional.get("/api/v1/leaderboard/ml?month=2025-03").json()
         assert all(item["branch_id"] in allowed_ids for item in rank["items"])
+        opts = {"month": "2025-03"}
+        analytics_url = "/api/v1/analytics/source-resource"
+        analytics = regional.get(analytics_url, params=opts).json()
+        assert analytics["branch_count"] == allowed["total"]
+        assert analytics["items"]
+        assert all(item["branch_id"] in allowed_ids for item in analytics["items"])
+        outside = {"branch_id": outside_id}
+        assert regional.get(analytics_url, params=opts | outside).status_code == 404
+        territory = regional.get("/api/v1/leaderboard/peers/territories", params=opts | {
+            "level": "region",
+        }).json()
+        assert [row["name"] for row in territory["items"]] == ["Пермский край"]
+        assert territory["items"][0]["id"] == allowed["regions"][0]["id"]
+        export = regional.get(f"{analytics_url}/export", params={"dataset": "branches"})
+        assert export.status_code == 200
+        exported = list(DictReader(StringIO(export.content.decode("utf-8-sig"))))
+        assert len(exported) == allowed["total"]
+        assert {row["Регион"] for row in exported} == {"Пермский край"}
     with TestClient(app) as employee:
         login(employee, "employee")
         assert employee.get(url).json()["total"] == 1
+        territory = employee.get("/api/v1/leaderboard/peers/territories", params={
+            "month": "2025-03", "level": "settlement",
+        }).json()
+        assert territory["items"] == []
     assert JsonUnitOfWork(staged).read_snapshot().ml_dataset == source_before
 
 
@@ -125,6 +151,10 @@ def test_forecasts_and_financial_metric_use_persisted_model(demo):
         assert Decimal(row["forecast"]) == Decimal(str(direct.expected_gcal))
         assert Decimal(row["upper_bound"]) == Decimal(str(direct.q95_cal95))
         branch = client.get(f"/api/v1/branches/{branch_id}").json()
+        with ZipFile(ARCHIVE) as archive:
+            source_branch = table(archive, "branches").set_index("branch_id").loc["OPS-1285"]
+        assert branch["weather_automation"] == source_branch.weather_automation
+        assert branch["build_year"] == int(source_branch.build_year)
         assert row["meter_id"] == branch["meters"][0]["id"]
         assert row["resource_id"] == branch["meters"][0]["resource_id"]
         source = client.get(f"/api/v1/branches/{branch_id}/source-data").json()
@@ -159,6 +189,65 @@ def test_forecasts_and_financial_metric_use_persisted_model(demo):
             assert sample.period_end.isoformat() == ranking["period_end"]
 
 
+def test_source_analytics_uses_observations_with_or_without_forecasts(demo):
+    app, dataset, batch, _, _ = demo
+    branch_id = str(source_uuid(dataset.source_sha256, "branch", "OPS-1285"))
+    endpoint = "/api/v1/analytics/source-resource"
+    filters = {"branch_id": branch_id, "month": "2025-03"}
+    with TestClient(app) as client:
+        login(client, "admin")
+        analytics = client.get(endpoint, params=filters).json()
+        assert analytics["status"] == analytics["forecast_status"] == "available"
+        assert analytics["branch_count"] == analytics["total"] == 1
+        row = analytics["items"][0]
+        assert row["branch_id"] == branch_id
+        assert row["period_start"] == "2025-03-01" and row["period_end"] == "2025-04-01"
+        assert row["actual"] == "3.852" and row["cost"] == "9383.28"
+        forecast = next(
+            item for item in batch.results if item.source_interval_id == row["interval_id"]
+        )
+        assert Decimal(row["forecast"]) == forecast.forecast
+        assert Decimal(row["upper_bound"]) == forecast.upper_bound
+        assert row["excess_cost"] == "6207.97"
+        assert analytics["anomaly_count"] == analytics["intensity_count"] == 1
+        assert analytics["previous_year"]["matched_count"] == 1
+        assert analytics["summary"] == analytics["dynamics"][-1]
+        assert analytics["summary"]["known_cost"] == "9383.28"
+        for view in ("anomalies", "recommendations"):
+            filtered = client.get(endpoint, params=filters | {"view": view}).json()
+            assert filtered["items"] == [row] and row["recommendation"]
+        archived = client.get(endpoint, params=filters | {"month": "2024-03"}).json()
+        assert archived["status"] == "available" and archived["forecast_status"] == "missing"
+        assert archived["summary"]["actual"] == analytics["previous_year"]["baseline"]
+        assert archived["summary"]["forecast"] is None and archived["anomaly_count"] is None
+        assert archived["summary"]["paired_count"] == 0
+        missing = client.get(endpoint, params=filters | {"month": "2026-03"}).json()
+        assert missing["status"] == "missing" and missing["summary"]["actual"] is None
+        for resource in ("electricity", "water", "gas"):
+            absent = client.get(endpoint, params=filters | {"resource": resource}).json()
+            assert absent["status"] == "resource_not_recorded"
+            assert absent["forecast_status"] == "unsupported" and absent["items"] == []
+            assert absent["summary"]["actual"] is None and absent["summary"]["known_cost"] is None
+        csv_file = client.get(f"{endpoint}/export", params=filters)
+        assert csv_file.status_code == 200
+        exported = list(DictReader(StringIO(csv_file.content.decode("utf-8-sig"))))
+        assert len(exported) == 1 and exported[0]["ОПС"] == "OPS-1285"
+        xlsx_file = client.get(f"{endpoint}/export", params=filters | {"format": "xlsx"})
+        assert xlsx_file.status_code == 200
+        workbook = load_workbook(BytesIO(xlsx_file.content), read_only=True, data_only=True)
+        assert list(workbook.active.values)[1][:4] == ("OPS-1285", "Пермь", 3.852, 9383.28)
+        workbook.close()
+        readings_file = client.get(f"{endpoint}/export", params=filters | {"dataset": "readings"})
+        assert readings_file.status_code == 200
+        readings = list(DictReader(StringIO(readings_file.content.decode("utf-8-sig"))))
+        assert {row["ОПС"] for row in readings} == {"OPS-1285"}
+        assert all(row["Дата"].startswith("2025-03-") for row in readings)
+        peers_file = client.get(
+            f"{endpoint}/export", params={"month": "2025-03", "dataset": "peers"},
+        )
+        assert peers_file.status_code == 200 and "К уровню аналогов" in peers_file.text
+
+
 def test_missing_inapplicable_and_stale(demo, monkeypatch, tmp_path):
     app, dataset, _, _, missing = demo
     branch_id = source_uuid(dataset.source_sha256, "branch", "OPS-1285")
@@ -189,6 +278,12 @@ def test_missing_inapplicable_and_stale(demo, monkeypatch, tmp_path):
             ranking = client.get("/api/v1/leaderboard/ml?month=2025-03").json()
             assert ranking["status"] == "stale" and ranking["items"] == []
             assert client.get("/api/v1/leaderboard/ml.csv?month=2025-03").status_code == 404
+            analytics = client.get("/api/v1/analytics/source-resource", params={
+                "branch_id": str(branch_id), "month": "2025-03",
+            }).json()
+            assert analytics["forecast_status"] == "stale"
+            assert analytics["summary"]["actual"] == "3.852"
+            assert analytics["summary"]["forecast"] is None
         with monkeypatch.context() as patch:
             patch.setattr(settings, "forecast_bundle_dir", tmp_path / "absent")
             assert client.get(endpoint, params=params).json()["status"] == "failed"

@@ -39,6 +39,13 @@ class MlBranchDTO(StrictDTO):
     object_type: str | None
     heating_type: str | None
     meters: list[MlMeterDTO]
+    placement_type: str | None = None
+    build_year: int | None = None
+    wall_material: str | None = None
+    insulation_level: str | None = None
+    window_type: str | None = None
+    weather_automation: str | None = None
+    avg_ceiling_height_m: str | None = None
 
 
 class MlRegionOptionDTO(StrictDTO):

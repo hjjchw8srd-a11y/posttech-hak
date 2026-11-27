@@ -20,6 +20,7 @@ from app.schemas.leaderboard import (
     MethodologyDTO,
 )
 from app.schemas.ml_demo import MlLeaderboardDTO, PeerLeaderboardDTO
+from app.schemas.source_analytics import TerritoryLevel, TerritoryPeersDTO
 from app.services.auth import AuthenticatedContext
 from app.services.leaderboard import LeaderboardService
 from app.services.ml_demo import Page
@@ -125,10 +126,37 @@ def get_source_peer_ranking(
         AuthenticatedContext, Depends(require_permission(PermissionAction.LEADERBOARD_READ))
     ],
     resource: Resource = "heat",
+    region_id: UUID | None = None,
+    settlement_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> PeerLeaderboardDTO:
-    return ml_demo(settings, auth).peers(resource, month, Page(limit, offset))
+    return ml_demo(settings, auth).peers(
+        resource, month, Page(limit, offset), region_id, settlement_id,
+    )
+
+
+@router.get(
+    "/leaderboard/peers/territories", response_model=TerritoryPeersDTO,
+    operation_id="getSourceTerritoryPeerRanking", summary="Рейтинг территорий по аналогам",
+    responses=ML_ERRORS,
+)
+def get_source_territory_peer_ranking(
+    month: Annotated[str, Query(pattern=MONTH_QUERY_PATTERN)],
+    level: TerritoryLevel,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.LEADERBOARD_READ))
+    ],
+    resource: Resource = "heat",
+    region_id: UUID | None = None,
+    settlement_id: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> TerritoryPeersDTO:
+    return ml_demo(settings, auth).territory_peers(
+        resource, month, level, Page(limit, offset), region_id, settlement_id,
+    )
 
 
 @router.get(

@@ -26,9 +26,17 @@ def month_bounds(month):
 
 
 def validate_intervals(frame):
-    ordered = frame.sort_values(["branch_id", "start_date", "end_date"])
+    ordered = frame.assign(
+        start_date=pd.to_datetime(frame.start_date, errors="coerce"),
+        end_date=pd.to_datetime(frame.end_date, errors="coerce"),
+    ).sort_values(["branch_id", "start_date", "end_date"])
     prev_end = ordered.groupby("branch_id").end_date.shift()
-    invalid = ordered.start_date.ge(ordered.end_date) | ordered.start_date.lt(prev_end)
+    invalid = (
+        ordered.start_date.isna()
+        | ordered.end_date.isna()
+        | ordered.start_date.ge(ordered.end_date)
+        | (prev_end.notna() & ordered.start_date.lt(prev_end))
+    )
     if invalid.any():
         ids = ordered.loc[invalid, "interval_id"].head(5).tolist()
         raise ValueError(f"Invalid or overlapping intervals: {ids}")

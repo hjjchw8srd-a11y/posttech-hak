@@ -1,67 +1,72 @@
-import { Link } from "react-router";
+import { useState } from "react";
 
 import { getRoleLabel } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { MlForecastStatus, MlPeriods } from "./MlControls";
-import { mlMoney, mlQuantity, useMlParams } from "./presentation";
-import { useMlBranches, useMlRank, usePrimaryHeat, usePrimaryUsers } from "./mlDemoApi";
+import { sourceReportLink, useMlParams } from "./presentation";
+import { SourceGeoFilters } from "./SourceGeoFilters";
+import {
+  useMlBranches, useMlRank, usePrimaryCatalog, usePrimaryUsers, useSourceAnalytics, useSourcePeers,
+} from "./mlDemoApi";
 
-export function PrimaryOverview({ analytics = false }: { analytics?: boolean }) {
-  const registry = useMlBranches();
-  const months = registry.data?.months ?? [];
-  const { month, resource, update } = useMlParams(months);
-  const heat = usePrimaryHeat(month, resource, Boolean(month));
-  return (
-    <div>
-      <h1 className="page-title">{analytics ? "Аналитика потребления" : "Обзор"}</h1>
-      {registry.isPending ? <LoadingState /> : null}
-      {registry.isError ? <ErrorState error={registry.error} /> : null}
-      {registry.data && !analytics ? (
-        <section className="surface-card">
-          <h2 className="card-title">Доступная сеть</h2>
-          <dl className="info-grid">
-            <div className="info-item"><dt>Отделения</dt><dd>{registry.data.total}</dd></div>
-            <div className="info-item"><dt>Регионы</dt><dd>{registry.data.regions.length}</dd></div>
-            <div className="info-item"><dt>Населённые пункты</dt><dd>{registry.data.settlements.length}</dd></div>
-          </dl>
-          <Link className="table-link" to="/branches">Открыть реестр</Link>
-        </section>
-      ) : null}
-      <section className="surface-card">
-        <h2 className="card-title">Тепло по сопоставимым интервалам</h2>
-        <MlPeriods months={months} month={month} resource={resource} onChange={update} />
-        {registry.isSuccess && !month ? <EmptyState title="Нет доступных периодов"
-          description="В вашей области доступа нет истории прогнозов." /> : null}
-        {month && heat.isPending ? <LoadingState /> : null}
-        {heat.isError ? <ErrorState error={heat.error} /> : null}
-        {heat.data && heat.data.status !== "available" ? <MlForecastStatus status={heat.data.status} /> : null}
-        {heat.data?.status === "available" ? <dl className="info-grid">
-          <div className="info-item"><dt>ОПС с фактом и прогнозом</dt><dd>{heat.data.branch_count}</dd></div>
-          <div className="info-item"><dt>Факт</dt><dd>{mlQuantity(heat.data.actual, "Гкал")}</dd></div>
-          <div className="info-item"><dt>Прогноз</dt><dd>{mlQuantity(heat.data.forecast, "Гкал")}</dd></div>
-          <div className="info-item"><dt>Известная стоимость превышений порога</dt>
-            <dd>{mlMoney(heat.data.known_excess_cost)}</dd></div>
-        </dl> : null}
-        {month ? <Link className="table-link" to={`/rating?month=${month}&resource=${resource}`}>
-          Открыть рейтинг
-        </Link> : null}
-      </section>
-    </div>
-  );
-}
+export { SourceAnalyticsPage as PrimaryOverview } from "./SourceAnalyticsPage";
 
 export function PrimaryReports() {
   const query = useMlBranches();
-  const months = query.data?.months ?? [];
-  const { month, resource, update } = useMlParams(months);
+  const calendar = useSourceAnalytics({ resource: "heat", limit: 1 });
+  const { params, month, resource, update } = useMlParams(calendar.data?.months ?? []);
+  const region = params.get("region_id") ?? "";
+  const settlement = params.get("settlement_id") ?? "";
+  const filters = {
+    month, resource, region_id: region || undefined, settlement_id: settlement || undefined,
+  };
+  const observed = useSourceAnalytics({ ...filters, limit: 1 }, Boolean(month));
   const ranking = useMlRank({ month, resource, limit: 1 }, Boolean(month) && resource === "heat");
+  const peers = useSourcePeers(month, resource, 0, Boolean(month) && resource === "heat",
+    filters.region_id, filters.settlement_id);
   return (
     <div>
       <h1 className="page-title">Отчёты и экспорт</h1>
       {query.isError ? <ErrorState error={query.error} /> : null}
+      {calendar.isError ? <ErrorState error={calendar.error} /> : null}
       <section className="surface-card">
-        <h2 className="card-title">Стоимость превышения прогноза</h2>
-        <MlPeriods months={months} month={month} resource={resource} onChange={update} />
+        <h2 className="card-title">Потребление и начисления</h2>
+        <MlPeriods months={calendar.data?.months ?? []} month={month} resource={resource} onChange={update} />
+        <div className="filter-grid">
+          <SourceGeoFilters registry={query.data} region={region} settlement={settlement} onChange={update} />
+        </div>
+        {observed.isError ? <ErrorState error={observed.error} /> : null}
+        {observed.data && !observed.isPlaceholderData ? (
+          observed.data.total ? (
+            <div className="button-row">
+              <a className="secondary-button" href={sourceReportLink(filters, "csv")}>Потребление CSV</a>
+              <a className="secondary-button" href={sourceReportLink(filters, "xlsx")}>Потребление XLSX</a>
+            </div>
+          ) : <p className="meta-note">В архиве нет фактических строк для выбранного отчёта.</p>
+        ) : null}
+      </section>
+      <section className="surface-card">
+        <h2 className="card-title">Отделения, показания и рейтинг по аналогам</h2>
+        <div className="button-row">
+          <a className="secondary-button" href={sourceReportLink(filters, "csv", "branches")}>Отделения CSV</a>
+          <a className="secondary-button" href={sourceReportLink(filters, "xlsx", "branches")}>Отделения XLSX</a>
+          {resource === "heat" && month ? <>
+            <a className="secondary-button" href={sourceReportLink(filters, "csv", "readings")}>Показания CSV</a>
+            <a className="secondary-button" href={sourceReportLink(filters, "xlsx", "readings")}>Показания XLSX</a>
+          </> : null}
+          {peers.data?.status === "available" && !peers.isPlaceholderData ? <>
+            <a className="secondary-button" href={sourceReportLink(filters, "csv", "peers")}>Аналоги CSV</a>
+            <a className="secondary-button" href={sourceReportLink(filters, "xlsx", "peers")}>Аналоги XLSX</a>
+          </> : null}
+        </div>
+        {peers.isError ? <ErrorState error={peers.error} /> : null}
+        {resource !== "heat" ? <p className="meta-note">В архиве нет показаний для выбранного ресурса.</p> : null}
+        {resource === "heat" && peers.data?.status === "missing" && !peers.isPlaceholderData
+          ? <p className="meta-note">За этот месяц нет сопоставимых аналогов в выбранной области.</p> : null}
+        <p className="meta-note">Отчёт по эксплуатационным работам недоступен: в архиве нет журнала работ.</p>
+      </section>
+      <section className="surface-card">
+        <h2 className="card-title">Стоимость превышения прогноза по доступной сети</h2>
         {resource !== "heat" ? <MlForecastStatus status="unsupported" /> : null}
         {resource === "heat" && month && ranking.isPending ? <LoadingState /> : null}
         {ranking.isError ? <ErrorState error={ranking.error} /> : null}
@@ -83,15 +88,34 @@ export function PrimaryMaintenance() {
       <h1 className="page-title">Эксплуатация</h1>
       <EmptyState title="Журнал работ недоступен"
         description="В основном архиве нет заявок на обслуживание, календаря и истории работ." />
+      <div className="split-grid">
+        <section className="surface-card"><h2 className="card-title">Календарь обслуживания</h2>
+          <p className="meta-note">Нужны регламенты, даты работ и привязка к оборудованию.</p>
+        </section>
+        <section className="surface-card"><h2 className="card-title">Заявки на обслуживание</h2>
+          <p className="meta-note">Нужны заявки с исполнителями, сроками и статусами.</p>
+        </section>
+      </div>
     </div>
   );
 }
 
 export function PrimaryAdmin() {
   const users = usePrimaryUsers();
+  const [tab, setTab] = useState<"users" | "catalog" | "audit">("users");
+  const catalog = usePrimaryCatalog(tab);
   return (
     <div>
       <h1 className="page-title">Администрирование</h1>
+      <div className="tab-row" aria-label="Разделы администрирования">
+        <button type="button" className="secondary-button" aria-pressed={tab === "users"}
+          onClick={() => setTab("users")}>Пользователи</button>
+        <button type="button" className="secondary-button" aria-pressed={tab === "catalog"}
+          onClick={() => setTab("catalog")}>Справочники и роли</button>
+        <button type="button" className="secondary-button" aria-pressed={tab === "audit"}
+          onClick={() => setTab("audit")}>Аудит</button>
+      </div>
+      {tab === "users" ? (
       <section className="surface-card">
         <h2 className="card-title">Учётные записи и роли</h2>
         {users.isPending ? <LoadingState /> : null}
@@ -103,6 +127,27 @@ export function PrimaryAdmin() {
           </tr>)}</tbody>
         </table></div> : null}
       </section>
+      ) : <section className="surface-card">
+        <h2 className="card-title">{tab === "catalog" ? "Справочники из источника" : "Журнал аудита"}</h2>
+        {catalog.isPending ? <LoadingState /> : null}
+        {catalog.isError ? <ErrorState error={catalog.error} /> : null}
+        {catalog.data?.kind === "catalog" ? (
+          <dl className="info-grid">
+            <div className="info-item"><dt>Ресурсы</dt><dd>{catalog.data.resources.items.map((x) => x.name).join(", ")}</dd></div>
+            <div className="info-item"><dt>Регионы</dt><dd>{catalog.data.regions.items.map((x) => x.name).join(", ")}</dd></div>
+            <div className="info-item"><dt>Роли</dt><dd>{catalog.data.roles.items.map((x) => x.name).join(", ")}</dd></div>
+          </dl>
+        ) : null}
+        {catalog.data?.kind === "audit" ? (
+          <div className="table-scroll"><table className="data-table">
+            <thead><tr><th>Дата</th><th>Действие</th><th>Тип записи</th></tr></thead>
+            <tbody>{catalog.data.audit.items.map((x) => <tr key={x.id}>
+              <td>{x.timestamp}</td><td>{x.action}</td><td>{x.entity_type}</td>
+            </tr>)}</tbody>
+          </table></div>
+        ) : null}
+        <p className="meta-note">Запись в исходный реестр и конструктор полей недоступна.</p>
+      </section>}
     </div>
   );
 }

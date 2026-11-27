@@ -9,6 +9,8 @@ type Schemas = components["schemas"];
 type BranchFilters = NonNullable<paths["/branches"]["get"]["parameters"]["query"]>;
 type RankFilters = paths["/leaderboard/ml"]["get"]["parameters"]["query"];
 type ForecastFilters = paths["/branches/{branch_id}/resource-forecasts"]["get"]["parameters"]["query"];
+export type SourceAnalyticsFilters = NonNullable<paths["/analytics/source-resource"]["get"]["parameters"]["query"]>;
+type TerritoryFilters = paths["/leaderboard/peers/territories"]["get"]["parameters"]["query"];
 export type Resource = ForecastFilters["resource"];
 export type Status = Schemas["ResourceForecastListDTO"]["status"];
 export const PAGE_SIZE = 25;
@@ -20,7 +22,7 @@ function useScopedMlClient() {
   return { client, scope };
 }
 
-export function useMlBranches(filters: BranchFilters = {}) {
+export function useMlBranches(filters: BranchFilters = {}, enabled = true) {
   const { client, scope } = useScopedMlClient();
   const query = {
     limit: filters.limit ?? PAGE_SIZE,
@@ -28,12 +30,14 @@ export function useMlBranches(filters: BranchFilters = {}) {
     region_id: filters.region_id ?? undefined,
     settlement_id: filters.settlement_id ?? undefined,
     q: filters.q ?? undefined,
+    branch_id: filters.branch_id ?? undefined,
   };
   return useQuery({
     queryKey: scopedQueryKey(scope, "ml-branches", query),
     queryFn: ({ signal }) => client.request<Schemas["MlBranchListDTO"]>({
       method: "GET", path: "/branches", query, signal,
     }),
+    enabled,
     placeholderData: (previous, lastQuery) =>
       lastQuery?.queryKey[0] === scope.userId && lastQuery.queryKey[1] === scope.scopeRevision
         ? previous : undefined,
@@ -61,9 +65,10 @@ export function useSourceData(branchId: string, enabled: boolean) {
   });
 }
 
-export function useSourcePeers(month: string, resource: Resource, offset: number, enabled: boolean) {
+export function useSourcePeers(month: string, resource: Resource, offset: number, enabled: boolean,
+  region?: string, settlement?: string) {
   const { client, scope } = useScopedMlClient();
-  const query = { month, resource, offset, limit: PAGE_SIZE };
+  const query = { month, resource, offset, limit: PAGE_SIZE, region_id: region, settlement_id: settlement };
   return useQuery({
     queryKey: scopedQueryKey(scope, "source-peers", query),
     queryFn: ({ signal }) => client.request<Schemas["PeerLeaderboardDTO"]>({
@@ -73,13 +78,37 @@ export function useSourcePeers(month: string, resource: Resource, offset: number
   });
 }
 
-export function usePrimaryHeat(month: string, resource: Resource, enabled: boolean) {
+export function useSourceAnalytics(filters: SourceAnalyticsFilters, enabled = true) {
   const { client, scope } = useScopedMlClient();
-  const query = { month, resource };
+  const { month, resource, region_id, settlement_id, branch_id, q, view, sort, limit, offset } = filters;
+  const query = {
+    month: month ?? undefined, resource, region_id: region_id ?? undefined,
+    settlement_id: settlement_id ?? undefined, branch_id: branch_id ?? undefined,
+    q: q ?? undefined, view, sort, limit, offset,
+  };
   return useQuery({
-    queryKey: scopedQueryKey(scope, "source-heat-summary", query),
-    queryFn: ({ signal }) => client.request<Schemas["SourceHeatSummaryDTO"]>({
-      method: "GET", path: "/analytics/source-heat", query, signal,
+    queryKey: scopedQueryKey(scope, "source-analytics", query),
+    queryFn: ({ signal }) => client.request<Schemas["SourceAnalyticsDTO"]>({
+      method: "GET", path: "/analytics/source-resource", query, signal,
+    }),
+    enabled,
+    staleTime: 0,
+    placeholderData: (previous, lastQuery) =>
+      lastQuery?.queryKey[0] === scope.userId && lastQuery.queryKey[1] === scope.scopeRevision
+        ? previous : undefined,
+  });
+}
+
+export function useSourceTerritoryPeers(filters: TerritoryFilters, enabled: boolean) {
+  const { client, scope } = useScopedMlClient();
+  const query = {
+    ...filters, region_id: filters.region_id ?? undefined,
+    settlement_id: filters.settlement_id ?? undefined,
+  };
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "territory-peers", query),
+    queryFn: ({ signal }) => client.request<Schemas["TerritoryPeersDTO"]>({
+      method: "GET", path: "/leaderboard/peers/territories", query, signal,
     }),
     enabled,
   });
@@ -92,6 +121,32 @@ export function usePrimaryUsers() {
     queryFn: ({ signal }) => client.request<Schemas["UserList"]>({
       method: "GET", path: "/users", signal,
     }),
+  });
+}
+
+export function usePrimaryCatalog(tab: "users" | "catalog" | "audit") {
+  const { client, scope } = useScopedMlClient();
+  return useQuery({
+    queryKey: scopedQueryKey(scope, "primary-catalog", tab),
+    queryFn: async ({ signal }) => {
+      if (tab === "audit") {
+        const audit = await client.request<Schemas["AuditList"]>({
+          method: "GET", path: "/audit", signal,
+        });
+        return { kind: "audit" as const, audit };
+      }
+      const [resources, regions, roles] = await Promise.all([
+        client.request<Schemas["ResourceTypeList"]>({
+          method: "GET", path: "/catalogs/resource-types", query: { limit: 100 }, signal,
+        }),
+        client.request<Schemas["RegionList"]>({
+          method: "GET", path: "/regions", query: { limit: 100 }, signal,
+        }),
+        client.request<Schemas["RoleList"]>({ method: "GET", path: "/roles", signal }),
+      ]);
+      return { kind: "catalog" as const, resources, regions, roles };
+    },
+    enabled: tab !== "users",
   });
 }
 

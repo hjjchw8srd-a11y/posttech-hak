@@ -1,6 +1,9 @@
 import { useSearchParams } from "react-router";
 
-import { PAGE_SIZE, type Resource } from "./mlDemoApi";
+import type { paths } from "../../shared/api/schema";
+import { PAGE_SIZE, type Resource, type SourceAnalyticsFilters } from "./mlDemoApi";
+
+type SourceExportQuery = NonNullable<paths["/analytics/source-resource/export"]["get"]["parameters"]["query"]>;
 
 export const RESOURCES: Record<Resource, string> = {
   heat: "Тепло",
@@ -8,6 +11,17 @@ export const RESOURCES: Record<Resource, string> = {
   water: "Вода",
   gas: "Газ",
 };
+
+export function sourceReportLink(
+  filters: SourceAnalyticsFilters, format: "csv" | "xlsx",
+  dataset: SourceExportQuery["dataset"] = "consumption",
+) {
+  const query = new URLSearchParams({ format, dataset });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== null && value !== undefined && value !== "") query.set(key, String(value));
+  }
+  return `/api/v1/analytics/source-resource/export?${query}`;
+}
 
 const quantityFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 5 });
 const moneyFormat = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });

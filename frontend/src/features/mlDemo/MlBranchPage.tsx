@@ -7,6 +7,22 @@ import { SourceDataPanel } from "./SourceDataPanel";
 import { mlBranchLink, mlMoney, mlQuantity, monthBounds, useMlParams } from "./presentation";
 import { useMlBranch, useMlBranches, useMlForecasts } from "./mlDemoApi";
 
+const passportLabels: Record<string, string> = {
+  detached: "Отдельное здание", embedded: "Встроенное помещение",
+  central_water: "Центральное водяное", electric_only: "Электрическое",
+  own_boiler_gas: "Газовый котёл", own_boiler_solid_fuel: "Твердотопливный котёл",
+  aerated_concrete: "Газобетон", brick: "Кирпич", modular_sandwich: "Сэндвич-панели",
+  monolith: "Монолит", panel: "Панели", wood: "Дерево",
+  basic: "Базовое", high_retrofitted: "Улучшенное", modern_standard: "Современное",
+  none: "Отсутствует", old_wood_double: "Деревянные со сдвоенным остеклением",
+  pvc_double_pane: "ПВХ с двойным стеклопакетом", pvc_triple_energy_saving: "ПВХ с тройным остеклением",
+  yes: "Есть", no: "Нет", not_applicable: "Не применяется",
+};
+
+function passportLabel(value: string | null | undefined) {
+  return value ? (passportLabels[value] ?? value) : null;
+}
+
 export function MlBranchPage() {
   const { branchId = "" } = useParams();
   const branch = useMlBranch(branchId);
@@ -26,6 +42,12 @@ export function MlBranchPage() {
     ["Регион", data.region_name], ["Индекс", data.postal_code],
     ["Часовой пояс", data.timezone], ["Площадь", mlQuantity(data.area_m2, "м²")],
     ["Отапливаемая площадь", mlQuantity(data.heated_area_m2, "м²")],
+    ["График работы", data.weekly_schedule],
+    ["Тип помещения", passportLabel(data.placement_type)], ["Год постройки", data.build_year],
+    ["Высота потолков", mlQuantity(data.avg_ceiling_height_m ?? null, "м")],
+    ["Стены", passportLabel(data.wall_material)], ["Утепление", passportLabel(data.insulation_level)],
+    ["Окна", passportLabel(data.window_type)], ["Отопление", passportLabel(data.heating_type)],
+    ["Погодозависимая автоматика", passportLabel(data.weather_automation)],
     ["Этажей", data.floors], ["Приборы учёта", data.meters.map((meter) => meter.source_id).join(", ") || null],
   ];
 
@@ -45,6 +67,7 @@ export function MlBranchPage() {
         <dl className="info-grid">{details.map(([label, value]) => (
           <div className="info-item" key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>
         ))}</dl>
+        <p className="meta-note">Фотографии и паспорта оборудования отсутствуют в архиве.</p>
       </section>
       <nav className="button-row" aria-label="Данные отделения">
         <Link className="secondary-button" to={mlBranchLink(branchId, month, resource)}>
@@ -53,8 +76,13 @@ export function MlBranchPage() {
         <Link className="secondary-button" to={mlBranchLink(branchId, month, resource, true)}>
           Показания и тарифы
         </Link>
+        <Link className="secondary-button"
+          to={`/analytics?${new URLSearchParams({ branch_id: branchId, month, resource })}`}>
+          Сравнить потребление
+        </Link>
       </nav>
-      {showReadings ? <SourceDataPanel branchId={branchId} /> : <section className="surface-card" aria-label="Прогноз потребления">
+      {showReadings ? <SourceDataPanel branchId={branchId} month={month} meters={data.meters} />
+        : <section className="surface-card" aria-label="Прогноз потребления">
         <h2 className="card-title">Прогноз потребления</h2>
         <MlPeriods months={months} month={month} resource={resource} onChange={update} />
         {registry.isError ? <ErrorState error={registry.error} onRetry={() => void registry.refetch()} /> : null}

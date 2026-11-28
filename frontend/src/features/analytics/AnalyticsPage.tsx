@@ -303,6 +303,9 @@ export function AnalyticsPage() {
           </p>
         </div>
         <div className="button-row">
+          <Link to="/analytics/benefit-demo" className="secondary-button">
+            Демо калькулятора выгоды
+          </Link>
           <button
             type="button"
             className="secondary-button"

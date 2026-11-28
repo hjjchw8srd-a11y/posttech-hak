@@ -27,6 +27,7 @@ from app.seed.config import DEFAULT_AS_OF_ISO
 from app.seed.generator import build_seed_snapshot
 from app.services.analytics import AnalyticsService
 from app.services.auth import AuthenticatedContext
+from app.services.benefit import actual_branch_benefits
 from app.services.leaderboard import AnalyticsReportingService
 from app.services.recommendations import (
     build_anomalies_and_recommendations,
@@ -281,6 +282,29 @@ def test_peer_baseline_control_example_and_exact_20pct_boundary() -> None:
     baselines_few = compute_peer_baselines(list(report_few.rows), snap_few)
     assert baselines_few[(snap_few.branches[-1].id, elec_few.id)].expected is None
     assert baselines_few[(snap_few.branches[-1].id, elec_few.id)].reason == "insufficient_peers"
+
+
+def test_benefit_compares_two_heat_meters_below_the_anomaly_threshold() -> None:
+    snap, resource = _synthetic_cohort_snapshot([Decimal("22"), Decimal("25")])
+    heat = next(item for item in snap.resource_types if item.code == "heat")
+    snap = replace(
+        snap,
+        meters=tuple(replace(meter, resource_type_id=heat.id) for meter in snap.meters),
+        tariffs=tuple(replace(tariff, resource_type_id=heat.id, price_per_unit=Decimal("1000"))
+                      for tariff in snap.tariffs if tariff.resource_type_id == resource.id),
+    )
+    admin = next(user for user in snap.users if user.role_code == RoleCode.ADMIN)
+    auth = AuthenticatedContext(
+        user=admin, scope=_admin_scope(), session=_dummy_session(admin.id), snapshot=snap,
+    )
+    leader, target = snap.branches
+    [estimate] = actual_branch_benefits(auth, target.id, "2026-10", 50, NOW)
+    assert estimate.leader_label == leader.postal_code
+    assert (estimate.quantity, estimate.expected, estimate.excess) == ("25", "22", "3")
+    assert (estimate.amount_rub, estimate.saving_rub) == ("3000.00", "1500.00")
+    assert estimate.peer_count == 1
+    [leader_estimate] = actual_branch_benefits(auth, leader.id, "2026-10", 100, NOW)
+    assert leader_estimate.amount_rub == "0.00"
 
 
 def test_variable_tariff_anomaly_sets_saving_none_with_reason() -> None:

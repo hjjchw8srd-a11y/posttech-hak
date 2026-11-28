@@ -96,6 +96,40 @@ def login_as_role(client: TestClient, uow: JsonUnitOfWork, role_code: RoleCode) 
     return target.id
 
 
+def test_benefit_api_demo_and_branch_scope(test_settings: Settings) -> None:
+    app, _, uow, scenarios = build_analytics_test_app(test_settings)
+    route = "/api/v1/analytics/benefit"
+    with TestClient(app) as client:
+        query = {"demo_branch": "OPS-0056", "month": "2025-01", "fraction_pct": 50}
+        assert client.get(route, params=query).status_code == 401
+        login_as_role(client, uow, RoleCode.ADMIN)
+        response = client.get(route, params=query)
+        assert response.status_code == 200
+        assert_matches_openapi("BenefitList", response.json())
+        [actual] = response.json()["items"]
+        assert (actual["leader_label"], actual["amount_rub"], actual["saving_rub"]) == (
+            "OPS-0055", "5000.00", "2500.00",
+        )
+
+        fixed = client.get(route, params={**query, "demo_branch": "OPS-0062"})
+        [item] = fixed.json()["items"]
+        assert item["tariff_status"] == "fixed"
+        assert item["excess"] == "4" and item["amount_rub"] == "0.00"
+
+        forecast = client.get(route, params={
+            **query, "mode": "forecast", "demo_branch": "OPS-0004",
+        })
+        [item] = forecast.json()["items"]
+        assert item["mode"] == "forecast" and item["is_demo"] is True
+        assert item["quantity"] is not None and item["amount_rub"] == "327.02"
+
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
+        denied = client.get(route, params={
+            "month": "2026-10", "branch_id": scenarios["electricity_spike"],
+        })
+        assert denied.status_code in {403, 404}
+
+
 def test_analytics_dashboard_consumption_anomalies_recommendations_api(
     test_settings: Settings,
 ) -> None:

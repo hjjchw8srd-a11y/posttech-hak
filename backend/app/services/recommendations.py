@@ -276,7 +276,7 @@ def compute_peer_baselines(
     return results
 
 
-def _recommendation_copy(analytic_kind: AnalyticKind) -> tuple[str, str, str]:
+def recommendation_copy(analytic_kind: AnalyticKind) -> tuple[str, str, str]:
     if analytic_kind == AnalyticKind.ELECTRICITY:
         return (
             "Повышенное удельное электропотребление на 1 м²",
@@ -353,7 +353,7 @@ def build_anomalies_and_recommendations(
                 "(денежная оценка недоступна при переменном или неполном тарифе)"
             )
 
-        problem, hypothesis, action = _recommendation_copy(row.analytic_kind)
+        problem, hypothesis, action = recommendation_copy(row.analytic_kind)
         anomaly_key = f"{row.branch_id}:{row.resource_code}:{row.month}"
         anomaly_id = uuid5(NAMESPACE_DNS, f"postcode:anomaly:{anomaly_key}")
         assumptions = (

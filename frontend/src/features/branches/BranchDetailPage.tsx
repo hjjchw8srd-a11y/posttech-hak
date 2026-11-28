@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, useParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
+import { BenefitCalculator } from "../analytics/BenefitCalculator";
 import {
   ApiClientError,
   createMutationAttempt,
@@ -1265,12 +1266,12 @@ export function BranchDetailPage() {
       ) : null}
 
       {activeTab === "analytics" ? (
-        <EmptyState
-          title="Аналитика по отделению"
-          description="Графики потребления, аномалии и рекомендации отображаются в аналитическом модуле."
-          actionTo={`/analytics?branch_id=${branchId}`}
-          actionLabel="Открыть «Аналитика»"
-        />
+        <>
+          <BenefitCalculator branchId={branchId} />
+          <Link to={`/analytics?branch_id=${branchId}`} className="table-link">
+            Открыть аналитику отделения
+          </Link>
+        </>
       ) : null}
     </div>
   );

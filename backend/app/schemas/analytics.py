@@ -1,8 +1,9 @@
+from typing import Literal
 from uuid import UUID
 
 from pydantic import Field
 
-from app.domain.common import QualityStatus, ResourceUnit
+from app.domain.common import AnalyticKind, QualityStatus, ResourceUnit
 from app.schemas.custom_fields import StrictDTO
 
 
@@ -121,3 +122,32 @@ class RecommendationListDTO(StrictDTO):
     limit: int = Field(ge=0)
     offset: int = Field(ge=0)
     revision: int = Field(ge=0)
+
+
+class BenefitDTO(StrictDTO):
+    branch_label: str
+    resource: AnalyticKind
+    resource_name: str
+    unit: str
+    month: str
+    mode: Literal["actual", "forecast"]
+    is_demo: bool
+    quantity: str | None
+    expected: str | None
+    excess: str | None
+    tariff: str | None
+    tariff_status: Literal["single", "fixed", "changed", "missing"]
+    amount_rub: str | None
+    saving_rub: str | None
+    fraction_pct: int = Field(ge=0, le=100)
+    peer_count: int = Field(ge=0)
+    leader_label: str | None
+    denominator: str
+    reason: str | None
+    hypothesis: str | None
+    action: str | None
+    evidence: str | None
+
+
+class BenefitListDTO(StrictDTO):
+    items: list[BenefitDTO]

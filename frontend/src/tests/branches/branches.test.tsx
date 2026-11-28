@@ -614,7 +614,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     ]);
   });
 
-  it("renders dynamic custom fields (4 types), validates required/number, preserves draft on 412, and shows honest placeholder tabs", async () => {
+  it("edits custom fields and calculates scenario savings on the analytics tab", async () => {
     const state = setupCommonHandlers(REG_MANAGER_USER);
     const user = userEvent.setup();
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
@@ -677,8 +677,24 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
       `/maintenance?branch_id=${BRANCH_1.id}`,
     );
 
+    server.use(http.get("/api/v1/analytics/benefit", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const fraction = Number(params.get("fraction_pct"));
+      return HttpResponse.json({ items: [{
+        branch_label: BRANCH_1.postal_code, resource: "heat", resource_name: "Тепло", unit: "gcal",
+        month: params.get("month"), mode: "actual", is_demo: false,
+        quantity: "25", expected: "22", excess: "3", tariff: "1000", tariff_status: "single",
+        amount_rub: "3000.00", saving_rub: (3000 * fraction / 100).toFixed(2),
+        fraction_pct: fraction, peer_count: 1, leader_label: "170002", denominator: "общая площадь",
+        reason: null, hypothesis: "Возможны потери через входную группу.",
+        action: "Проверить доводчик.", evidence: null,
+      }] });
+    }));
     await user.click(screen.getByRole("tab", { name: "Аналитика" }));
-    expect(screen.getByRole("link", { name: "Открыть «Аналитика»" })).toHaveAttribute(
+    expect(await screen.findByText("3 Гкал")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Устранить перерасход"), "50");
+    expect(await screen.findByText(/1\s500,00\s₽/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Открыть аналитику отделения" })).toHaveAttribute(
       "href",
       `/analytics?branch_id=${BRANCH_1.id}`,
     );

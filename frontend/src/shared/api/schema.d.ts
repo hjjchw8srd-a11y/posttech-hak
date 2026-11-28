@@ -884,6 +884,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/benefit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Перерасход и сценарная экономия относительно сопоставимого ОПС */
+        get: operations["analyticsBenefit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2029,6 +2046,37 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        Benefit: {
+            branch_label: string;
+            resource: components["schemas"]["AnalyticKind"];
+            resource_name: string;
+            unit: string;
+            month: string;
+            /** @enum {string} */
+            mode: "actual" | "forecast";
+            is_demo: boolean;
+            quantity: string | null;
+            expected: string | null;
+            excess: string | null;
+            tariff: string | null;
+            /** @enum {string} */
+            tariff_status: "single" | "fixed" | "changed" | "missing";
+            amount_rub: string | null;
+            saving_rub: string | null;
+            fraction_pct: number;
+            peer_count: number;
+            leader_label: string | null;
+            denominator: string;
+            reason: string | null;
+            hypothesis: string | null;
+            action: string | null;
+            evidence: string | null;
+        };
+        BenefitList: {
+            items: components["schemas"]["Benefit"][];
+        };
+        /** @enum {string} */
+        AnalyticKind: "electricity" | "heat" | "water" | "gas" | "custom";
     };
     responses: never;
     parameters: never;
@@ -15596,6 +15644,69 @@ export interface operations {
             };
             /** @description Ошибка HTTP 503 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analyticsBenefit: {
+        parameters: {
+            query: {
+                month: string;
+                branch_id?: string | null;
+                demo_branch?: string | null;
+                resource?: "heat" | "electricity" | "water" | "gas";
+                mode?: "actual" | "forecast";
+                fraction_pct?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitList"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

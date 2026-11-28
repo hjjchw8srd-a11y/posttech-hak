@@ -14,6 +14,16 @@ export type RecommendationListSchema = components["schemas"]["RecommendationList
 export type AttentionSchema = components["schemas"]["Attention"];
 export type DashboardSchema = components["schemas"]["Dashboard"];
 export type DataQuality = DashboardSchema["quality"];
+export type BenefitSchema = components["schemas"]["Benefit"];
+type BenefitQuery = paths["/analytics/benefit"]["get"]["parameters"]["query"];
+
+export function fetchBenefit(client: ApiClient, query: BenefitQuery, signal?: AbortSignal) {
+  return client.request<components["schemas"]["BenefitList"]>({
+    method: "GET", path: "/analytics/benefit",
+    query: { ...query, branch_id: query.branch_id ?? undefined, demo_branch: query.demo_branch ?? undefined },
+    signal,
+  });
+}
 
 export type AnalyticsDashboardQuery = paths["/analytics/dashboard"]["get"]["parameters"]["query"];
 export type AnalyticsConsumptionQuery = paths["/analytics/consumption"]["get"]["parameters"]["query"];

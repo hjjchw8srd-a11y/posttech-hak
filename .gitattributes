@@ -1,3 +1,10 @@
 # LightGBM stores byte offsets in this file.
 heat_results/lightgbm/model.txt text eol=lf
 heat_results/heat_norm/*.txt text eol=lf
+
+# Preserve the bytes used by the dataset manifest and SHA256SUMS.
+data/synthetic/energy_v2_network/*.csv text eol=lf
+data/synthetic/energy_v2_network/*.json text eol=lf
+data/synthetic/energy_v2_network/SHA256SUMS text eol=lf
+tools/energy_dataset_v2/inputs/drivers-*.csv -text
+tools/energy_dataset_v2/xlsx_feature_crosswalk.csv text eol=lf

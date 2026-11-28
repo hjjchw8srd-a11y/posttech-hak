@@ -1,0 +1,2012 @@
+contract_id,branch_id,payment_scheme,billing_unit,contract_start_date,contract_end_date,is_synthetic,_source_version
+CTR-0466,OPS-0466,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0098,OPS-0098,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1959,OPS-1959,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0798,OPS-0798,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1201, OPS-1201 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1053,OPS-1053,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1260, OPS-1260 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1845,OPS-1845,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1019,OPS-1019,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1015,OPS-1015,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1981,OPS-1981,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1095,OPS-1095,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0193,OPS-0193, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1510, OPS-1510 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0316,OPS-0316,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1739,OPS-1739,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0667, OPS-0667 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1569,OPS-1569,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-0069,OPS-0069, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0821,OPS-0821,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1985,OPS-1985,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0968,OPS-0968,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0356,OPS-0356,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0819,OPS-0819,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1919,OPS-1919,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1960,OPS-1960,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0878,OPS-0878,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0095,OPS-0095,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1963,OPS-1963,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0226,OPS-0226,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1117,OPS-1117,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0654,OPS-0654,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0720,OPS-0720,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1089,OPS-1089,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1802,OPS-1802,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1936,OPS-1936,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0181,OPS-0181,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0942,OPS-0942,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-1715,OPS-1715,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0683,OPS-0683,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0252,OPS-0252, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1323,OPS-1323,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1529,OPS-1529,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0962,OPS-0962,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1020,OPS-1020,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0657, OPS-0657 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0755,OPS-0755,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1267,OPS-1267,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0367,OPS-0367,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1254, OPS-1254 ,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-0518,OPS-0518,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0775,OPS-0775,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1087,OPS-1087,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1831,OPS-1831,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0361,OPS-0361,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0054,OPS-0054, gcal_metered ,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0920,OPS-0920,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0423,OPS-0423,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1833,OPS-1833,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1077,OPS-1077, gcal_metered ,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1675,OPS-1675,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0626,OPS-0626, gcal_metered ,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0692,OPS-0692,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-0166,OPS-0166,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0110,OPS-0110,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1731,OPS-1731,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1511,OPS-1511,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0309,OPS-0309,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0940,OPS-0940,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0230,OPS-0230,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0680,OPS-0680,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0215, OPS-0215 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0210,OPS-0210,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1091, OPS-1091 ,gcal_metered,Gcal,2025-01-01,2026-01-01, true ,1
+CTR-1229,OPS-1229,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0049,OPS-0049,gcal_metered,Gcal,2024-07-01,2026/01/01,true,1
+CTR-0519,OPS-0519,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1076,OPS-1076,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1589,OPS-1589,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0010,OPS-0010,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1196,OPS-1196,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0572,OPS-0572,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0081,OPS-0081,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0427,OPS-0427,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1202, OPS-1202 , gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0557,OPS-0557,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0089,OPS-0089,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0725,OPS-0725, two_part_gcal ,Gcal_and_month,2023/01/01,2026/01/01,true,1
+CTR-1537,OPS-1537,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1156,OPS-1156,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1189,OPS-1189,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1689,OPS-1689,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0377,OPS-0377, gcal_metered , Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1899,OPS-1899,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1104,OPS-1104,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1073,OPS-1073,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0418,OPS-0418,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0139,OPS-0139,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0246,OPS-0246,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0327, OPS-0327 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0176, OPS-0176 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0571,OPS-0571,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0886, OPS-0886 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1566,OPS-1566,two_part_gcal,Gcal_and_month,2025-01-01,2026-01-01,true,1
+CTR-1824,OPS-1824,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1113,OPS-1113,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0046,OPS-0046,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0825,OPS-0825,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0753,OPS-0753,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1928,OPS-1928,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0149,OPS-0149,gcal_metered,Gcal,2025-04-01,2026/01/01,true,1
+CTR-1051,OPS-1051,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0011,OPS-0011,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1125,OPS-1125,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1809,OPS-1809,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-1399,OPS-1399,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0411,OPS-0411,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0991,OPS-0991,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1933, OPS-1933 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0397, OPS-0397 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1751,OPS-1751,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1794,OPS-1794,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0884,OPS-0884,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1138,OPS-1138,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0364,OPS-0364,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0559,OPS-0559,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0319,OPS-0319,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-1058,OPS-1058,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0370,OPS-0370,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0465,OPS-0465,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0532,OPS-0532,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1882,OPS-1882,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1754,OPS-1754,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0467,OPS-0467,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0034,OPS-0034,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0165, OPS-0165 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0743,OPS-0743,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-0644,OPS-0644,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0341,OPS-0341,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0386,OPS-0386,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0158,OPS-0158,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1763,OPS-1763,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1979,OPS-1979,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0274,OPS-0274,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0556, OPS-0556 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0676,OPS-0676, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0732,OPS-0732,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-2000,OPS-2000,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0924,OPS-0924,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0472,OPS-0472,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1335,OPS-1335,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1787,OPS-1787,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1193,OPS-1193,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0195,OPS-0195, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1962,OPS-1962,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1387,OPS-1387,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1147,OPS-1147,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0551,OPS-0551,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1883,OPS-1883,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0703, OPS-0703 ,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0651,OPS-0651,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0577,OPS-0577,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0204,OPS-0204,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0294,OPS-0294, gcal_metered , Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1126,OPS-1126,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1625,OPS-1625,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0655,OPS-0655, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1278,OPS-1278,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-0156,OPS-0156,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-1986,OPS-1986,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0121,OPS-0121,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0673,OPS-0673,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0022,OPS-0022,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0462,OPS-0462,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1370,OPS-1370,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0826,OPS-0826,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0126,OPS-0126,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1788,OPS-1788,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-1618,OPS-1618,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0286,OPS-0286,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1270,OPS-1270,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1670,OPS-1670,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0759,OPS-0759,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1821,OPS-1821,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0494,OPS-0494,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0144,OPS-0144,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0229,OPS-0229,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0092,OPS-0092,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1212,OPS-1212,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0450,OPS-0450,fixed_rent_all_inclusive,month_flat,2024-01-01,2026-01-01,true,1
+CTR-1755,OPS-1755,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1758,OPS-1758,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0581,OPS-0581,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1661,OPS-1661,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1347, OPS-1347 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1814,OPS-1814,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0191, OPS-0191 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-0443,OPS-0443,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1759,OPS-1759,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0077,OPS-0077,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0982,OPS-0982,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0353,OPS-0353, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1780,OPS-1780,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01, true ,1
+CTR-0596,OPS-0596,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0563,OPS-0563,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1132,OPS-1132,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1994,OPS-1994,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1884,OPS-1884, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0774,OPS-0774,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1075,OPS-1075,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1469,OPS-1469,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1412,OPS-1412,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1082,OPS-1082,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0426,OPS-0426,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0666,OPS-0666,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1508,OPS-1508,gcal_metered,Gcal,2024-07-01,2026-01-01,true,1
+CTR-1382,OPS-1382,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0848,OPS-0848,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1363,OPS-1363,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-0478,OPS-0478,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0954,OPS-0954,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0197,OPS-0197,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0164,OPS-0164,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1610,OPS-1610,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1939,OPS-1939,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1779,OPS-1779,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1226,OPS-1226,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1901,OPS-1901,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1064,OPS-1064,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0713,OPS-0713,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0840,OPS-0840,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1678, OPS-1678 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0507,OPS-0507,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1328,OPS-1328,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1013,OPS-1013,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1557,OPS-1557,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0262,OPS-0262,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1701,OPS-1701,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0461,OPS-0461,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1796,OPS-1796,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0696,OPS-0696, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0061,OPS-0061,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0935,OPS-0935,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0288,OPS-0288,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1593,OPS-1593,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-1168,OPS-1168, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1494,OPS-1494,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0554,OPS-0554,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1408,OPS-1408,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1045,OPS-1045,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1403,OPS-1403,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0787,OPS-0787,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1517,OPS-1517,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0001, OPS-0001 ,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0717,OPS-0717,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1527,OPS-1527,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0447,OPS-0447,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1173,OPS-1173,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0583,OPS-0583,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0842,OPS-0842,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1983,OPS-1983,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0358,OPS-0358,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0385,OPS-0385,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0869,OPS-0869,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0187,OPS-0187, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0083,OPS-0083,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01, true ,1
+CTR-1397,OPS-1397,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1778,OPS-1778,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0393,OPS-0393,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1380, OPS-1380 ,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0806,OPS-0806,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0401,OPS-0401,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1890,OPS-1890,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1937,OPS-1937,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1052,OPS-1052,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0147,OPS-0147,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1507, OPS-1507 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0349,OPS-0349,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1782,OPS-1782,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1281,OPS-1281,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0336,OPS-0336,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-1978,OPS-1978,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0493,OPS-0493,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1163,OPS-1163,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1488,OPS-1488,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1277,OPS-1277,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0568,OPS-0568, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1922,OPS-1922,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-1344,OPS-1344,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0938, OPS-0938 ,not_applicable_electric_only,not_applicable,2023/01/01,2026/01/01, true ,1
+CTR-1976,OPS-1976,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1861,OPS-1861,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1430,OPS-1430,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1571,OPS-1571,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0298,OPS-0298,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1106,OPS-1106,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1532,OPS-1532, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0874,OPS-0874,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0436,OPS-0436,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1259,OPS-1259,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0148,OPS-0148,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1483,OPS-1483,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1065,OPS-1065,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0897,OPS-0897,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0621,OPS-0621, two_part_gcal ,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-1874,OPS-1874, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1432,OPS-1432,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1023,OPS-1023,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1996,OPS-1996,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1811,OPS-1811,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0114,OPS-0114,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0050,OPS-0050,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0520, OPS-0520 , fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0633,OPS-0633,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1540,OPS-1540,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0025,OPS-0025,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1685,OPS-1685, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1142,OPS-1142,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1714,OPS-1714,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1454,OPS-1454,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0623,OPS-0623,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1137,OPS-1137, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0384,OPS-0384,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1843, OPS-1843 , two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0464,OPS-0464,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0448,OPS-0448,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0540, OPS-0540 ,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01, true ,1
+CTR-1772,OPS-1772, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1242,OPS-1242,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0142,OPS-0142,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0445,OPS-0445,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0412, OPS-0412 ,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0847,OPS-0847,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1905,OPS-1905, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1807,OPS-1807,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0489,OPS-0489,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1696,OPS-1696,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0366,OPS-0366,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0638,OPS-0638,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1225,OPS-1225,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1900,OPS-1900,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0052,OPS-0052,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0048,OPS-0048,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0173,OPS-0173,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0790,OPS-0790,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0933,OPS-0933,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1887,OPS-1887,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1929,OPS-1929,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0889,OPS-0889,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0888,OPS-0888,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1027,OPS-1027,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1682,OPS-1682,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1480,OPS-1480,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1449, OPS-1449 ,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1450,OPS-1450,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-1914,OPS-1914,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1624,OPS-1624,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0957,OPS-0957,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0835, OPS-0835 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0107,OPS-0107,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0747,OPS-0747,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1606,OPS-1606,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0646,OPS-0646,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0805, OPS-0805 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1127,OPS-1127,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0984,OPS-0984, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1912,OPS-1912,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1319,OPS-1319,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1753,OPS-1753,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1564,OPS-1564,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1848,OPS-1848,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0444,OPS-0444,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1195,OPS-1195,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-0546,OPS-0546,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0209,OPS-0209,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0481,OPS-0481,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1565,OPS-1565,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1005,OPS-1005,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1263,OPS-1263,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1649,OPS-1649,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1673, OPS-1673 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1742,OPS-1742,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0591,OPS-0591,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1223,OPS-1223,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1367,OPS-1367,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1710,OPS-1710,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0727,OPS-0727,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1021,OPS-1021,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0024,OPS-0024,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1588,OPS-1588,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0157,OPS-0157,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1823,OPS-1823,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0694,OPS-0694,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0668,OPS-0668,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0097,OPS-0097,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0544,OPS-0544,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0899,OPS-0899, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1372,OPS-1372,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1761,OPS-1761,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1539,OPS-1539,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1935,OPS-1935,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1613,OPS-1613,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1140,OPS-1140,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0263,OPS-0263,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0143,OPS-0143,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1666,OPS-1666,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1429,OPS-1429,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0428,OPS-0428,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1800,OPS-1800,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1677,OPS-1677, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1558,OPS-1558,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0831,OPS-0831,shared_building_unallocated, unallocated ,2023/01/01,2026-01-01, true ,1
+CTR-1873,OPS-1873, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0033,OPS-0033,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1495, OPS-1495 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0233,OPS-0233,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1336,OPS-1336,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1541,OPS-1541,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1431, OPS-1431 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0159,OPS-0159,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0065,OPS-0065,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0477,OPS-0477,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0138,OPS-0138,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0459,OPS-0459,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1218,OPS-1218,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1377, OPS-1377 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0813,OPS-0813,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0221,OPS-0221,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0918, OPS-0918 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0499,OPS-0499,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1037,OPS-1037,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1222,OPS-1222,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0112, OPS-0112 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0220,OPS-0220,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0992,OPS-0992,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0789,OPS-0789, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0538,OPS-0538,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1756,OPS-1756,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1703,OPS-1703,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1476,OPS-1476,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-0480,OPS-0480,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0542,OPS-0542,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0909,OPS-0909,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1415,OPS-1415,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1699,OPS-1699,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0508,OPS-0508,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1042,OPS-1042,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-0773,OPS-0773,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1250,OPS-1250,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0468, OPS-0468 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1920,OPS-1920,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1645,OPS-1645,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1767,OPS-1767,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1863,OPS-1863,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0931,OPS-0931,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0843,OPS-0843,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1487,OPS-1487,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0225, OPS-0225 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1548,OPS-1548,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0533,OPS-0533,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1441, OPS-1441 ,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-0998, OPS-0998 ,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1145,OPS-1145,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-1968, OPS-1968 ,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1999,OPS-1999,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1855,OPS-1855,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1400,OPS-1400,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0136,OPS-0136,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1301,OPS-1301, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1866,OPS-1866,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1072,OPS-1072,two_part_gcal,Gcal_and_month,2024/07/01,2026-01-01,true,1
+CTR-0035,OPS-0035,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1639,OPS-1639,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1785,OPS-1785,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0332,OPS-0332,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1100,OPS-1100,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0737,OPS-0737,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1352,OPS-1352,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0174,OPS-0174,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1445,OPS-1445,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1691,OPS-1691, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0374,OPS-0374,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0718,OPS-0718,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1523,OPS-1523,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0329,OPS-0329,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-1749,OPS-1749,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1326,OPS-1326,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1958,OPS-1958, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1176,OPS-1176,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1134,OPS-1134,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1681,OPS-1681,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1482,OPS-1482,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0359,OPS-0359,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0151,OPS-0151,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1171,OPS-1171,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1424,OPS-1424,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1208,OPS-1208,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1505,OPS-1505,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1546,OPS-1546,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0439,OPS-0439,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1879,OPS-1879,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0063,OPS-0063,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1608,OPS-1608,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-0104,OPS-0104,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0961,OPS-0961,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0406,OPS-0406, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0997,OPS-0997,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1716,OPS-1716, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1191,OPS-1191,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0853,OPS-0853,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0794,OPS-0794,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0437, OPS-0437 , fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0207,OPS-0207,gcal_metered,Gcal,2024/01/01,2026-01-01,true,1
+CTR-1097,OPS-1097,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1642,OPS-1642,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1312,OPS-1312,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0258,OPS-0258,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1775,OPS-1775,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1188,OPS-1188,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1179,OPS-1179,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1442,OPS-1442,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-1036,OPS-1036,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0845,OPS-0845,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1056,OPS-1056,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0560,OPS-0560,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0120,OPS-0120,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1443,OPS-1443,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1293,OPS-1293,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1074,OPS-1074,gcal_metered,Gcal,2023-01-01,2026/01/01, true ,1
+CTR-0552,OPS-0552,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1496,OPS-1496,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1032,OPS-1032,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0517,OPS-0517,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1637,OPS-1637,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0902,OPS-0902,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1921, OPS-1921 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0521,OPS-0521,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1292,OPS-1292, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0131,OPS-0131,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0776,OPS-0776, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1330,OPS-1330,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1343,OPS-1343,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1746,OPS-1746,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1941,OPS-1941,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1114,OPS-1114,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0163,OPS-0163,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0119,OPS-0119,two_part_gcal,Gcal_and_month,2025-01-01,2026-01-01,true,1
+CTR-1325,OPS-1325,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0979,OPS-0979,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0416,OPS-0416,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1311,OPS-1311,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0277,OPS-0277,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0337,OPS-0337,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1389,OPS-1389,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1784,OPS-1784,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1427,OPS-1427,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0071,OPS-0071, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0446,OPS-0446,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0859,OPS-0859,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0587,OPS-0587,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0948,OPS-0948,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1868,OPS-1868,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1718, OPS-1718 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0124, OPS-0124 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0846,OPS-0846,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0880,OPS-0880,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1560,OPS-1560, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1433,OPS-1433,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0333,OPS-0333,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1893,OPS-1893,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1371,OPS-1371,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-0060, OPS-0060 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0237,OPS-0237,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0417, OPS-0417 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0171,OPS-0171,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1318,OPS-1318,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1573,OPS-1573,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0584,OPS-0584,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0301,OPS-0301,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1306,OPS-1306,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1018,OPS-1018,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0690, OPS-0690 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0812,OPS-0812,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1634,OPS-1634,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0616,OPS-0616,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0674,OPS-0674,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1395,OPS-1395,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0047,OPS-0047,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0946,OPS-0946,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0087,OPS-0087,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0977, OPS-0977 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0749,OPS-0749,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0799,OPS-0799, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1455,OPS-1455, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1329,OPS-1329, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1551,OPS-1551,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1502,OPS-1502,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1346,OPS-1346,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1473, OPS-1473 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0604,OPS-0604,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1108,OPS-1108,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1128,OPS-1128,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1998,OPS-1998,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-0266,OPS-0266,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1309,OPS-1309,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0863,OPS-0863,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1123,OPS-1123,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0082,OPS-0082,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1578,OPS-1578,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1247, OPS-1247 ,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0765,OPS-0765,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0652, OPS-0652 ,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-1586,OPS-1586,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1783,OPS-1783,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1559,OPS-1559,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1967,OPS-1967,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0390,OPS-0390,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0934,OPS-0934,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0914,OPS-0914,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0756,OPS-0756,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0378,OPS-0378,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1414, OPS-1414 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0255,OPS-0255,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1185,OPS-1185,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1205,OPS-1205, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0665,OPS-0665,gcal_metered, Gcal ,2023/01/01,2026/01/01, true ,1
+CTR-1484,OPS-1484,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1477, OPS-1477 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1215,OPS-1215,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0118,OPS-0118,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0678,OPS-0678,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1635,OPS-1635,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-0253,OPS-0253,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0376,OPS-0376,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1865,OPS-1865, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1157, OPS-1157 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1664,OPS-1664,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0611,OPS-0611,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0629,OPS-0629,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1451,OPS-1451,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1628,OPS-1628,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1061,OPS-1061,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1203,OPS-1203,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0535,OPS-0535,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0892,OPS-0892,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0989,OPS-0989,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0797,OPS-0797,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0037,OPS-0037,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0722,OPS-0722,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0130,OPS-0130,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1583,OPS-1583,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0904,OPS-0904,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1437, OPS-1437 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1273, OPS-1273 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-0177,OPS-0177,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1987,OPS-1987,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1549,OPS-1549,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0296,OPS-0296,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1902,OPS-1902,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0861,OPS-0861,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0137,OPS-0137,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0976,OPS-0976,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0610,OPS-0610,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1057,OPS-1057,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0369,OPS-0369,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0700,OPS-0700,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1916,OPS-1916,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1732,OPS-1732,two_part_gcal, Gcal_and_month ,2023-01-01,2026/01/01,true,1
+CTR-0381,OPS-0381,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0706,OPS-0706, fixed_rent_all_inclusive , month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1524,OPS-1524,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0064,OPS-0064,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1378, OPS-1378 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0558,OPS-0558,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0453,OPS-0453,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0712,OPS-0712,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0893,OPS-0893,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0245,OPS-0245,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1872,OPS-1872,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0763,OPS-0763, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1217,OPS-1217,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0754,OPS-0754, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0129,OPS-0129,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-0545,OPS-0545,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1235, OPS-1235 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1556,OPS-1556,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1972,OPS-1972,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0856,OPS-0856,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1858,OPS-1858, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0421,OPS-0421,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0365,OPS-0365, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1413,OPS-1413,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1492,OPS-1492,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1992,OPS-1992,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1274, OPS-1274 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0449,OPS-0449, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0068,OPS-0068,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0190,OPS-0190, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1697,OPS-1697,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1361,OPS-1361,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1385,OPS-1385,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1964,OPS-1964,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0086, OPS-0086 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1310,OPS-1310,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0006,OPS-0006,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1439,OPS-1439,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0307,OPS-0307,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1264,OPS-1264,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1830,OPS-1830,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1438,OPS-1438,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1837,OPS-1837,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0964, OPS-0964 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1604,OPS-1604,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1777,OPS-1777,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0547,OPS-0547, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1297,OPS-1297,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1721,OPS-1721,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0509, OPS-0509 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0392,OPS-0392,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0729,OPS-0729,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1261,OPS-1261,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1894,OPS-1894,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1948,OPS-1948,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0311,OPS-0311,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1386,OPS-1386,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1081,OPS-1081,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0293,OPS-0293,gcal_metered,Gcal,2025/04/01,2026-01-01, true ,1
+CTR-1700,OPS-1700,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1869,OPS-1869,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0460,OPS-0460, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1393,OPS-1393,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0618, OPS-0618 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0711,OPS-0711,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0122,OPS-0122,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1995,OPS-1995,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1033,OPS-1033,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0512,OPS-0512,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1245,OPS-1245,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1084,OPS-1084,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1236,OPS-1236,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1970,OPS-1970,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0619,OPS-0619,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1820, OPS-1820 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1094,OPS-1094,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1031,OPS-1031,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0224, OPS-0224 ,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1616,OPS-1616,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1662,OPS-1662,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1044,OPS-1044,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0746,OPS-0746,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0362,OPS-0362,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1472,OPS-1472,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0388,OPS-0388,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0455,OPS-0455,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0564,OPS-0564,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0820,OPS-0820,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0766,OPS-0766,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0802,OPS-0802,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0057,OPS-0057,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0996,OPS-0996,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1647, OPS-1647 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1029,OPS-1029,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1665,OPS-1665,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0555,OPS-0555,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1242,OPS-1242,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1122,OPS-1122,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0312,OPS-0312,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0879,OPS-0879,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1590,OPS-1590,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1531,OPS-1531,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0303,OPS-0303,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1453,OPS-1453,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1886,OPS-1886,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1852,OPS-1852, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1239,OPS-1239, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0078,OPS-0078, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0662,OPS-0662,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0127,OPS-0127,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0748,OPS-0748,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0407,OPS-0407,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1973,OPS-1973,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1850, OPS-1850 ,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0516, OPS-0516 ,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0793,OPS-0793,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0824,OPS-0824,gcal_metered,Gcal,2024/07/01,2026-01-01,true,1
+CTR-1416,OPS-1416,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1272,OPS-1272,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1388,OPS-1388,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0965,OPS-0965,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0028,OPS-0028,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0593,OPS-0593,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0170,OPS-0170,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0338,OPS-0338,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1133,OPS-1133,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0091,OPS-0091,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1131,OPS-1131,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0872,OPS-0872,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1211,OPS-1211,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-0402,OPS-0402,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1698,OPS-1698,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1047,OPS-1047,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1197,OPS-1197,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0656,OPS-0656,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1881,OPS-1881,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1316,OPS-1316,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0029,OPS-0029,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1406,OPS-1406,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1050,OPS-1050,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0103,OPS-0103,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0217,OPS-0217,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0344,OPS-0344,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1572,OPS-1572,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0123, OPS-0123 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1536,OPS-1536,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1924,OPS-1924,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1401,OPS-1401,two_part_gcal, Gcal_and_month ,2023/01/01,2026-01-01,true,1
+CTR-1542, OPS-1542 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0910,OPS-0910,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-0354,OPS-0354,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1230,OPS-1230,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1141,OPS-1141,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1847,OPS-1847,two_part_gcal,Gcal_and_month,2023/01/01,2026/01/01,true,1
+CTR-0059,OPS-0059, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0090,OPS-0090,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0056,OPS-0056,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0214,OPS-0214,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-1561, OPS-1561 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1791,OPS-1791,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1164,OPS-1164,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0339,OPS-0339,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1550,OPS-1550,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1224,OPS-1224,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1576,OPS-1576,two_part_gcal, Gcal_and_month ,2024-07-01,2026-01-01,true,1
+CTR-0062,OPS-0062,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0586,OPS-0586,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1339,OPS-1339,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0394,OPS-0394,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1980,OPS-1980,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-0289,OPS-0289,two_part_gcal,Gcal_and_month,2025-01-01,2026-01-01,true,1
+CTR-1944,OPS-1944,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1353,OPS-1353,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1931,OPS-1931,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1144,OPS-1144,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1457,OPS-1457,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0816,OPS-0816,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1707,OPS-1707,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0264, OPS-0264 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1825,OPS-1825,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0867,OPS-0867,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0051,OPS-0051,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1760,OPS-1760,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0553,OPS-0553,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1740,OPS-1740,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1446,OPS-1446,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0866,OPS-0866,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0451,OPS-0451,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0469,OPS-0469,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0003,OPS-0003,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1444,OPS-1444,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0932,OPS-0932,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1183,OPS-1183,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1359,OPS-1359,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0251,OPS-0251,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1308,OPS-1308,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1971,OPS-1971, gcal_metered ,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0096,OPS-0096,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1725,OPS-1725,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1898,OPS-1898, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0985,OPS-0985,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0227,OPS-0227,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0609,OPS-0609,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0681,OPS-0681,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1280,OPS-1280,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0161,OPS-0161,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1022,OPS-1022,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0650,OPS-0650,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1237,OPS-1237,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1952,OPS-1952,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1252,OPS-1252,fixed_rent_all_inclusive,month_flat,2023/01/01,2026/01/01,true,1
+CTR-0585,OPS-0585,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-1747,OPS-1747,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1121,OPS-1121,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1238,OPS-1238,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1167,OPS-1167,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0334,OPS-0334,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1679,OPS-1679,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0642,OPS-0642,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0342,OPS-0342,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1889,OPS-1889, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1730,OPS-1730,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1394, OPS-1394 ,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0280,OPS-0280,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1711,OPS-1711,two_part_gcal,Gcal_and_month,2025/01/01,2026-01-01,true,1
+CTR-0602,OPS-0602,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0724,OPS-0724,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1891,OPS-1891, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0021, OPS-0021 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0452, OPS-0452 ,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01, true ,1
+CTR-1405,OPS-1405,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0350,OPS-0350,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1062,OPS-1062, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0641,OPS-0641,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0785,OPS-0785,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1951,OPS-1951,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01, true ,1
+CTR-0599,OPS-0599,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0403,OPS-0403,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1035,OPS-1035,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1362,OPS-1362,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0561,OPS-0561,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0335,OPS-0335,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1592,OPS-1592,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1797,OPS-1797,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0634,OPS-0634,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1324,OPS-1324,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0271,OPS-0271,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1026,OPS-1026,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0908,OPS-0908,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0575,OPS-0575,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0844,OPS-0844,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-0548,OPS-0548,two_part_gcal,Gcal_and_month,2025/01/01,2026-01-01,true,1
+CTR-0490,OPS-0490,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1169,OPS-1169,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1054,OPS-1054,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1953,OPS-1953,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-0862,OPS-0862,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0514,OPS-0514,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0223,OPS-0223,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0699,OPS-0699,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0735,OPS-0735,gcal_metered,Gcal,2024-01-01,2026/01/01,true,1
+CTR-1078,OPS-1078,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1650,OPS-1650,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0205,OPS-0205,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1299,OPS-1299,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1766,OPS-1766,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1166,OPS-1166,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0372,OPS-0372,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1851,OPS-1851,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0326,OPS-0326,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1460,OPS-1460,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1515,OPS-1515,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0967,OPS-0967,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1727,OPS-1727,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1840,OPS-1840,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1626,OPS-1626,gcal_metered,Gcal,2024-07-01,2026-01-01,true,1
+CTR-0208, OPS-0208 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1258,OPS-1258,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0234,OPS-0234,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1598,OPS-1598,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1313,OPS-1313,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1622,OPS-1622,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1897,OPS-1897,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1741,OPS-1741,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1315,OPS-1315,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0832,OPS-0832,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0570,OPS-0570,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1965,OPS-1965,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0247,OPS-0247,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1525,OPS-1525,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1552,OPS-1552,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1213,OPS-1213,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1349,OPS-1349,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0007,OPS-0007,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1904,OPS-1904,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0648,OPS-0648,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1842,OPS-1842,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1067,OPS-1067,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0093, OPS-0093 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1867,OPS-1867,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0966,OPS-0966,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0322,OPS-0322,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0850,OPS-0850,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1240,OPS-1240,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1291,OPS-1291, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1360,OPS-1360,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1975,OPS-1975,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1159, OPS-1159 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1341,OPS-1341,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-1096,OPS-1096,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-0145,OPS-0145,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1465,OPS-1465,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1793,OPS-1793,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0287,OPS-0287,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1853,OPS-1853,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0896,OPS-0896,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1711,OPS-1711,two_part_gcal,Gcal_and_month,2025/01/01,2026-01-01,true,1
+CTR-0058,OPS-0058,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0497,OPS-0497,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0578,OPS-0578,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0803,OPS-0803,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0133,OPS-0133,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1815,OPS-1815,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1182,OPS-1182,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0458,OPS-0458,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0172,OPS-0172, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1180,OPS-1180,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0495,OPS-0495, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0730,OPS-0730,two_part_gcal,Gcal_and_month,2024-07-01,2026-01-01,true,1
+CTR-0827,OPS-0827,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0345,OPS-0345, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1913,OPS-1913,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1369,OPS-1369,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1046,OPS-1046,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-1917,OPS-1917,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1667,OPS-1667,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1016,OPS-1016,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1597,OPS-1597,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1461,OPS-1461,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1888,OPS-1888,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0631,OPS-0631,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1956,OPS-1956,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0536,OPS-0536,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0100, OPS-0100 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1317,OPS-1317,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1587, OPS-1587 ,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0031,OPS-0031,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0943,OPS-0943,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0582,OPS-0582,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0005,OPS-0005,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1124,OPS-1124,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0769,OPS-0769,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1357,OPS-1357,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1276,OPS-1276,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1130,OPS-1130,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1514,OPS-1514,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1838,OPS-1838, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0268,OPS-0268,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1154, OPS-1154 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1409,OPS-1409,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0125,OPS-0125,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0951,OPS-0951,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0723,OPS-0723,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1803,OPS-1803,two_part_gcal, Gcal_and_month ,2023/01/01,2026-01-01,true,1
+CTR-0305,OPS-0305,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1059,OPS-1059,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1366,OPS-1366,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0757,OPS-0757,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0240,OPS-0240,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0199, OPS-0199 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1669, OPS-1669 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1834,OPS-1834,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1486,OPS-1486,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1172,OPS-1172,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1411,OPS-1411,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0601,OPS-0601,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1621,OPS-1621, gcal_metered ,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1659,OPS-1659,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1221,OPS-1221,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0045,OPS-0045,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0994,OPS-0994,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1945,OPS-1945,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1620,OPS-1620, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0928,OPS-0928,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1603,OPS-1603,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1466,OPS-1466,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1200, OPS-1200 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0871,OPS-0871, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1314,OPS-1314,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1545,OPS-1545,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1676,OPS-1676,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1720,OPS-1720, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1350,OPS-1350,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1456,OPS-1456,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1765,OPS-1765,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0391,OPS-0391,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0970,OPS-0970,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1737,OPS-1737,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1918,OPS-1918,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0433, OPS-0433 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0726,OPS-0726,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1422,OPS-1422,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0485,OPS-0485, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0675,OPS-0675,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1738,OPS-1738,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0745,OPS-0745,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1063,OPS-1063,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0625,OPS-0625,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1256,OPS-1256,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1017,OPS-1017,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1846,OPS-1846,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0885,OPS-0885,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1418,OPS-1418,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1039, OPS-1039 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1116,OPS-1116,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1786, OPS-1786 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1638,OPS-1638,not_applicable_electric_only, NOT_APPLICABLE ,2023/01/01,2026-01-01,true,1
+CTR-1684,OPS-1684,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1162,OPS-1162,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1547,OPS-1547,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0430, OPS-0430 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0265,OPS-0265,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0502,OPS-0502,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0691,OPS-0691,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1612,OPS-1612, gcal_metered ,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0300, OPS-0300 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1966,OPS-1966,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1024,OPS-1024,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0731, OPS-0731 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0762,OPS-0762,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1827,OPS-1827,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1174,OPS-1174,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0688,OPS-0688,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0013,OPS-0013,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1285,OPS-1285,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1390,OPS-1390,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0660,OPS-0660,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0259,OPS-0259,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1997,OPS-1997,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1750,OPS-1750,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1764,OPS-1764,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0788,OPS-0788, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1000,OPS-1000,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0510,OPS-0510,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0841,OPS-0841, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1340,OPS-1340,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1954,OPS-1954,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1365,OPS-1365,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0424,OPS-0424,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0624, OPS-0624 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0672,OPS-0672,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1943, OPS-1943 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1705,OPS-1705, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1503,OPS-1503, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0522,OPS-0522,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0628,OPS-0628,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1115,OPS-1115,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1434,OPS-1434,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1287,OPS-1287,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1268, OPS-1268 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1220,OPS-1220,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1288,OPS-1288,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0550,OPS-0550,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1485,OPS-1485,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0953,OPS-0953,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1303,OPS-1303,gcal_metered,Gcal,2024-07-01,2026-01-01, true ,1
+CTR-1585,OPS-1585,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1186,OPS-1186,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0740,OPS-0740,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0906,OPS-0906,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0887,OPS-0887, gcal_metered ,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1533,OPS-1533,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0682,OPS-0682,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1617,OPS-1617, two_part_gcal , Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0420,OPS-0420,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0645,OPS-0645,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0243,OPS-0243,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-0562,OPS-0562,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0485,OPS-0485, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0792, OPS-0792 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0972,OPS-0972,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0153,OPS-0153,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0219,OPS-0219,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1428,OPS-1428,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1148,OPS-1148,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0504, OPS-0504 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0736,OPS-0736, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0395,OPS-0395,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1957,OPS-1957,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0111,OPS-0111,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0539,OPS-0539,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0780, OPS-0780 , not_applicable_electric_only ,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-1950,OPS-1950,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0677,OPS-0677,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1151,OPS-1151,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1190,OPS-1190,two_part_gcal,Gcal_and_month,2025-01-01,2026-01-01,true,1
+CTR-0895, OPS-0895 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1198,OPS-1198,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0960,OPS-0960,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0617,OPS-0617,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0231,OPS-0231, fixed_rent_all_inclusive , month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0387,OPS-0387,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0537,OPS-0537,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0347,OPS-0347,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0471,OPS-0471,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1396,OPS-1396,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-0649,OPS-0649,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0315,OPS-0315,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1068,OPS-1068,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0679, OPS-0679 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1859,OPS-1859,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0810,OPS-0810,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0529,OPS-0529,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0921,OPS-0921,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1984,OPS-1984,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0302,OPS-0302,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0473,OPS-0473, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1478,OPS-1478,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1337,OPS-1337,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0030,OPS-0030,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1702, OPS-1702 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1417,OPS-1417,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0379,OPS-0379,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1934,OPS-1934, gcal_metered ,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0781,OPS-0781,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1653,OPS-1653,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0767, OPS-0767 , gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1923,OPS-1923,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1342,OPS-1342,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1090, OPS-1090 ,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0482,OPS-0482,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0809,OPS-0809,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1880,OPS-1880,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0524,OPS-0524,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1839, OPS-1839 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1271,OPS-1271,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0744,OPS-0744,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1651,OPS-1651,two_part_gcal,Gcal_and_month,2025-04-01,2026-01-01,true,1
+CTR-1776,OPS-1776,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0579,OPS-0579,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0304,OPS-0304,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0218,OPS-0218,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1481,OPS-1481,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0328,OPS-0328,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0925,OPS-0925,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-1111,OPS-1111,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0180,OPS-0180,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0980,OPS-0980,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-1305,OPS-1305,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1744,OPS-1744,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1942,OPS-1942,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1404,OPS-1404,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0348,OPS-0348,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1584,OPS-1584,gcal_metered,Gcal,2023-01-01,2026/01/01, true ,1
+CTR-0457,OPS-0457,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1251,OPS-1251,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1801,OPS-1801,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01, true ,1
+CTR-1085, OPS-1085 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1244,OPS-1244,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0854,OPS-0854,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1426,OPS-1426,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0927,OPS-0927,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0576,OPS-0576,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1398,OPS-1398,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1596,OPS-1596,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1668,OPS-1668,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1423,OPS-1423,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1233,OPS-1233,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0203,OPS-0203,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1706,OPS-1706,not_applicable_electric_only,not_applicable,2023/01/01,2026/01/01,true,1
+CTR-0574,OPS-0574, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0760,OPS-0760,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0076,OPS-0076,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01, true ,1
+CTR-0256,OPS-0256,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1859,OPS-1859,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1640,OPS-1640,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0306,OPS-0306,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1743,OPS-1743,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0761,OPS-0761,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1364,OPS-1364,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0380,OPS-0380,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1419,OPS-1419,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1949,OPS-1949,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0201,OPS-0201,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1253,OPS-1253, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0400,OPS-0400,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1458,OPS-1458,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0044,OPS-0044,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1001,OPS-1001,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1870,OPS-1870,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-0435,OPS-0435,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1475,OPS-1475,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0279,OPS-0279,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1241,OPS-1241,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01, true ,1
+CTR-0055,OPS-0055,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1373,OPS-1373,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0860,OPS-0860,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1425,OPS-1425,not_applicable_electric_only, NOT_APPLICABLE ,2023/01/01,2026/01/01,true,1
+CTR-0541,OPS-0541,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1119,OPS-1119,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1043,OPS-1043,two_part_gcal,Gcal_and_month,2024/07/01,2026-01-01,true,1
+CTR-0595,OPS-0595,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1773,OPS-1773,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1103, OPS-1103 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0325,OPS-0325,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0186,OPS-0186,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1153,OPS-1153,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0032,OPS-0032,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0470,OPS-0470,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0135,OPS-0135,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0015,OPS-0015,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0791,OPS-0791, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1407,OPS-1407,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1828,OPS-1828,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1283,OPS-1283,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0822,OPS-0822,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0750,OPS-0750,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0615,OPS-0615,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1290,OPS-1290,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1906,OPS-1906,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1641,OPS-1641,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0941,OPS-0941,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0963,OPS-0963,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0811,OPS-0811,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1070,OPS-1070,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1602,OPS-1602,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0343,OPS-0343,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1282,OPS-1282,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1348,OPS-1348,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1421,OPS-1421,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0698, OPS-0698 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0804,OPS-0804,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0454,OPS-0454,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1177,OPS-1177,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0868, OPS-0868 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0742,OPS-0742,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1004,OPS-1004, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0409,OPS-0409,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1708,OPS-1708,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1864,OPS-1864,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1654,OPS-1654,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1170,OPS-1170,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1333,OPS-1333,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1544,OPS-1544,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1307,OPS-1307,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1600,OPS-1600, fixed_rent_all_inclusive , month_flat ,2023-01-01,2026/01/01, true ,1
+CTR-0238,OPS-0238,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0833,OPS-0833, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1745,OPS-1745,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0589,OPS-0589,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0355,OPS-0355,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0592,OPS-0592,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1946,OPS-1946,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1041,OPS-1041,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1410,OPS-1410, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0741,OPS-0741,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1857,OPS-1857,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1812,OPS-1812,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1713,OPS-1713,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1663,OPS-1663,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1896,OPS-1896,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0830,OPS-0830,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0284,OPS-0284,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0643,OPS-0643,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0818,OPS-0818,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1351,OPS-1351,gcal_metered,Gcal,2024-07-01,2026/01/01,true,1
+CTR-1402,OPS-1402,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0947,OPS-0947,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0267,OPS-0267,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1009,OPS-1009,two_part_gcal, Gcal_and_month ,2023/01/01,2026-01-01,true,1
+CTR-0232,OPS-0232,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0456,OPS-0456,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0476,OPS-0476,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1092,OPS-1092,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1860,OPS-1860,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1135,OPS-1135,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1093,OPS-1093,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1459,OPS-1459,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1275,OPS-1275, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0817,OPS-0817,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0132,OPS-0132,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0179,OPS-0179,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0606,OPS-0606,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1379,OPS-1379,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1526,OPS-1526,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1528,OPS-1528,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0273,OPS-0273,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0608,OPS-0608,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0414,OPS-0414,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0168,OPS-0168,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1790,OPS-1790,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1300,OPS-1300,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0106,OPS-0106,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1633,OPS-1633,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0704,OPS-0704,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0213,OPS-0213,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1748,OPS-1748,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0671,OPS-0671,gcal_metered,Gcal,2024-07-01,2026-01-01,true,1
+CTR-1088,OPS-1088,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01, true ,1
+CTR-1619, OPS-1619 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1512,OPS-1512,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0194,OPS-0194,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1083,OPS-1083,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0004,OPS-0004,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1049,OPS-1049,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1567,OPS-1567,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0639,OPS-0639, gcal_metered , Gcal ,2025-01-01,2026-01-01,true,1
+CTR-0072,OPS-0072,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0291,OPS-0291,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1464,OPS-1464,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0549,OPS-0549,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1538, OPS-1538 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1384,OPS-1384,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0023,OPS-0023,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0260,OPS-0260,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1799,OPS-1799,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1672,OPS-1672,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0917,OPS-0917,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1150,OPS-1150,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1448,OPS-1448,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1630,OPS-1630,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1467,OPS-1467,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0404,OPS-0404,two_part_gcal,Gcal_and_month,2025-01-01,2026-01-01,true,1
+CTR-1255,OPS-1255,gcal_metered,Gcal,2024/07/01,2026-01-01,true,1
+CTR-1577,OPS-1577,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1161,OPS-1161,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1468,OPS-1468,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-1717,OPS-1717,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1463,OPS-1463,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0281,OPS-0281, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1926,OPS-1926,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0597,OPS-0597,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0425,OPS-0425,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1194,OPS-1194,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1623,OPS-1623,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1729,OPS-1729,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1568,OPS-1568,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1214,OPS-1214,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1862,OPS-1862,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1368,OPS-1368,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1636,OPS-1636,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0363,OPS-0363,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0839,OPS-0839,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1376,OPS-1376,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1391,OPS-1391,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0474,OPS-0474, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1795,OPS-1795,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0930,OPS-0930,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0244,OPS-0244,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1178,OPS-1178,gcal_metered,Gcal,2024-07-01,2026-01-01,true,1
+CTR-0534,OPS-0534,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0543,OPS-0543,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0975,OPS-0975,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0956,OPS-0956, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0162,OPS-0162,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0837,OPS-0837, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0828,OPS-0828,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1907,OPS-1907,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0565,OPS-0565,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0751,OPS-0751,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0836,OPS-0836, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0958, OPS-0958 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1591,OPS-1591,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0297,OPS-0297,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1818,OPS-1818,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0020,OPS-0020,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1066,OPS-1066,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1129,OPS-1129,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0758,OPS-0758,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1321,OPS-1321,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0721,OPS-0721,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1003,OPS-1003, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0017,OPS-0017, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0182,OPS-0182,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1993, OPS-1993 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1535,OPS-1535,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1266,OPS-1266,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1175,OPS-1175,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1470,OPS-1470,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0695,OPS-0695,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0079,OPS-0079,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0080,OPS-0080,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-1102,OPS-1102,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0396,OPS-0396,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0410,OPS-0410,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0073,OPS-0073,gcal_metered, Gcal ,2025-04-01,2026-01-01,true,1
+CTR-1298,OPS-1298,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1146,OPS-1146,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0800,OPS-0800,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0950,OPS-0950,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1143, OPS-1143 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1257,OPS-1257,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1522,OPS-1522,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1695,OPS-1695,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0919,OPS-0919, gcal_metered ,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1207,OPS-1207,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0528,OPS-0528,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0027,OPS-0027,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1930,OPS-1930,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1648,OPS-1648,two_part_gcal,Gcal_and_month,2023/01/01,2026/01/01,true,1
+CTR-1152, OPS-1152 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1105, OPS-1105 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1988,OPS-1988,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0500, OPS-0500 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1961,OPS-1961, not_applicable_electric_only , NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0075,OPS-0075,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0697,OPS-0697,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1806,OPS-1806,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0707,OPS-0707,gcal_metered,Gcal,2023/01/01,2026/01/01, true ,1
+CTR-0113,OPS-0113,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1543,OPS-1543,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0815,OPS-0815,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0719,OPS-0719,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0216,OPS-0216,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0196,OPS-0196,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0580,OPS-0580,gcal_metered,Gcal,2023/01/01,2026/01/01, true ,1
+CTR-0239,OPS-0239,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1227,OPS-1227,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1040,OPS-1040, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0134,OPS-0134,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-1489,OPS-1489, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0183,OPS-0183,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0101,OPS-0101,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1875, OPS-1875 ,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-0496,OPS-0496,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0094,OPS-0094,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0915,OPS-0915,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1099,OPS-1099,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1155,OPS-1155,gcal_metered, Gcal ,2023-01-01,2026/01/01,true,1
+CTR-1435,OPS-1435,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0128,OPS-0128,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0491,OPS-0491, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0783, OPS-0783 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0865,OPS-0865,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1680,OPS-1680,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1334,OPS-1334,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1498,OPS-1498,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1304,OPS-1304,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0829,OPS-0829,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0852,OPS-0852,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0612,OPS-0612,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0116,OPS-0116,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0620,OPS-0620,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1819,OPS-1819,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0019,OPS-0019,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0607,OPS-0607,fixed_rent_all_inclusive,month_flat,2023/01/01,2026/01/01,true,1
+CTR-0986,OPS-0986,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0530,OPS-0530,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0728,OPS-0728,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0084,OPS-0084,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1829,OPS-1829,two_part_gcal,Gcal_and_month,2024-01-01,2026-01-01,true,1
+CTR-0605,OPS-0605,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1158,OPS-1158,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0295,OPS-0295,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1327, OPS-1327 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0206,OPS-0206,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0900,OPS-0900,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0487,OPS-0487,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0405,OPS-0405,gcal_metered,Gcal,2025/01/01,2026-01-01,true,1
+CTR-0801,OPS-0801,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0105,OPS-0105,fixed_rent_all_inclusive, month_flat ,2025-01-01,2026-01-01,true,1
+CTR-1808,OPS-1808,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-0944,OPS-0944,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0588,OPS-0588,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1704,OPS-1704,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0988,OPS-0988,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1835,OPS-1835,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1832,OPS-1832,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1601,OPS-1601,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1687,OPS-1687, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1296,OPS-1296,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0313,OPS-0313,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0088,OPS-0088,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-1910,OPS-1910,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-0175,OPS-0175,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1474,OPS-1474, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0590, OPS-0590 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0222, OPS-0222 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0278,OPS-0278,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0331,OPS-0331,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1354,OPS-1354,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1629,OPS-1629,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1582,OPS-1582,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1877, OPS-1877 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1909,OPS-1909,two_part_gcal,Gcal_and_month,2024-07-01,2026-01-01,true,1
+CTR-0990,OPS-0990,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0340,OPS-0340, two_part_gcal ,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-1990,OPS-1990,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1520,OPS-1520,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1012,OPS-1012,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1204,OPS-1204,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0419,OPS-0419,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-1534,OPS-1534,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0913,OPS-0913, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0768,OPS-0768, gcal_metered ,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1014,OPS-1014, gcal_metered , Gcal ,2023-01-01,2026/01/01,true,1
+CTR-0995,OPS-0995,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1817,OPS-1817,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1069,OPS-1069,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0881,OPS-0881,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1118,OPS-1118,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1038,OPS-1038,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0422,OPS-0422,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1895,OPS-1895,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-0636,OPS-0636,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0939,OPS-0939,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0907,OPS-0907,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1232,OPS-1232,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0272,OPS-0272,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0070,OPS-0070,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1991, OPS-1991 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1674,OPS-1674,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0823,OPS-0823,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0770,OPS-0770,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0008,OPS-0008,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1683,OPS-1683,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1471,OPS-1471,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1160,OPS-1160,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0438,OPS-0438,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0026,OPS-0026, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1383,OPS-1383,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0959,OPS-0959,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1643,OPS-1643,shared_building_unallocated,unallocated,2023-01-01,2026/01/01, true ,1
+CTR-0228,OPS-0228,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1757,OPS-1757,gcal_metered,Gcal,2024-07-01,2026-01-01,true,1
+CTR-1878,OPS-1878,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0849, OPS-0849 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1726,OPS-1726,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0398,OPS-0398,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1101,OPS-1101,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1871,OPS-1871,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1932,OPS-1932,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1521, OPS-1521 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0834,OPS-0834,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0479,OPS-0479, gcal_metered , Gcal ,2023-01-01,2026/01/01,true,1
+CTR-1885,OPS-1885, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1908,OPS-1908,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1286,OPS-1286,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1284,OPS-1284,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1374,OPS-1374,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-1826,OPS-1826,fixed_rent_all_inclusive,month_flat,2023-01-01,2026/01/01,true,1
+CTR-0600,OPS-0600,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1080,OPS-1080,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1719,OPS-1719,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1813,OPS-1813,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1658,OPS-1658,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0653,OPS-0653,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1048, OPS-1048 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0622,OPS-0622,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0109,OPS-0109,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1028,OPS-1028,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1781,OPS-1781,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0012,OPS-0012,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0042,OPS-0042,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1079,OPS-1079,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0923,OPS-0923, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0235,OPS-0235,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0952,OPS-0952,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1320,OPS-1320,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1228,OPS-1228,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0009,OPS-0009,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1008,OPS-1008,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0484,OPS-0484,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0926,OPS-0926,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1752,OPS-1752,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0440, OPS-0440 ,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0715,OPS-0715,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0838,OPS-0838,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1969,OPS-1969,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0877,OPS-0877,two_part_gcal,Gcal_and_month,2024-07-01,2026-01-01,true,1
+CTR-0891,OPS-0891,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1006,OPS-1006, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0857,OPS-0857,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0795,OPS-0795,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1011, OPS-1011 , two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0936,OPS-0936,two_part_gcal, Gcal_and_month ,2023-01-01,2026/01/01,true,1
+CTR-0710,OPS-0710,gcal_metered,Gcal,2023/01/01,2026/01/01, true ,1
+CTR-1769,OPS-1769,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1736,OPS-1736,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1660,OPS-1660,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0912,OPS-0912, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1516,OPS-1516,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1234,OPS-1234,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0658,OPS-0658,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1646,OPS-1646,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1614,OPS-1614,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0441, OPS-0441 ,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0346,OPS-0346,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1595,OPS-1595,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1977,OPS-1977,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0099,OPS-0099,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0955,OPS-0955,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0855,OPS-0855,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0797,OPS-0797,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0431,OPS-0431, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0290,OPS-0290,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1974,OPS-1974,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0178,OPS-0178,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0771,OPS-0771,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0978,OPS-0978,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1644,OPS-1644,two_part_gcal, Gcal_and_month ,2025-01-01,2026-01-01,true,1
+CTR-0185,OPS-0185,gcal_metered,Gcal,2025-04-01,2026-01-01, true ,1
+CTR-0108,OPS-0108,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1447,OPS-1447, not_applicable_electric_only , NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0669,OPS-0669,two_part_gcal,Gcal_and_month,2024/01/01,2026/01/01,true,1
+CTR-1002,OPS-1002,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1436,OPS-1436,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0689,OPS-0689,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0647,OPS-0647,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0567,OPS-0567,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0782,OPS-0782,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1139,OPS-1139,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0066,OPS-0066,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1686,OPS-1686, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0632,OPS-0632,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1452,OPS-1452,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0527,OPS-0527,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0916,OPS-0916,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1734,OPS-1734,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1479,OPS-1479,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1798,OPS-1798, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0276,OPS-0276,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0323,OPS-0323,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0434,OPS-0434,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0905, OPS-0905 ,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-0515,OPS-0515,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1279,OPS-1279,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0903,OPS-0903,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0716,OPS-0716,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0250,OPS-0250,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0573,OPS-0573,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1086,OPS-1086,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0714, OPS-0714 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1504,OPS-1504,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0408,OPS-0408,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0974,OPS-0974,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0882,OPS-0882,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0708,OPS-0708,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0016,OPS-0016,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1554,OPS-1554,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0506,OPS-0506,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-1120,OPS-1120,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0375,OPS-0375,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0702,OPS-0702,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0146,OPS-0146,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1493,OPS-1493,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1231,OPS-1231, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0382,OPS-0382,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0784,OPS-0784,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1497,OPS-1497,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0864,OPS-0864,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1519,OPS-1519,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1605,OPS-1605, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1509,OPS-1509,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0275,OPS-0275,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0211,OPS-0211, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0733,OPS-0733,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0039,OPS-0039,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1768, OPS-1768 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1338,OPS-1338,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-0043,OPS-0043,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0053,OPS-0053,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0613,OPS-0613,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1265,OPS-1265,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1462,OPS-1462,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0140,OPS-0140,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1209,OPS-1209,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0705,OPS-0705,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0779,OPS-0779,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0598,OPS-0598,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0085,OPS-0085,gcal_metered,Gcal,2024-01-01,2026-01-01,true,1
+CTR-0144,OPS-0144,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0282, OPS-0282 ,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0041,OPS-0041,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0670,OPS-0670,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1491,OPS-1491,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1955,OPS-1955,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1844,OPS-1844,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0074,OPS-0074,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1249,OPS-1249,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1947,OPS-1947, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0505,OPS-0505,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0664,OPS-0664,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1940,OPS-1940, gcal_metered ,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1149,OPS-1149, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1136,OPS-1136,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0973,OPS-0973,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0873,OPS-0873,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0701,OPS-0701,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-0772,OPS-0772, two_part_gcal ,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1938,OPS-1938,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0317,OPS-0317,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1770, OPS-1770 ,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01, true ,1
+CTR-0738,OPS-0738, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0160,OPS-0160,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0212,OPS-0212,two_part_gcal,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-0330,OPS-0330,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01, true ,1
+CTR-0663,OPS-0663,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1206,OPS-1206,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0269,OPS-0269, shared_building_unallocated , unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1733, OPS-1733 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0249,OPS-0249,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0949, OPS-0949 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1025,OPS-1025, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1219,OPS-1219,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01, true ,1
+CTR-0569,OPS-0569,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0709,OPS-0709,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0141,OPS-0141,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0870,OPS-0870,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01, true ,1
+CTR-1381,OPS-1381,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0283,OPS-0283,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0883,OPS-0883,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1322,OPS-1322,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0368,OPS-0368,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1854,OPS-1854,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1030,OPS-1030,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1989,OPS-1989,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0786,OPS-0786,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0486,OPS-0486,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0040,OPS-0040,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1925,OPS-1925,gcal_metered,Gcal,2023/01/01,2026-01-01, true ,1
+CTR-0739, OPS-0739 ,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0911,OPS-0911,shared_building_unallocated,unallocated,2023/01/01,2026/01/01,true,1
+CTR-1789,OPS-1789,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0351,OPS-0351,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0498,OPS-0498,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0292,OPS-0292,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0687, OPS-0687 , not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0752,OPS-0752,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0167,OPS-0167,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0014,OPS-0014,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1927,OPS-1927,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0637, OPS-0637 ,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0488,OPS-0488,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0894,OPS-0894,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-1112,OPS-1112,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1269,OPS-1269,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1611,OPS-1611,not_applicable_electric_only,not_applicable,2023-01-01,2026/01/01,true,1
+CTR-1513,OPS-1513,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0492,OPS-0492,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0360,OPS-0360,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0993,OPS-0993,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0969,OPS-0969,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0242,OPS-0242,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1192,OPS-1192,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0503,OPS-0503,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0038,OPS-0038,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0357,OPS-0357,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1805,OPS-1805,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1262,OPS-1262,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0257,OPS-0257,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1903,OPS-1903,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01,true,1
+CTR-0594,OPS-0594,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01, true ,1
+CTR-0067,OPS-0067,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1181,OPS-1181,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0898,OPS-0898,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0513,OPS-0513,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0614,OPS-0614,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0314,OPS-0314,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-0002,OPS-0002,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0169,OPS-0169,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0526,OPS-0526,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1792,OPS-1792, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0525,OPS-0525,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1723,OPS-1723,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0635,OPS-0635,two_part_gcal, Gcal_and_month ,2023-01-01,2026-01-01, true ,1
+CTR-1728,OPS-1728,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1632, OPS-1632 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0929,OPS-0929,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1724,OPS-1724,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0352,OPS-0352,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0876,OPS-0876,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0684,OPS-0684,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1575,OPS-1575,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-1599,OPS-1599, shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0734,OPS-0734,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1331,OPS-1331,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1110,OPS-1110,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1652,OPS-1652,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1735,OPS-1735,shared_building_unallocated, unallocated ,2023-01-01,2026-01-01,true,1
+CTR-1248,OPS-1248,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-1518,OPS-1518,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0945,OPS-0945,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-0501,OPS-0501, not_applicable_electric_only ,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1555,OPS-1555,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0981,OPS-0981,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1243,OPS-1243,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1580,OPS-1580,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1816,OPS-1816,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1295,OPS-1295,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0796,OPS-0796,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0241,OPS-0241,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-1581,OPS-1581,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1771,OPS-1771,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0808,OPS-0808,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1501, OPS-1501 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1499,OPS-1499,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0198,OPS-0198,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1876,OPS-1876,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-0254,OPS-0254,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0383,OPS-0383,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1098, OPS-1098 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0321, OPS-0321 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1010,OPS-1010,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1762,OPS-1762,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1553,OPS-1553,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-1615,OPS-1615,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1562, OPS-1562 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1627,OPS-1627,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0875, OPS-0875 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1579,OPS-1579,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1774,OPS-1774,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1530,OPS-1530,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1007,OPS-1007,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0685,OPS-0685,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0227,OPS-0227,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-1107,OPS-1107,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1607,OPS-1607, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1332,OPS-1332,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1358,OPS-1358,gcal_metered, Gcal ,2024-01-01,2026-01-01,true,1
+CTR-0399,OPS-0399,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0320,OPS-0320,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0155,OPS-0155,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1356,OPS-1356,gcal_metered,Gcal,2024-07-01,2026-01-01, true ,1
+CTR-0415,OPS-0415,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0851,OPS-0851,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0270,OPS-0270,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-0463,OPS-0463,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0890, OPS-0890 , shared_building_unallocated ,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1345,OPS-1345,fixed_rent_all_inclusive, month_flat ,2023-01-01,2026-01-01,true,1
+CTR-0308,OPS-0308,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1892,OPS-1892, gcal_metered ,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0999,OPS-0999,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0432,OPS-0432,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1216,OPS-1216,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0373,OPS-0373,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0318,OPS-0318,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1570,OPS-1570,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0102,OPS-0102,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0200,OPS-0200,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0389,OPS-0389,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0922, OPS-0922 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1841,OPS-1841,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0659,OPS-0659,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0115,OPS-0115,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1165,OPS-1165,gcal_metered, Gcal ,2023-01-01,2026-01-01, true ,1
+CTR-0202,OPS-0202,not_applicable_electric_only,not_applicable,2023/01/01,2026-01-01,true,1
+CTR-0261,OPS-0261,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1822,OPS-1822,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0189,OPS-0189,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1071, OPS-1071 ,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1294,OPS-1294,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0983,OPS-0983,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1392,OPS-1392,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0324,OPS-0324,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1210, OPS-1210 ,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1187,OPS-1187,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0858, OPS-0858 ,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0937,OPS-0937,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1856,OPS-1856,two_part_gcal,Gcal_and_month,2023/01/01,2026-01-01, true ,1
+CTR-0306,OPS-0306,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1810,OPS-1810,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0236,OPS-0236,gcal_metered, Gcal ,2025-04-01,2026-01-01,true,1
+CTR-1849,OPS-1849,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1671,OPS-1671,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0442, OPS-0442 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1690, OPS-1690 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1375,OPS-1375, fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1246,OPS-1246,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1574,OPS-1574,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0152,OPS-0152,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0630,OPS-0630,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0184,OPS-0184,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0640,OPS-0640,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1109,OPS-1109,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01, true ,1
+CTR-0987,OPS-0987,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0299,OPS-0299,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0777,OPS-0777,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0475,OPS-0475,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1982,OPS-1982,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1184,OPS-1184,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1656, OPS-1656 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1302,OPS-1302,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0429,OPS-0429,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1199,OPS-1199,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-1594,OPS-1594,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1694,OPS-1694,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1655,OPS-1655,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1440,OPS-1440,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1060,OPS-1060,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0248,OPS-0248,gcal_metered,Gcal,2023-01-01,2026-01-01, true ,1
+CTR-1693,OPS-1693,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1609,OPS-1609,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0764,OPS-0764,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0511,OPS-0511,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1500,OPS-1500,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0483,OPS-0483,gcal_metered,Gcal,2025-01-01,2026-01-01,true,1
+CTR-0523, OPS-0523 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0778,OPS-0778,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1506,OPS-1506,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0117,OPS-0117, two_part_gcal ,Gcal_and_month,2023-01-01,2026/01/01,true,1
+CTR-1722,OPS-1722,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0192,OPS-0192,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0661,OPS-0661,gcal_metered,Gcal,2023-01-01,2026/01/01,true,1
+CTR-0308,OPS-0308,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1289,OPS-1289,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1688,OPS-1688,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1712,OPS-1712,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0285,OPS-0285,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-0025,OPS-0025,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1420,OPS-1420,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0901,OPS-0901,gcal_metered, Gcal ,2023-01-01,2026-01-01,true,1
+CTR-1055,OPS-1055, shared_building_unallocated ,unallocated,2023/01/01,2026-01-01, true ,1
+CTR-0371, OPS-0371 ,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0188,OPS-0188,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0686,OPS-0686,shared_building_unallocated,unallocated,2023/01/01,2026-01-01,true,1
+CTR-1657,OPS-1657,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1631,OPS-1631,gcal_metered,Gcal,2025-04-01,2026-01-01,true,1
+CTR-1692, OPS-1692 , fixed_rent_all_inclusive ,month_flat,2023-01-01,2026-01-01, true ,1
+CTR-0413,OPS-0413,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-0566,OPS-0566,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1034,OPS-1034,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0018,OPS-0018,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0154,OPS-0154,shared_building_unallocated,unallocated,2023-01-01,2026/01/01,true,1
+CTR-1836,OPS-1836,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-0036,OPS-0036,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-0150,OPS-0150,not_applicable_electric_only, NOT_APPLICABLE ,2023-01-01,2026-01-01,true,1
+CTR-1911,OPS-1911,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-1915,OPS-1915,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0559,OPS-0559,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0814,OPS-0814,not_applicable_electric_only,not_applicable,2023-01-01,2026-01-01,true,1
+CTR-0531,OPS-0531,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0627,OPS-0627,two_part_gcal,Gcal_and_month,2023-01-01,2026-01-01,true,1
+CTR-1804, OPS-1804 ,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-0971, OPS-0971 ,gcal_metered,Gcal,2023/01/01,2026-01-01,true,1
+CTR-1490,OPS-1490,shared_building_unallocated,unallocated,2023-01-01,2026-01-01,true,1
+CTR-0603,OPS-0603, two_part_gcal ,Gcal_and_month,2023/01/01,2026-01-01,true,1
+CTR-0807,OPS-0807,fixed_rent_all_inclusive,month_flat,2023-01-01,2026-01-01,true,1
+CTR-1709,OPS-1709,shared_building_unallocated,unallocated,2023-01-01,2026-01-01, true ,1
+CTR-1355,OPS-1355,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1
+CTR-1563,OPS-1563,fixed_rent_all_inclusive,month_flat,2023/01/01,2026-01-01,true,1
+CTR-0310,OPS-0310,gcal_metered,Gcal,2023/01/01,2026/01/01,true,1
+CTR-0693,OPS-0693,gcal_metered,Gcal,2023-01-01,2026-01-01,true,1

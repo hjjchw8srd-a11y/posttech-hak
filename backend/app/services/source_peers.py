@@ -46,6 +46,11 @@ def month_peers(payload, month):
 
 @lru_cache(maxsize=12)
 def peer_assessments(payload: bytes, month: str) -> dict[str, SourcePeerDTO]:
+    with ZipFile(BytesIO(payload)) as probe:
+        if PUBLIC_ROOT + "rooms.csv" in probe.namelist():
+            from app.services.source_peers_v2 import assessments
+
+            return assessments(payload, month)
     start, end = month_bounds(month)
     cutoff = end + "T00:00:00Z"
     months = pd.period_range(end=month, periods=5, freq="M").astype(str)

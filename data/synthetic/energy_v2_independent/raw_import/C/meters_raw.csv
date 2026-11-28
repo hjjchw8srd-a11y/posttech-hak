@@ -1,0 +1,1631 @@
+meter_id,branch_id,accounting_boundary,meter_scope,unit,installed_before_2023,is_synthetic,_source_version
+MTR-0612,OPS-0761, branch_individual ,heating_only,Gcal,false,true,1
+MTR-1169,OPS-1437,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0635,OPS-0788,branch_individual,heating_only,Gcal,true,true,1
+MTR-0172,OPS-0212,branch_individual,heating_only,Gcal,true,true,1
+MTR-0221,OPS-0278,branch_individual,heating_only,Gcal,false,true,1
+MTR-1150,OPS-1415,branch_individual,heating_only,Gcal,true,true,1
+MTR-1004,OPS-1240,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0905,OPS-1115,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0976, OPS-1207 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1062,OPS-1313,branch_individual, heating_and_dhw ,Gcal,true,true,1
+MTR-0344,OPS-0424,branch_individual,heating_only,Gcal,true,true,1
+MTR-0064,OPS-0080,branch_individual,heating_only,Gcal,false,true,1
+MTR-1191,OPS-1467,branch_individual,heating_only,Gcal,true,true,1
+MTR-0303,OPS-0374,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-1612,OPS-1991,branch_individual,heating_only,Gcal,true,true,1
+MTR-0164,OPS-0202,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1017,OPS-1259,branch_individual,heating_only,Gcal,true,true,1
+MTR-0074,OPS-0092,branch_individual,heating_only,Gcal,true,true,1
+MTR-1547,OPS-1914,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1471,OPS-1814,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1393, OPS-1713 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1230,OPS-1521,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0892, OPS-1097 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0712,OPS-0886,branch_individual,heating_only,Gcal,true,true,1
+MTR-0629,OPS-0782,branch_individual,heating_only,Gcal,true,true,1
+MTR-1039,OPS-1288,branch_individual,heating_only,Gcal,true,true,1
+MTR-0017,OPS-0025,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0881, OPS-1085 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0932,OPS-1146,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1608,OPS-1987,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-1044,OPS-1293, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1383, OPS-1703 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0836,OPS-1033,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1398,OPS-1720,branch_individual,heating_only,Gcal,true,true,1
+MTR-0014,OPS-0020,branch_individual,heating_only,Gcal,true,true,1
+MTR-1106, OPS-1365 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0622,OPS-0773,branch_individual,heating_only,Gcal,true,true,1
+MTR-1238,OPS-1531,branch_individual,heating_only,Gcal,true,true,1
+MTR-0872,OPS-1075, whole_building_shared ,heating_and_dhw,Gcal,true,true,1
+MTR-0497,OPS-0612,branch_individual,heating_only,Gcal,true,true,1
+MTR-1204,OPS-1483,branch_individual,heating_only,Gcal,true,true,1
+MTR-1085, OPS-1342 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1286,OPS-1586,branch_individual,heating_only,Gcal,true,true,1
+MTR-0785,OPS-0975,branch_individual,heating_only,Gcal,true,true,1
+MTR-1449,OPS-1782,branch_individual,heating_only,Gcal,true,true,1
+MTR-0494,OPS-0609,branch_individual,heating_only,Gcal,true,true,1
+MTR-1565,OPS-1934,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1096,OPS-1353,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0342,OPS-0422,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1349,OPS-1660,branch_individual,heating_only,Gcal,true,true,1
+MTR-1069,OPS-1322,branch_individual,heating_only,Gcal,true,true,1
+MTR-0766,OPS-0949,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0624,OPS-0776,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-0352,OPS-0435,branch_individual,heating_only,Gcal,true,true,1
+MTR-0646,OPS-0800,branch_individual, heating_only , Gcal ,true,true,1
+MTR-1145,OPS-1409, branch_individual ,heating_only,Gcal,false,true,1
+MTR-1244,OPS-1538,branch_individual,heating_only,Gcal,true,true,1
+MTR-0480,OPS-0592,branch_individual,heating_only,Gcal,true,true,1
+MTR-1580,OPS-1952,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1043,OPS-1292, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0661,OPS-0820,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0376,OPS-0466,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0423,OPS-0522, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1611,OPS-1990,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0606,OPS-0752, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0845,OPS-1045,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1225,OPS-1513,branch_individual,heating_only,Gcal,true,true,1
+MTR-0566,OPS-0697,branch_individual,heating_only,Gcal,true,true,1
+MTR-1350,OPS-1662,branch_individual,heating_only,Gcal, false ,true,1
+MTR-0237,OPS-0295,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1050,OPS-1299,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0558,OPS-0684,branch_individual,heating_only,Gcal,true,true,1
+MTR-0775,OPS-0962,branch_individual,heating_only,Gcal,true,true,1
+MTR-1178,OPS-1448,branch_individual,heating_only,Gcal,true,true,1
+MTR-0341,OPS-0421,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1594,OPS-1971, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0368,OPS-0454,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1309,OPS-1613,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0161,OPS-0198,branch_individual,heating_only,Gcal,true,true,1
+MTR-0898,OPS-1105,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0149,OPS-0185,branch_individual,heating_only,Gcal,true,true,1
+MTR-0631,OPS-0784, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1279,OPS-1579,branch_individual,heating_only,Gcal,true,true,1
+MTR-0086,OPS-0109,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0992,OPS-1227,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1154,OPS-1419,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0652,OPS-0809,branch_individual,heating_only,Gcal,true,true,1
+MTR-0734,OPS-0911,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0773,OPS-0960,branch_individual,heating_only,Gcal,false,true,1
+MTR-0818,OPS-1012,branch_individual,heating_only,Gcal,true,true,1
+MTR-0537,OPS-0657,branch_individual,heating_only,Gcal,true,true,1
+MTR-1592,OPS-1969,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0428,OPS-0528,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0307,OPS-0378,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0317,OPS-0390,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0875,OPS-1078,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1182, OPS-1453 ,branch_individual, heating_only ,Gcal,false,true,1
+MTR-1251, OPS-1547 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0103,OPS-0126,branch_individual,heating_only,Gcal,true,true,1
+MTR-1441,OPS-1773,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0886,OPS-1091,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0511,OPS-0626,branch_individual,heating_only,Gcal,true,true,1
+MTR-1469,OPS-1811,branch_individual,heating_only,Gcal,true,true,1
+MTR-0435,OPS-0535, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0551, OPS-0675 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0375,OPS-0465,branch_individual,heating_only,Gcal,true,true,1
+MTR-1133,OPS-1395,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0789,OPS-0980,branch_individual,heating_only,Gcal,true,true,1
+MTR-1438, OPS-1770 ,whole_building_shared, heating_only ,Gcal, true ,true,1
+MTR-1583,OPS-1955,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0562, OPS-0690 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1609,OPS-1988,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1361,OPS-1677,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-1094, OPS-1351 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1546,OPS-1913,branch_individual,heating_only,Gcal,true,true,1
+MTR-0721,OPS-0896,branch_individual,heating_only,Gcal,true,true,1
+MTR-0249,OPS-0311,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0654,OPS-0811,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-0343,OPS-0423,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0331,OPS-0409,branch_individual,heating_only,Gcal,true,true,1
+MTR-0825,OPS-1019,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0617, OPS-0768 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0449,OPS-0552,branch_individual,heating_only,Gcal,true,true,1
+MTR-1260,OPS-1559,branch_individual,heating_only,Gcal,true,true,1
+MTR-1496,OPS-1842,branch_individual,heating_only,Gcal,true,true,1
+MTR-0615,OPS-0765,branch_individual,heating_and_dhw, Gcal ,true, true ,1
+MTR-1003,OPS-1239,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0608,OPS-0754,branch_individual,heating_only,Gcal,false,true,1
+MTR-1209,OPS-1489,branch_individual,heating_only,Gcal,true,true,1
+MTR-0779, OPS-0967 ,branch_individual,heating_only,Gcal,false,true,1
+MTR-1278,OPS-1578, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0238,OPS-0296,branch_individual,heating_only,Gcal,true,true,1
+MTR-1195,OPS-1471,branch_individual,heating_only,Gcal,true,true,1
+MTR-0013,OPS-0019,branch_individual,heating_only,Gcal,true,true,1
+MTR-0453,OPS-0556,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1415,OPS-1741,branch_individual,heating_only,Gcal,true,true,1
+MTR-1201,OPS-1480,branch_individual,heating_only,Gcal,true,true,1
+MTR-1055,OPS-1304,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1070,OPS-1323,branch_individual,heating_only,Gcal,true,true,1
+MTR-0626,OPS-0779,branch_individual,heating_only,Gcal,true,true,1
+MTR-0809,OPS-1003,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1613,OPS-1992,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1148,OPS-1412,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0310,OPS-0382,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0837,OPS-1035,branch_individual,heating_only,Gcal,true,true,1
+MTR-0147,OPS-0181,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1532,OPS-1898,branch_individual,heating_only,Gcal,true,true,1
+MTR-0672,OPS-0835,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1092,OPS-1349,branch_individual,heating_only,Gcal,true,true,1
+MTR-1621,OPS-2000,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0120,OPS-0147,branch_individual,heating_only,Gcal,true,true,1
+MTR-0521,OPS-0636,branch_individual,heating_only,Gcal,true,true,1
+MTR-0222,OPS-0279,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1433,OPS-1765,branch_individual,heating_only,Gcal,true,true,1
+MTR-0052,OPS-0066,branch_individual,heating_only,Gcal,true,true,1
+MTR-0474,OPS-0584,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1445,OPS-1777,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-0795,OPS-0987,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1333, OPS-1639 ,branch_individual,heating_only,Gcal,false,true,1
+MTR-0798,OPS-0990,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0201,OPS-0250,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-0556,OPS-0682,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-1403,OPS-1725,branch_individual,heating_only,Gcal,true,true,1
+MTR-0473,OPS-0581,branch_individual,heating_only,Gcal,true,true,1
+MTR-0729,OPS-0905,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0234,OPS-0292,branch_individual,heating_only,Gcal,true,true,1
+MTR-0001,OPS-0002,branch_individual,heating_only,Gcal,true,true,1
+MTR-0991,OPS-1226,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0710,OPS-0883,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1338, OPS-1645 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0393,OPS-0485, whole_building_shared ,heating_only,Gcal, true ,true,1
+MTR-0690,OPS-0859,branch_individual,heating_only,Gcal,true,true,1
+MTR-0640,OPS-0793,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-0112,OPS-0137,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0109,OPS-0133,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0554,OPS-0680,branch_individual, heating_only ,Gcal,false,true,1
+MTR-0574,OPS-0708,branch_individual,heating_only,Gcal,true,true,1
+MTR-1312,OPS-1616, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1498,OPS-1845,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0335,OPS-0413, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1342,OPS-1651,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0605,OPS-0750,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1299,OPS-1600,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-1570,OPS-1939,branch_individual,heating_only,Gcal,true,true,1
+MTR-1550,OPS-1918,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1434,OPS-1766,branch_individual, heating_only , Gcal ,true,true,1
+MTR-1242, OPS-1535 , branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-1544,OPS-1911,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0523,OPS-0639,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0469, OPS-0576 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1025,OPS-1269,branch_individual, heating_and_dhw ,Gcal, true ,true,1
+MTR-1495,OPS-1841,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0357, OPS-0441 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0598,OPS-0739,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0726,OPS-0902,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0680,OPS-0846,branch_individual,heating_only,Gcal,true,true,1
+MTR-1295,OPS-1595,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0079,OPS-0098,branch_individual,heating_only,Gcal,true,true,1
+MTR-0154,OPS-0191,branch_individual,heating_only,Gcal,true,true,1
+MTR-1573,OPS-1942,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0138,OPS-0169,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0885,OPS-1090,branch_individual,heating_only,Gcal,true,true,1
+MTR-0532,OPS-0651,branch_individual,heating_only,Gcal,true,true,1
+MTR-0277,OPS-0341,branch_individual,heating_only,Gcal,true,true,1
+MTR-1357,OPS-1671,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0198,OPS-0245,branch_individual,heating_only,Gcal,true,true,1
+MTR-1538,OPS-1904,branch_individual,heating_only,Gcal,true,true,1
+MTR-1515,OPS-1871, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0461,OPS-0565,branch_individual,heating_only,Gcal,true,true,1
+MTR-0529, OPS-0647 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0849,OPS-1050,branch_individual,heating_only,Gcal,true,true,1
+MTR-1560,OPS-1929, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0625,OPS-0778,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1470,OPS-1812,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0848,OPS-1048,branch_individual,heating_only,Gcal,true,true,1
+MTR-0152,OPS-0189, branch_individual , heating_only ,Gcal,true,true,1
+MTR-0078,OPS-0096,branch_individual,heating_only,Gcal,true,true,1
+MTR-1516,OPS-1872,branch_individual,heating_only,Gcal,true,true,1
+MTR-0004,OPS-0005,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0702,OPS-0873,branch_individual,heating_only,Gcal,true,true,1
+MTR-0195,OPS-0242,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1463,OPS-1802,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1447,OPS-1779,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-1539,OPS-1906,branch_individual,heating_only,Gcal,true,true,1
+MTR-1052,OPS-1301,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0699,OPS-0870,branch_individual,heating_only,Gcal,true,true,1
+MTR-0252,OPS-0314, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1136,OPS-1398,branch_individual,heating_only,Gcal,true,true,1
+MTR-0441,OPS-0542,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0157,OPS-0194,branch_individual,heating_only,Gcal,true,true,1
+MTR-0226,OPS-0284,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0143,OPS-0177,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0971,OPS-1199,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-1352,OPS-1664,branch_individual,heating_only,Gcal,true,true,1
+MTR-0090, OPS-0113 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0101,OPS-0124,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0887,OPS-1092,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-1240,OPS-1533,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1531,OPS-1894,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-1413,OPS-1739,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0774, OPS-0961 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0177,OPS-0220,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0485,OPS-0598, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-1354,OPS-1666,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1288,OPS-1588,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0914,OPS-1127,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0611,OPS-0757,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0437, OPS-0537 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0751,OPS-0932, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1366,OPS-1682,branch_individual,heating_only,Gcal,true,true,1
+MTR-1510,OPS-1862,branch_individual,heating_only,Gcal,true,true,1
+MTR-1047,OPS-1296,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0174,OPS-0214, branch_individual , heating_only ,Gcal,true,true,1
+MTR-1109, OPS-1370 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1181,OPS-1451,branch_individual,heating_only,Gcal,true,true,1
+MTR-0804,OPS-0997,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0908,OPS-1119,branch_individual,heating_only,Gcal,false, true ,1
+MTR-1443,OPS-1775,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0263,OPS-0326,branch_individual,heating_only,Gcal,true,true,1
+MTR-0430,OPS-0530,branch_individual,heating_only,Gcal,true,true,1
+MTR-1271,OPS-1571,branch_individual,heating_only,Gcal,true,true,1
+MTR-0122,OPS-0149,branch_individual,heating_only,Gcal,true,true,1
+MTR-0597,OPS-0738,branch_individual,heating_only,Gcal,true,true,1
+MTR-1221,OPS-1507, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0549,OPS-0672,branch_individual,heating_only,Gcal,true,true,1
+MTR-1166,OPS-1434,branch_individual,heating_only,Gcal,true,true,1
+MTR-0709,OPS-0882,branch_individual,heating_only,Gcal,false,true,1
+MTR-0505,OPS-0620,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1026,OPS-1270,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1203, OPS-1482 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0866,OPS-1069,branch_individual,heating_only,Gcal,true,true,1
+MTR-0194,OPS-0241,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1446,OPS-1778,branch_individual,heating_only,Gcal,true,true,1
+MTR-1586,OPS-1959, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0602,OPS-0746,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1317,OPS-1622,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0648,OPS-0802,branch_individual,heating_only,Gcal,true,true,1
+MTR-0111,OPS-0135, branch_individual ,heating_only,Gcal,false,true,1
+MTR-0293,OPS-0363,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0787,OPS-0977,branch_individual,heating_only,Gcal,true,true,1
+MTR-0095,OPS-0118,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0877,OPS-1081,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1473,OPS-1817, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0382,OPS-0472,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0912,OPS-1124, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0208,OPS-0261,branch_individual,heating_only,Gcal,true,true,1
+MTR-0107,OPS-0130, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0918,OPS-1131,branch_individual,heating_only,Gcal,true,true,1
+MTR-1001,OPS-1237,branch_individual, heating_and_dhw ,Gcal,true, true ,1
+MTR-0460, OPS-0564 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1021,OPS-1264,branch_individual,heating_only,Gcal,true,true,1
+MTR-1029,OPS-1275,branch_individual,heating_only,Gcal,true,true,1
+MTR-1289,OPS-1589,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0744,OPS-0924,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0859, OPS-1062 ,branch_individual,heating_only,Gcal, true , true ,1
+MTR-0630,OPS-0783,branch_individual,heating_only,Gcal,true,true,1
+MTR-1216,OPS-1501,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1305,OPS-1608,branch_individual,heating_only,Gcal,true,true,1
+MTR-1600,OPS-1977,branch_individual,heating_only,Gcal,true,true,1
+MTR-1619,OPS-1998,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1074,OPS-1329,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0361,OPS-0445,branch_individual,heating_only,Gcal,true,true,1
+MTR-0990,OPS-1225,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1235,OPS-1527,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0754,OPS-0935,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0741,OPS-0920,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1115, OPS-1376 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0538,OPS-0658,branch_individual,heating_only, Gcal , true ,true,1
+MTR-0015,OPS-0021, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1081,OPS-1336,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0311,OPS-0383,branch_individual,heating_only,Gcal,true,true,1
+MTR-0616,OPS-0767,branch_individual,heating_only,Gcal,true,true,1
+MTR-1161,OPS-1427,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0290,OPS-0360,branch_individual,heating_only,Gcal,true,true,1
+MTR-0542,OPS-0664,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1051,OPS-1300,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1124,OPS-1386,branch_individual,heating_only,Gcal,true,true,1
+MTR-0298,OPS-0368,branch_individual,heating_only, Gcal ,false,true,1
+MTR-0692, OPS-0861 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1008,OPS-1246,branch_individual,heating_only,Gcal,true,true,1
+MTR-0306,OPS-0377, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1476,OPS-1820,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0668,OPS-0830,branch_individual,heating_only,Gcal,true,true,1
+MTR-0178,OPS-0221,branch_individual,heating_only,Gcal,true,true,1
+MTR-0146,OPS-0180,branch_individual,heating_only,Gcal,true,true,1
+MTR-0618,OPS-0769,branch_individual,heating_only,Gcal,true,true,1
+MTR-1429,OPS-1760,branch_individual,heating_only,Gcal,false,true,1
+MTR-1563,OPS-1932,branch_individual,heating_only,Gcal,true,true,1
+MTR-0797,OPS-0989,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0399,OPS-0492,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1053,OPS-1302,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0601,OPS-0744,branch_individual,heating_only,Gcal,true,true,1
+MTR-0066,OPS-0084,branch_individual,heating_only,Gcal,true,true,1
+MTR-1304, OPS-1605 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0438,OPS-0538,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0129,OPS-0157,branch_individual,heating_only,Gcal,true,true,1
+MTR-0923,OPS-1136,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0125,OPS-0153,branch_individual,heating_only,Gcal,false,true,1
+MTR-1005,OPS-1241,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0888,OPS-1093,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0193,OPS-0240,branch_individual,heating_only,Gcal,true,true,1
+MTR-1605,OPS-1984,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1214,OPS-1497,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1147,OPS-1411,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0071, OPS-0089 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0738,OPS-0916,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0468,OPS-0574,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0476,OPS-0586,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-0051,OPS-0065,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1088,OPS-1345,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1392,OPS-1712, branch_individual ,heating_and_dhw,Gcal,true, true ,1
+MTR-1484,OPS-1829,branch_individual,heating_only,Gcal,true,true,1
+MTR-1409, OPS-1733 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0593,OPS-0731,branch_individual,heating_only,Gcal,true,true,1
+MTR-0018,OPS-0026,branch_individual,heating_only,Gcal,true,true,1
+MTR-0035,OPS-0044,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1067,OPS-1319,branch_individual,heating_only,Gcal,true,true,1
+MTR-0916,OPS-1129,branch_individual,heating_only,Gcal,true,true,1
+MTR-0327,OPS-0402,branch_individual,heating_only,Gcal,true,true,1
+MTR-0591,OPS-0729,branch_individual, heating_only ,Gcal,true, true ,1
+MTR-1503,OPS-1850,branch_individual,heating_only,Gcal,true,true,1
+MTR-1527,OPS-1889, whole_building_shared ,heating_only,Gcal,true, true ,1
+MTR-0954, OPS-1177 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0571,OPS-0703,branch_individual,heating_only,Gcal,true,true,1
+MTR-0966,OPS-1191,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0113,OPS-0138,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-0117,OPS-0144,branch_individual,heating_only,Gcal,true,true,1
+MTR-0942,OPS-1158,branch_individual,heating_only,Gcal,true,true,1
+MTR-1090,OPS-1347,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0943,OPS-1159,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0936,OPS-1150,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0322,OPS-0397,branch_individual,heating_only,Gcal,true,true,1
+MTR-1557,OPS-1926,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0771,OPS-0958,branch_individual,heating_only,Gcal,true,true,1
+MTR-0123,OPS-0150,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0658,OPS-0817,branch_individual,heating_only,Gcal,true,true,1
+MTR-0189,OPS-0236,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0613,OPS-0762,branch_individual,heating_only,Gcal,true,true,1
+MTR-1371,OPS-1688, branch_individual ,heating_only,Gcal,true, true ,1
+MTR-0983,OPS-1217,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1013, OPS-1254 ,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-1406,OPS-1730,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1561,OPS-1930,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1129,OPS-1391,branch_individual,heating_only,Gcal,true,true,1
+MTR-0995,OPS-1230,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1607,OPS-1986,branch_individual,heating_only,Gcal,true,true,1
+MTR-1253,OPS-1549,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0922,OPS-1135,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0955, OPS-1178 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1030,OPS-1276, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0097,OPS-0120,branch_individual,heating_only,Gcal,true,true,1
+MTR-0964,OPS-1187,branch_individual,heating_only,Gcal,true,true,1
+MTR-1270,OPS-1570,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1518,OPS-1877, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1252,OPS-1548,branch_individual,heating_only,Gcal,true,true,1
+MTR-1034,OPS-1280,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0010,OPS-0016,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1384,OPS-1704,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0719,OPS-0894, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0419,OPS-0518,branch_individual,heating_only,Gcal,true,true,1
+MTR-1581,OPS-1953,branch_individual,heating_only,Gcal,true,true,1
+MTR-1582,OPS-1954,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0891,OPS-1096,branch_individual,heating_only,Gcal,true,true,1
+MTR-0187,OPS-0234,branch_individual,heating_only,Gcal,true,true,1
+MTR-0592,OPS-0730,branch_individual,heating_only,Gcal,true,true,1
+MTR-0057,OPS-0071,branch_individual,heating_only,Gcal,false,true,1
+MTR-0049,OPS-0063,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1206,OPS-1485,branch_individual,heating_only,Gcal,true,true,1
+MTR-0969,OPS-1195,branch_individual,heating_only,Gcal,true,true,1
+MTR-1188,OPS-1464,branch_individual,heating_only,Gcal,true,true,1
+MTR-0360,OPS-0444,branch_individual,heating_only,Gcal,true,true,1
+MTR-0963,OPS-1186,branch_individual,heating_only,Gcal,false,true,1
+MTR-1353,OPS-1665,branch_individual,heating_only,Gcal,true,true,1
+MTR-0345,OPS-0426,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1066,OPS-1318,branch_individual,heating_only,Gcal,true,true,1
+MTR-0685,OPS-0852,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-1437,OPS-1769,branch_individual,heating_only,Gcal,true,true,1
+MTR-1031,OPS-1277,branch_individual,heating_only,Gcal,true,true,1
+MTR-0772,OPS-0959,branch_individual,heating_only,Gcal,true,true,1
+MTR-1165,OPS-1433,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1077,OPS-1332,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1172,OPS-1442, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0856, OPS-1058 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1118,OPS-1379,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0287,OPS-0357,branch_individual,heating_only,Gcal,true,true,1
+MTR-1492,OPS-1838,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0323, OPS-0398 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0717,OPS-0892,branch_individual,heating_only,Gcal,true,true,1
+MTR-1541,OPS-1908,branch_individual,heating_only,Gcal,true,true,1
+MTR-0429,OPS-0529,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1101, OPS-1359 ,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0491,OPS-0606,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1199,OPS-1477,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0920,OPS-1133,branch_individual,heating_only,Gcal,true,true,1
+MTR-1460,OPS-1799, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1376, OPS-1694 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1569,OPS-1938,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0705,OPS-0877,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0714,OPS-0889,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0270,OPS-0333, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1241,OPS-1534,branch_individual,heating_only,Gcal,true,true,1
+MTR-0641,OPS-0794,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0243,OPS-0302,branch_individual,heating_only,Gcal,true,true,1
+MTR-1458,OPS-1797,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1100,OPS-1358,branch_individual,heating_only,Gcal,false,true,1
+MTR-0876,OPS-1079,branch_individual,heating_only,Gcal,true,true,1
+MTR-0444,OPS-0546,whole_building_shared, heating_only ,Gcal,true, true ,1
+MTR-0036,OPS-0045,branch_individual,heating_only,Gcal,true,true,1
+MTR-0407,OPS-0500,branch_individual,heating_only,Gcal,true,true,1
+MTR-0020,OPS-0028,branch_individual,heating_only,Gcal,false,true,1
+MTR-1184,OPS-1455,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-1506,OPS-1857,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1143,OPS-1407,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0363,OPS-0448,branch_individual,heating_only,Gcal,true,true,1
+MTR-0292, OPS-0362 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1395,OPS-1716,branch_individual,heating_only,Gcal,true,true,1
+MTR-0386,OPS-0476,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0603,OPS-0747,branch_individual,heating_only,Gcal,true,true,1
+MTR-0414,OPS-0510,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0495,OPS-0610,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0378,OPS-0468, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0283,OPS-0351,branch_individual,heating_only,Gcal,false,true,1
+MTR-0550,OPS-0674,branch_individual,heating_only,Gcal,true,true,1
+MTR-1243,OPS-1537,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0524,OPS-0641,branch_individual,heating_only,Gcal,true,true,1
+MTR-0799,OPS-0991,branch_individual,heating_only,Gcal,true,true,1
+MTR-0639,OPS-0792,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1264,OPS-1563,branch_individual,heating_only,Gcal,true,true,1
+MTR-1595, OPS-1972 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1424,OPS-1754,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1584,OPS-1957,branch_individual,heating_only,Gcal,true,true,1
+MTR-0679,OPS-0845,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0379,OPS-0469,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1255,OPS-1551,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0813,OPS-1007, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0782,OPS-0971, branch_individual ,heating_only,Gcal, true , true ,1
+MTR-0269,OPS-0332,branch_individual,heating_only,Gcal,true,true,1
+MTR-0415,OPS-0511,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0838,OPS-1036,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1207,OPS-1486,whole_building_shared,heating_only, Gcal , true ,true,1
+MTR-0400,OPS-0493,branch_individual,heating_only,Gcal,true,true,1
+MTR-0750,OPS-0931,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1292,OPS-1592,branch_individual,heating_only,Gcal,true,true,1
+MTR-1002,OPS-1238,branch_individual,heating_only,Gcal,true,true,1
+MTR-0600,OPS-0743,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-1245,OPS-1539, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0557,OPS-0683,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1520,OPS-1879,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0182,OPS-0228,branch_individual,heating_only,Gcal,true,true,1
+MTR-1517,OPS-1873,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1344,OPS-1654, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1559,OPS-1928,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0970, OPS-1196 ,branch_individual,heating_only, Gcal ,false,true,1
+MTR-1269,OPS-1569,branch_individual,heating_only,Gcal,true,true,1
+MTR-1155,OPS-1420,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0638,OPS-0791,branch_individual,heating_only,Gcal,true,true,1
+MTR-1601,OPS-1979,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0678,OPS-0842,branch_individual,heating_only,Gcal,true,true,1
+MTR-0246,OPS-0307,branch_individual,heating_only,Gcal,true,true,1
+MTR-0093,OPS-0116,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0286, OPS-0355 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0176,OPS-0219,branch_individual,heating_only,Gcal,true,true,1
+MTR-0007,OPS-0011,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0316,OPS-0389,branch_individual,heating_only,Gcal,true,true,1
+MTR-0637,OPS-0790,branch_individual,heating_and_dhw, Gcal , true ,true,1
+MTR-1208,OPS-1488,branch_individual,heating_only,Gcal,true,true,1
+MTR-0267,OPS-0330,branch_individual,heating_only,Gcal,true,true,1
+MTR-1250,OPS-1546,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0993,OPS-1228,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1190,OPS-1466,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0596,OPS-0736,branch_individual,heating_only,Gcal,true,true,1
+MTR-1428,OPS-1759,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0302,OPS-0372,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1459,OPS-1798,branch_individual,heating_only,Gcal,true,true,1
+MTR-0703,OPS-0874, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0367,OPS-0452,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1396, OPS-1718 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0291,OPS-0361,branch_individual,heating_only,Gcal,true,true,1
+MTR-0526,OPS-0643,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0044,OPS-0055, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0514,OPS-0629,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0783,OPS-0972,branch_individual,heating_only,Gcal,true,true,1
+MTR-1227,OPS-1517,branch_individual,heating_only,Gcal,true,true,1
+MTR-1457,OPS-1796,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1056,OPS-1305,branch_individual,heating_only,Gcal,true,true,1
+MTR-0413,OPS-0509,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0508,OPS-0623,branch_individual,heating_only,Gcal,true,true,1
+MTR-1152,OPS-1417,branch_individual,heating_only,Gcal,true,true,1
+MTR-0910,OPS-1121,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1426,OPS-1757,branch_individual,heating_only,Gcal,true,true,1
+MTR-0930,OPS-1144,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1339,OPS-1646,whole_building_shared,heating_only, Gcal , true ,true,1
+MTR-1160,OPS-1426,branch_individual,heating_only,Gcal,true,true,1
+MTR-0155,OPS-0192,branch_individual,heating_only,Gcal,true,true,1
+MTR-0003,OPS-0004,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0794,OPS-0986,branch_individual,heating_only,Gcal,false,true,1
+MTR-0707,OPS-0880,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0819,OPS-1013,branch_individual,heating_only,Gcal,true,true,1
+MTR-0904,OPS-1114,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1540,OPS-1907,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0156,OPS-0193,branch_individual,heating_only,Gcal,true,true,1
+MTR-1521,OPS-1880,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0871,OPS-1074, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0456,OPS-0559,branch_individual,heating_only,Gcal,true,true,1
+MTR-1319, OPS-1624 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1120,OPS-1381,branch_individual,heating_only,Gcal,true,true,1
+MTR-0068,OPS-0086,branch_individual,heating_only,Gcal,true,true,1
+MTR-0072,OPS-0090,branch_individual,heating_only,Gcal,true,true,1
+MTR-0769,OPS-0954,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0828,OPS-1022,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0718,OPS-0893,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0688,OPS-0857,branch_individual,heating_only,Gcal,true,true,1
+MTR-1258,OPS-1556,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0689, OPS-0858 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1259, OPS-1557 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1071,OPS-1324,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0244,OPS-0303,branch_individual,heating_only,Gcal,true,true,1
+MTR-0607,OPS-0753,branch_individual,heating_only,Gcal,true,true,1
+MTR-1341,OPS-1650,branch_individual,heating_only,Gcal,true,true,1
+MTR-0752,OPS-0933,branch_individual,heating_only,Gcal,true,true,1
+MTR-1099, OPS-1357 ,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0525,OPS-0642, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0212,OPS-0265,branch_individual,heating_only,Gcal,true,true,1
+MTR-1116,OPS-1377,branch_individual,heating_only,Gcal,true,true,1
+MTR-0765,OPS-0948,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0546,OPS-0669,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-0006, OPS-0010 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0121,OPS-0148,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1514,OPS-1870,branch_individual,heating_only,Gcal,true,true,1
+MTR-0173,OPS-0213,branch_individual,heating_only,Gcal,true,true,1
+MTR-1464,OPS-1804,branch_individual,heating_only,Gcal,true,true,1
+MTR-1365,OPS-1681,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-1425,OPS-1756,branch_individual,heating_only,Gcal,true,true,1
+MTR-0547,OPS-0670,branch_individual,heating_only,Gcal,true,true,1
+MTR-0411,OPS-0507,branch_individual,heating_only,Gcal,true,true,1
+MTR-0595,OPS-0734,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1229, OPS-1520 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0507,OPS-0622,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1466,OPS-1807, branch_individual , heating_only ,Gcal,true,true,1
+MTR-1057,OPS-1306,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0833,OPS-1029,branch_individual,heating_only,Gcal,true,true,1
+MTR-0150,OPS-0186,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0478,OPS-0589,branch_individual,heating_only,Gcal,true,true,1
+MTR-0284,OPS-0353,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1513,OPS-1869,whole_building_shared, heating_only ,Gcal,true, true ,1
+MTR-0534,OPS-0653,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0471, OPS-0579 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0693,OPS-0862,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0175,OPS-0217,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0028,OPS-0037,branch_individual,heating_only,Gcal,true,true,1
+MTR-1461,OPS-1800,branch_individual,heating_only,Gcal,true,true,1
+MTR-0884,OPS-1089,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1456,OPS-1795,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0404,OPS-0497,branch_individual,heating_only,Gcal,true,true,1
+MTR-1493,OPS-1839,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0214,OPS-0268, branch_individual ,heating_only, Gcal ,true, true ,1
+MTR-0179,OPS-0222,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-1111, OPS-1372 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1574,OPS-1943,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1049,OPS-1298,branch_individual,heating_only,Gcal,true,true,1
+MTR-0960,OPS-1183,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0855,OPS-1057, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0472,OPS-0580,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0455,OPS-0558,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0288,OPS-0358,branch_individual,heating_only,Gcal,true,true,1
+MTR-0264,OPS-0327,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1477, OPS-1821 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0294, OPS-0364 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0370,OPS-0459,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1553,OPS-1921,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1375,OPS-1693,branch_individual,heating_only,Gcal,true,true,1
+MTR-0820, OPS-1014 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0565,OPS-0696,branch_individual,heating_only,Gcal,true,true,1
+MTR-0623,OPS-0775,branch_individual,heating_only,Gcal,true,true,1
+MTR-0647,OPS-0801, branch_individual ,heating_only,Gcal, true ,true,1
+MTR-0793,OPS-0984,branch_individual,heating_only,Gcal,true,true,1
+MTR-1431,OPS-1762,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1261,OPS-1560,branch_individual,heating_only,Gcal,true,true,1
+MTR-1213,OPS-1496,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0691,OPS-0860,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0810,OPS-1004,branch_individual,heating_only,Gcal,true,true,1
+MTR-1389,OPS-1709,branch_individual,heating_only,Gcal,true,true,1
+MTR-1091,OPS-1348,branch_individual,heating_only,Gcal,true,true,1
+MTR-0186,OPS-0233,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1246, OPS-1540 ,branch_individual,heating_only, Gcal , true ,true,1
+MTR-0247,OPS-0308,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0055,OPS-0069,branch_individual,heating_only,Gcal,true,true,1
+MTR-0397,OPS-0490,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0282,OPS-0350,branch_individual,heating_only,Gcal,true,true,1
+MTR-0351,OPS-0433,branch_individual,heating_only,Gcal,true,true,1
+MTR-1300,OPS-1601,branch_individual,heating_only,Gcal,true,true,1
+MTR-1468,OPS-1809,branch_individual,heating_only,Gcal,true,true,1
+MTR-0232,OPS-0290,branch_individual,heating_only,Gcal,true,true,1
+MTR-0840,OPS-1039,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1134,OPS-1396,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0725,OPS-0901,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0684,OPS-0851,branch_individual,heating_only,Gcal,true,true,1
+MTR-0896, OPS-1101 ,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0671,OPS-0834,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1402,OPS-1724,branch_individual,heating_only,Gcal,false,true,1
+MTR-0578,OPS-0713,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0952,OPS-1171, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1578,OPS-1949,branch_individual,heating_only,Gcal,true,true,1
+MTR-1439,OPS-1771, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0318,OPS-0391,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1343,OPS-1653,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0572, OPS-0704 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1478,OPS-1822,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1401,OPS-1723,branch_individual,heating_only,Gcal,true,true,1
+MTR-0436,OPS-0536,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-0745,OPS-0925,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0110,OPS-0134,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1602,OPS-1980,branch_individual, heating_only , Gcal ,true,true,1
+MTR-1173,OPS-1443,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1239,OPS-1532,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1337,OPS-1644,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0807,OPS-1000,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0081,OPS-0100,branch_individual,heating_only,Gcal,true,true,1
+MTR-0118,OPS-0145,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1159,OPS-1425,branch_individual,heating_only,Gcal,true,true,1
+MTR-1296,OPS-1596, branch_individual , heating_only ,Gcal,true,true,1
+MTR-1585,OPS-1958,branch_individual,heating_only,Gcal,true,true,1
+MTR-0140,OPS-0172,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0520,OPS-0635,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0604, OPS-0748 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1176,OPS-1446,branch_individual,heating_only,Gcal,true,true,1
+MTR-0128,OPS-0156,branch_individual,heating_only,Gcal,true,true,1
+MTR-0753,OPS-0934,branch_individual,heating_only,Gcal,true,true,1
+MTR-0851,OPS-1053,branch_individual,heating_only,Gcal,true,true,1
+MTR-1542, OPS-1909 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0502,OPS-0617,branch_individual,heating_only,Gcal,true,true,1
+MTR-1063,OPS-1314, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0132,OPS-0161,branch_individual,heating_only,Gcal,true,true,1
+MTR-0427,OPS-0527,branch_individual,heating_only,Gcal,true,true,1
+MTR-1525,OPS-1887,branch_individual,heating_only,Gcal,true,true,1
+MTR-0816,OPS-1010,branch_individual,heating_only,Gcal,true,true,1
+MTR-0634,OPS-0787,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1210,OPS-1491,branch_individual,heating_only,Gcal,true,true,1
+MTR-0506,OPS-0621,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1061,OPS-1310,branch_individual,heating_only,Gcal,true,true,1
+MTR-0019,OPS-0027,branch_individual,heating_only,Gcal,true,true,1
+MTR-0696,OPS-0866,branch_individual,heating_only, Gcal , true ,true,1
+MTR-1307,OPS-1611,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1454,OPS-1792,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0682,OPS-0848,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1283,OPS-1583,branch_individual,heating_only,Gcal,true,true,1
+MTR-0763, OPS-0945 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1482,OPS-1826,branch_individual,heating_only,Gcal,true,true,1
+MTR-0047,OPS-0060,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0852,OPS-1054,branch_individual,heating_only,Gcal,true,true,1
+MTR-1310,OPS-1614,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0503,OPS-0618,branch_individual,heating_only,Gcal,true,true,1
+MTR-0131,OPS-0159,branch_individual,heating_only,Gcal,true,true,1
+MTR-1599,OPS-1976,branch_individual,heating_only,Gcal,true,true,1
+MTR-0694,OPS-0863,branch_individual,heating_only,Gcal,true,true,1
+MTR-1535,OPS-1901,branch_individual,heating_only,Gcal,true,true,1
+MTR-0996,OPS-1231,branch_individual,heating_only,Gcal,true,true,1
+MTR-1048,OPS-1297,branch_individual,heating_only,Gcal,true,true,1
+MTR-1435,OPS-1767,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0583,OPS-0721,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0767,OPS-0950,branch_individual,heating_only,Gcal,true,true,1
+MTR-0032,OPS-0041,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0274,OPS-0337,branch_individual,heating_only,Gcal,true,true,1
+MTR-0880,OPS-1084,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0500,OPS-0615,branch_individual,heating_only,Gcal,true,true,1
+MTR-1489,OPS-1834,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-1266,OPS-1565,branch_individual,heating_only,Gcal,true,true,1
+MTR-0519,OPS-0634,branch_individual,heating_only,Gcal,true,true,1
+MTR-0228,OPS-0286,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1273,OPS-1573,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0669,OPS-0831,branch_individual,heating_only,Gcal,true,true,1
+MTR-0746,OPS-0926,branch_individual,heating_only,Gcal,true,true,1
+MTR-1103,OPS-1361,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0209,OPS-0262,branch_individual,heating_only,Gcal,true,true,1
+MTR-0599,OPS-0740, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0803,OPS-0996,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1217,OPS-1502, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1340,OPS-1647,branch_individual,heating_only,Gcal,true,true,1
+MTR-0313,OPS-0385,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0552,OPS-0676,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0477,OPS-0587,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1054,OPS-1303,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0651,OPS-0805, branch_individual ,heating_only,Gcal, true ,true,1
+MTR-0422,OPS-0521,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0421,OPS-0520,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1222, OPS-1509 ,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-1290,OPS-1590,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1620,OPS-1999, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0005,OPS-0008,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0332,OPS-0410,branch_individual,heating_only,Gcal,false,true,1
+MTR-0250,OPS-0312,branch_individual,heating_only,Gcal,true,true,1
+MTR-1223, OPS-1510 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0814,OPS-1008,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1112,OPS-1373,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0493,OPS-0608,branch_individual,heating_only,Gcal,true,true,1
+MTR-0046,OPS-0058,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1009,OPS-1248,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1364,OPS-1680,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0492,OPS-0607,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0913,OPS-1126,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0987,OPS-1221,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0037,OPS-0046,branch_individual,heating_only,Gcal,true,true,1
+MTR-0512,OPS-0627,branch_individual, heating_and_dhw ,Gcal, true ,true,1
+MTR-0340,OPS-0419,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0815,OPS-1009,branch_individual,heating_only,Gcal,true,true,1
+MTR-0099,OPS-0122,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0867,OPS-1070,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-0940,OPS-1155,branch_individual,heating_only,Gcal,true,true,1
+MTR-1110,OPS-1371,branch_individual,heating_only,Gcal,true,true,1
+MTR-0381,OPS-0471,branch_individual,heating_only,Gcal,true,true,1
+MTR-0621,OPS-0772,branch_individual, heating_and_dhw ,Gcal,true, true ,1
+MTR-1453,OPS-1790,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0890,OPS-1095,branch_individual,heating_only,Gcal,true,true,1
+MTR-1534,OPS-1900,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0275,OPS-0338,branch_individual,heating_only,Gcal,true,true,1
+MTR-0796,OPS-0988,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0450,OPS-0553,branch_individual,heating_only,Gcal,true,true,1
+MTR-0834,OPS-1030,branch_individual,heating_only,Gcal,true,true,1
+MTR-1313,OPS-1617, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-1596,OPS-1973,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0539,OPS-0659,branch_individual,heating_only,Gcal,true,true,1
+MTR-0756,OPS-0937,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0483, OPS-0596 , branch_individual ,heating_only,Gcal, true ,true,1
+MTR-0614,OPS-0764,branch_individual,heating_only,Gcal,true,true,1
+MTR-0568,OPS-0700,branch_individual,heating_only,Gcal,true,true,1
+MTR-0043,OPS-0054,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1236, OPS-1529 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1355,OPS-1668,branch_individual,heating_only,Gcal,true,true,1
+MTR-1254,OPS-1550,whole_building_shared, heating_only ,Gcal, true ,true,1
+MTR-0391,OPS-0483,whole_building_shared, heating_and_dhw ,Gcal, true ,true,1
+MTR-0950,OPS-1168,branch_individual,heating_only,Gcal,true,true,1
+MTR-0479,OPS-0591,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1359,OPS-1674,whole_building_shared,heating_only,Gcal, true , true ,1
+MTR-0217,OPS-0271,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0076,OPS-0094,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1122,OPS-1384, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1215,OPS-1500,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0736,OPS-0913,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1455,OPS-1793,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0210,OPS-0263,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0251,OPS-0313,branch_individual,heating_only,Gcal,true,true,1
+MTR-1270,OPS-1570,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0516,OPS-0631,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0346,OPS-0427,branch_individual,heating_only,Gcal,true,true,1
+MTR-0584, OPS-0722 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0059,OPS-0074,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0215,OPS-0269,branch_individual,heating_only,Gcal,true,true,1
+MTR-0365,OPS-0450, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0239,OPS-0298,branch_individual,heating_only,Gcal,true,true,1
+MTR-0579,OPS-0714,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1422,OPS-1750,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1284,OPS-1584,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1491,OPS-1837,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1177,OPS-1447,branch_individual,heating_only,Gcal,true,true,1
+MTR-0384,OPS-0474,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0233,OPS-0291,branch_individual,heating_only,Gcal,true,true,1
+MTR-1545,OPS-1912,branch_individual,heating_only,Gcal,false,true,1
+MTR-1408,OPS-1732,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0764,OPS-0946,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0050,OPS-0064,branch_individual,heating_only,Gcal,false,true,1
+MTR-0489,OPS-0603,branch_individual,heating_only,Gcal,true,true,1
+MTR-0713,OPS-0887,branch_individual,heating_only,Gcal,true,true,1
+MTR-0656,OPS-0815,branch_individual,heating_only,Gcal,true,true,1
+MTR-0153,OPS-0190,branch_individual,heating_only,Gcal,true,true,1
+MTR-1407,OPS-1731,branch_individual,heating_only,Gcal,false, true ,1
+MTR-0402,OPS-0495,branch_individual,heating_only,Gcal,true,true,1
+MTR-1528,OPS-1890,branch_individual,heating_only,Gcal,true,true,1
+MTR-1322,OPS-1627,branch_individual,heating_only,Gcal,false,true,1
+MTR-0968, OPS-1193 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0531,OPS-0650,branch_individual,heating_only,Gcal,true,true,1
+MTR-1387,OPS-1707, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0999,OPS-1234,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1028,OPS-1273, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0077,OPS-0095,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1256,OPS-1554,branch_individual, heating_and_dhw ,Gcal,true,true,1
+MTR-0780,OPS-0969,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1175,OPS-1445,branch_individual,heating_only,Gcal,true,true,1
+MTR-0048,OPS-0061,branch_individual,heating_only,Gcal,true,true,1
+MTR-0126,OPS-0154,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0956,OPS-1179,branch_individual,heating_only,Gcal,true,true,1
+MTR-1038,OPS-1287,branch_individual,heating_and_dhw, Gcal ,true, true ,1
+MTR-1068,OPS-1320,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1502,OPS-1849,branch_individual,heating_only,Gcal,true,true,1
+MTR-0660,OPS-0819,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1149,OPS-1413,branch_individual,heating_only,Gcal,true,true,1
+MTR-1125,OPS-1387,branch_individual,heating_only,Gcal,true,true,1
+MTR-0383,OPS-0473,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0938,OPS-1153,branch_individual,heating_only,Gcal,true,true,1
+MTR-1158, OPS-1424 ,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-0827,OPS-1021,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0142,OPS-0175,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0412,OPS-0508,branch_individual,heating_only,Gcal,true,true,1
+MTR-0490,OPS-0604, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0225,OPS-0282,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0439, OPS-0539 ,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0509,OPS-0624,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1598,OPS-1975,branch_individual,heating_only,Gcal,true,true,1
+MTR-0219,OPS-0273,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1526,OPS-1888,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0457,OPS-0560,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1114,OPS-1375, whole_building_shared ,heating_and_dhw,Gcal,true,true,1
+MTR-1010,OPS-1249,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0106,OPS-0129,branch_individual,heating_only,Gcal,true,true,1
+MTR-0850,OPS-1052,branch_individual,heating_only,Gcal,true,true,1
+MTR-0114,OPS-0141,branch_individual, heating_and_dhw ,Gcal,true,true,1
+MTR-1537,OPS-1903,branch_individual,heating_only,Gcal,true,true,1
+MTR-1427,OPS-1758, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-1301,OPS-1602,whole_building_shared, heating_only ,Gcal, true , true ,1
+MTR-1151,OPS-1416,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0842, OPS-1041 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1287,OPS-1587,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0085,OPS-0108,branch_individual,heating_only,Gcal,true,true,1
+MTR-0925,OPS-1138,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0735,OPS-0912,branch_individual,heating_only,Gcal,true,true,1
+MTR-1593, OPS-1970 ,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1321,OPS-1626,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1257,OPS-1555,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0188,OPS-0235,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0902,OPS-1111,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0409,OPS-0502,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1037,OPS-1286,branch_individual,heating_only,Gcal,true,true,1
+MTR-1571,OPS-1940, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1529,OPS-1891,branch_individual,heating_only,Gcal,true,true,1
+MTR-0979,OPS-1211,branch_individual,heating_only,Gcal,true,true,1
+MTR-1220,OPS-1505,branch_individual,heating_only,Gcal,true,true,1
+MTR-0581,OPS-0717,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1084, OPS-1340 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0254,OPS-0316,branch_individual,heating_only,Gcal,true,true,1
+MTR-0366,OPS-0451,branch_individual,heating_only,Gcal,true,true,1
+MTR-1285, OPS-1585 , branch_individual ,heating_only,Gcal,true,true,1
+MTR-0462,OPS-0566, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0062,OPS-0077,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0589,OPS-0727,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0559,OPS-0687,branch_individual,heating_only,Gcal,true,true,1
+MTR-0053,OPS-0067,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0831,OPS-1027,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-0241,OPS-0300, branch_individual , heating_and_dhw ,Gcal,true,true,1
+MTR-1108,OPS-1369, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0388,OPS-0479,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0240, OPS-0299 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0464,OPS-0569,branch_individual,heating_only,Gcal,true,true,1
+MTR-0063,OPS-0078,branch_individual,heating_only,Gcal,true,true,1
+MTR-1423,OPS-1753,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0080,OPS-0099,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-0677,OPS-0841,branch_individual,heating_only,Gcal,true,true,1
+MTR-0380,OPS-0470,branch_individual,heating_only,Gcal,true,true,1
+MTR-0544,OPS-0666,branch_individual,heating_only,Gcal,true,true,1
+MTR-1059,OPS-1308,branch_individual,heating_only,Gcal,true,true,1
+MTR-0350,OPS-0432,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0722,OPS-0898,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1328,OPS-1633,branch_individual,heating_only,Gcal,true,true,1
+MTR-1450,OPS-1783,branch_individual,heating_only,Gcal,true,true,1
+MTR-0895,OPS-1100,whole_building_shared, heating_and_dhw ,Gcal,true,true,1
+MTR-0354,OPS-0437,branch_individual,heating_only,Gcal,true,true,1
+MTR-0261,OPS-0324,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1374,OPS-1692,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0861,OPS-1064,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1411,OPS-1737,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0817,OPS-1011, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0740,OPS-0919,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-0663,OPS-0822,branch_individual, heating_only ,Gcal,false,true,1
+MTR-1263,OPS-1562,branch_individual,heating_only,Gcal,true,true,1
+MTR-1388,OPS-1708,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1077,OPS-1332,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0230,OPS-0288,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0040,OPS-0050,branch_individual,heating_only,Gcal,true,true,1
+MTR-1414,OPS-1740,branch_individual,heating_only,Gcal,true,true,1
+MTR-1416,OPS-1742, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1280,OPS-1580,branch_individual,heating_only,Gcal,true,true,1
+MTR-1485,OPS-1830,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1303, OPS-1604 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0499,OPS-0614,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1302,OPS-1603,branch_individual,heating_only,Gcal,true,true,1
+MTR-0882,OPS-1087,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1276, OPS-1576 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0320,OPS-0393,branch_individual,heating_only,Gcal,true,true,1
+MTR-1153,OPS-1418,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0387,OPS-0478, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1163,OPS-1431,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-1249,OPS-1545,branch_individual,heating_only,Gcal,false,true,1
+MTR-1568,OPS-1937,branch_individual,heating_only,Gcal,true,true,1
+MTR-0333,OPS-0411,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1144,OPS-1408,branch_individual,heating_only,Gcal,true,true,1
+MTR-0758,OPS-0939,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0396,OPS-0489,branch_individual,heating_only,Gcal,true,true,1
+MTR-1336,OPS-1643, branch_individual ,heating_only,Gcal,true, true ,1
+MTR-0975,OPS-1205,branch_individual,heating_only,Gcal,true,true,1
+MTR-0909,OPS-1120,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0994,OPS-1229,branch_individual,heating_only,Gcal,true,true,1
+MTR-1551,OPS-1919,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0184,OPS-0231,branch_individual,heating_only,Gcal,true,true,1
+MTR-1033,OPS-1279,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0649,OPS-0803,branch_individual,heating_only,Gcal,true,true,1
+MTR-0326,OPS-0401,branch_individual,heating_and_dhw,Gcal, true , true ,1
+MTR-1591,OPS-1968,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1000,OPS-1235,branch_individual,heating_only,Gcal,true,true,1
+MTR-0958,OPS-1181, whole_building_shared ,heating_and_dhw,Gcal,true, true ,1
+MTR-1186,OPS-1458,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0353,OPS-0436, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0167,OPS-0206,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0870,OPS-1073,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0843, OPS-1042 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0893,OPS-1098,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0869,OPS-1072,branch_individual,heating_only,Gcal,true,true,1
+MTR-0442,OPS-0543,branch_individual,heating_only,Gcal,true,true,1
+MTR-1137, OPS-1399 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0716,OPS-0891,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1097,OPS-1355,branch_individual,heating_only,Gcal,true,true,1
+MTR-1558,OPS-1927,branch_individual,heating_only,Gcal,true,true,1
+MTR-0900,OPS-1107,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-0839,OPS-1037,branch_individual,heating_only,Gcal,true,true,1
+MTR-0216,OPS-0270,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0096,OPS-0119,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0356,OPS-0440,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0023,OPS-0032, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0931,OPS-1145,branch_individual,heating_only,Gcal,true,true,1
+MTR-1412, OPS-1738 ,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0334,OPS-0412,branch_individual,heating_only,Gcal,true,true,1
+MTR-0398,OPS-0491, branch_individual ,heating_and_dhw,Gcal, true ,true,1
+MTR-1372,OPS-1689,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1087,OPS-1344,branch_individual,heating_only,Gcal,true,true,1
+MTR-0643,OPS-0796,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0760,OPS-0941,branch_individual,heating_only,Gcal,true,true,1
+MTR-0312,OPS-0384, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1536, OPS-1902 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1404,OPS-1726,branch_individual, heating_only ,Gcal,true, true ,1
+MTR-0183,OPS-0229,branch_individual,heating_only,Gcal,false,true,1
+MTR-0137,OPS-0167,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0826,OPS-1020,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0092,OPS-0115,branch_individual,heating_and_dhw, Gcal ,true, true ,1
+MTR-1347, OPS-1658 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1023,OPS-1266, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1224,OPS-1511,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0585,OPS-0723,branch_individual,heating_only,Gcal,true,true,1
+MTR-0027, OPS-0036 , whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-1325,OPS-1630,branch_individual,heating_only,Gcal,true,true,1
+MTR-1467,OPS-1808,branch_individual,heating_only,Gcal,true,true,1
+MTR-0315,OPS-0387,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0440,OPS-0540,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0889,OPS-1094,branch_individual,heating_only,Gcal,true,true,1
+MTR-0777, OPS-0965 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0985,OPS-1219,branch_individual,heating_only,Gcal,true,true,1
+MTR-0069,OPS-0087,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1298,OPS-1599,branch_individual,heating_only,Gcal,true,true,1
+MTR-1348,OPS-1659,branch_individual,heating_only,Gcal,true,true,1
+MTR-1474,OPS-1818,branch_individual,heating_only,Gcal,true,true,1
+MTR-0998, OPS-1233 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1291,OPS-1591, whole_building_shared ,heating_and_dhw, Gcal ,true,true,1
+MTR-1588,OPS-1962,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1211,OPS-1492,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0953, OPS-1173 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1141,OPS-1404,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0105,OPS-0128,branch_individual,heating_only,Gcal,true,true,1
+MTR-1480,OPS-1824,branch_individual,heating_only,Gcal,true,true,1
+MTR-0686,OPS-0853,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0060,OPS-0075,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0475,OPS-0585,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-1382, OPS-1702 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1523,OPS-1883,branch_individual,heating_only,Gcal,true,true,1
+MTR-1331,OPS-1637,branch_individual,heating_only,Gcal,true,true,1
+MTR-0224,OPS-0281,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1187,OPS-1461,branch_individual, heating_and_dhw ,Gcal,true,true,1
+MTR-1282,OPS-1582,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1448,OPS-1780,branch_individual,heating_only,Gcal,true,true,1
+MTR-0561,OPS-0689,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1548, OPS-1916 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1386,OPS-1706, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0082,OPS-0102,branch_individual,heating_only,Gcal,true,true,1
+MTR-1509,OPS-1860,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1138,OPS-1401,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0116,OPS-0143, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1368,OPS-1684,branch_individual,heating_only,Gcal,true,true,1
+MTR-0272, OPS-0335 ,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0801,OPS-0993,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1323,OPS-1628,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0620,OPS-0771,branch_individual,heating_only,Gcal,true,true,1
+MTR-0854,OPS-1056,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0185,OPS-0232,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0541,OPS-0663,whole_building_shared, heating_and_dhw ,Gcal,true, true ,1
+MTR-1462,OPS-1801,branch_individual,heating_only,Gcal,true,true,1
+MTR-0191,OPS-0238,branch_individual,heating_only,Gcal,true,true,1
+MTR-0004,OPS-0005,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0928,OPS-1142,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0196,OPS-0243,branch_individual,heating_only,Gcal,true,true,1
+MTR-1093,OPS-1350,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0951,OPS-1170, branch_individual ,heating_only, Gcal ,false,true,1
+MTR-0021,OPS-0029,branch_individual,heating_only,Gcal,true,true,1
+MTR-0458,OPS-0561,branch_individual, heating_only , Gcal ,true, true ,1
+MTR-0058,OPS-0073,branch_individual,heating_only,Gcal,true,true,1
+MTR-1146,OPS-1410,branch_individual,heating_only,Gcal,true,true,1
+MTR-0555,OPS-0681,branch_individual,heating_only,Gcal,true,true,1
+MTR-0784,OPS-0974,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0988,OPS-1222,branch_individual,heating_only,Gcal,true,true,1
+MTR-0879,OPS-1083,branch_individual,heating_only,Gcal,true,true,1
+MTR-1140, OPS-1403 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1618,OPS-1997,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0633, OPS-0786 ,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1494,OPS-1840,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1603,OPS-1981,branch_individual,heating_only,Gcal,true,true,1
+MTR-0965,OPS-1188,branch_individual,heating_only,Gcal,true,true,1
+MTR-0324,OPS-0399,branch_individual,heating_only,Gcal,true,true,1
+MTR-0144,OPS-0178,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1193,OPS-1469,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0706,OPS-0878,branch_individual,heating_only,Gcal,true,true,1
+MTR-0369,OPS-0458,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-0720,OPS-0895,branch_individual,heating_only,Gcal,true,true,1
+MTR-0790, OPS-0981 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0800,OPS-0992,branch_individual,heating_only,Gcal,true,true,1
+MTR-0708,OPS-0881,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1130,OPS-1392,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1370,OPS-1687,branch_individual,heating_only,Gcal,true,true,1
+MTR-0418,OPS-0516,branch_individual,heating_only,Gcal,true,true,1
+MTR-0385,OPS-0475,branch_individual,heating_only,Gcal,true,true,1
+MTR-1589,OPS-1965,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1121,OPS-1383,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0235,OPS-0293,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1107,OPS-1367,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1180,OPS-1450,branch_individual,heating_only,Gcal,true,true,1
+MTR-1575,OPS-1945, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0133,OPS-0162,branch_individual,heating_only,Gcal,true,true,1
+MTR-0364,OPS-0449,branch_individual,heating_only,Gcal,true,true,1
+MTR-1042,OPS-1291,branch_individual,heating_only,Gcal,true,true,1
+MTR-0008,OPS-0012,branch_individual,heating_only,Gcal,true,true,1
+MTR-0832,OPS-1028, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0749,OPS-0929,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0582,OPS-0718,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0732,OPS-0908,branch_individual,heating_only,Gcal,true,true,1
+MTR-0308,OPS-0380,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1487,OPS-1832,branch_individual,heating_only,Gcal,true,true,1
+MTR-0553,OPS-0678,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0989, OPS-1224 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0857,OPS-1059,branch_individual,heating_only,Gcal,true,true,1
+MTR-0657,OPS-0816,branch_individual,heating_only,Gcal,true,true,1
+MTR-0504,OPS-0619,branch_individual,heating_only,Gcal,true,true,1
+MTR-1604,OPS-1982,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0416,OPS-0513,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1045,OPS-1294,branch_individual,heating_only,Gcal,true,true,1
+MTR-0200,OPS-0249, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0944,OPS-1160,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0853,OPS-1055,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0864,OPS-1067,branch_individual,heating_only,Gcal,true,true,1
+MTR-1167,OPS-1435,branch_individual,heating_only,Gcal,true,true,1
+MTR-1079,OPS-1334, branch_individual ,heating_only,Gcal,false,true,1
+MTR-0089,OPS-0112,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0662,OPS-0821,branch_individual,heating_only,Gcal,true,true,1
+MTR-0757,OPS-0938,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0830,OPS-1025,branch_individual,heating_only,Gcal,true,true,1
+MTR-0776,OPS-0963,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-1329,OPS-1634,branch_individual,heating_only,Gcal,true,true,1
+MTR-0681,OPS-0847,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0314,OPS-0386,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0136,OPS-0166, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0158, OPS-0195 ,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0299,OPS-0369,branch_individual,heating_only,Gcal,true,true,1
+MTR-0325,OPS-0400,branch_individual,heating_only,Gcal,true,true,1
+MTR-1237, OPS-1530 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0124,OPS-0152,branch_individual,heating_only,Gcal,false,true,1
+MTR-1440, OPS-1772 ,branch_individual,heating_only,Gcal, false ,true,1
+MTR-0957,OPS-1180,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1189,OPS-1465,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-1391,OPS-1711,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0563,OPS-0691,branch_individual,heating_only,Gcal,true,true,1
+MTR-1577,OPS-1948,branch_individual,heating_only,Gcal,true,true,1
+MTR-0470,OPS-0577,branch_individual,heating_only,Gcal,true,true,1
+MTR-0528,OPS-0646,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0724,OPS-0900,branch_individual,heating_only,Gcal,true,true,1
+MTR-0711,OPS-0885,branch_individual,heating_only,Gcal,true,true,1
+MTR-0452,OPS-0555,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1610,OPS-1989,branch_individual,heating_only,Gcal,true,true,1
+MTR-0271,OPS-0334, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0984,OPS-1218,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1014,OPS-1255,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1367,OPS-1683,branch_individual,heating_only,Gcal,true,true,1
+MTR-0731,OPS-0907,branch_individual,heating_only,Gcal,true,true,1
+MTR-0808,OPS-1001,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1566,OPS-1935,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0846,OPS-1046,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0715,OPS-0890,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0674, OPS-0837 ,branch_individual,heating_only,Gcal,false, true ,1
+MTR-0280,OPS-0346,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0927,OPS-1141,branch_individual,heating_only,Gcal,false,true,1
+MTR-0227,OPS-0285,branch_individual,heating_only,Gcal,true,true,1
+MTR-0535, OPS-0655 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0906,OPS-1117, branch_individual ,heating_only,Gcal,false,true,1
+MTR-1500,OPS-1847,branch_individual,heating_only,Gcal,true,true,1
+MTR-0255,OPS-0317,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1475,OPS-1819,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0858,OPS-1060,branch_individual,heating_only,Gcal,true,true,1
+MTR-0130,OPS-0158,branch_individual,heating_only,Gcal,false,true,1
+MTR-0309,OPS-0381,branch_individual,heating_only,Gcal,true,true,1
+MTR-0445,OPS-0547,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1358,OPS-1673,branch_individual,heating_only,Gcal,true,true,1
+MTR-1486,OPS-1831,branch_individual,heating_only,Gcal,true,true,1
+MTR-1212,OPS-1494,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0730,OPS-0906,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0337,OPS-0416, branch_individual ,heating_only,Gcal, true ,true,1
+MTR-1345,OPS-1655,branch_individual,heating_only,Gcal,true,true,1
+MTR-0743,OPS-0922,branch_individual,heating_only,Gcal,true,true,1
+MTR-0276,OPS-0340,branch_individual,heating_only,Gcal,true,true,1
+MTR-1102,OPS-1360,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1363,OPS-1679,branch_individual,heating_only,Gcal,false,true,1
+MTR-0925,OPS-1138,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0465, OPS-0570 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0907,OPS-1118,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0802,OPS-0995,branch_individual,heating_only,Gcal,true,true,1
+MTR-0257,OPS-0319,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1452,OPS-1789,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1465,OPS-1806,branch_individual,heating_only,Gcal,false,true,1
+MTR-1597,OPS-1974,branch_individual,heating_only,Gcal,true,true,1
+MTR-0670,OPS-0833,branch_individual,heating_only,Gcal,true,true,1
+MTR-1410,OPS-1734,branch_individual,heating_only,Gcal,true,true,1
+MTR-0065,OPS-0083,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0588,OPS-0726,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0362,OPS-0446, branch_individual ,heating_only,Gcal, true ,true,1
+MTR-0236, OPS-0294 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0319, OPS-0392 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1381,OPS-1701, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0446,OPS-0548,branch_individual,heating_only,Gcal,true,true,1
+MTR-1075, OPS-1330 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0417,OPS-0514,branch_individual,heating_only,Gcal,true,true,1
+MTR-1334,OPS-1640,branch_individual,heating_only,Gcal,true,true,1
+MTR-0394,OPS-0487,branch_individual,heating_only,Gcal,true,true,1
+MTR-0695,OPS-0864,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0141,OPS-0174,branch_individual,heating_only,Gcal,true,true,1
+MTR-1197,OPS-1473,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0405,OPS-0498,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0673,OPS-0836,branch_individual,heating_only,Gcal,true,true,1
+MTR-0336,OPS-0415,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0899,OPS-1106,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1377,OPS-1695,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0432,OPS-0532,branch_individual,heating_only,Gcal,true,true,1
+MTR-1394,OPS-1714,branch_individual,heating_only,Gcal,true,true,1
+MTR-1432,OPS-1763, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0278, OPS-0342 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0022,OPS-0031, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0002,OPS-0003, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1018,OPS-1260,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1095,OPS-1352,branch_individual,heating_only,Gcal,true,true,1
+MTR-1590,OPS-1967,branch_individual,heating_only,Gcal,true,true,1
+MTR-0768, OPS-0953 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1444,OPS-1776, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0527,OPS-0644,branch_individual,heating_only,Gcal,true,true,1
+MTR-1277, OPS-1577 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0434,OPS-0534,whole_building_shared, heating_only ,Gcal,true, true ,1
+MTR-0835, OPS-1031 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1135,OPS-1397,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-0295,OPS-0365,branch_individual,heating_only,Gcal,true,true,1
+MTR-0518,OPS-0633,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0347, OPS-0429 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0860,OPS-1063,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1248,OPS-1544,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0805,OPS-0998,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0823,OPS-1017,branch_individual,heating_only,Gcal,true,true,1
+MTR-0256, OPS-0318 ,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0213,OPS-0266,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1519,OPS-1878,branch_individual,heating_only,Gcal,true,true,1
+MTR-1555,OPS-1924,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1078,OPS-1333,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0372, OPS-0461 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0978,OPS-1210,branch_individual,heating_only,Gcal,true,true,1
+MTR-0982,OPS-1216,branch_individual,heating_only,Gcal,true,true,1
+MTR-1390,OPS-1710,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1247, OPS-1541 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1522,OPS-1881,branch_individual,heating_only,Gcal,true,true,1
+MTR-0822,OPS-1016, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-0577,OPS-0712,branch_individual,heating_only,Gcal,true,true,1
+MTR-0665,OPS-0826,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1281,OPS-1581,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0204,OPS-0256,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1065,OPS-1316,branch_individual,heating_only,Gcal,true,true,1
+MTR-0545,OPS-0667, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1058,OPS-1307,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0279,OPS-0343,branch_individual,heating_only,Gcal,true,true,1
+MTR-1183,OPS-1454,branch_individual,heating_only,Gcal,true,true,1
+MTR-0389, OPS-0480 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1226,OPS-1514,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1012,OPS-1252,branch_individual,heating_only,Gcal,true,true,1
+MTR-0206,OPS-0259,branch_individual,heating_only,Gcal,true,true,1
+MTR-1327,OPS-1632,branch_individual,heating_only,Gcal,true,true,1
+MTR-0166,OPS-0205,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-0205,OPS-0258,branch_individual,heating_only,Gcal,true,true,1
+MTR-0739,OPS-0917,branch_individual,heating_and_dhw, Gcal ,true,true,1
+MTR-1218,OPS-1503,whole_building_shared, heating_only ,Gcal, true , true ,1
+MTR-0127,OPS-0155,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0587,OPS-0725,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-0139,OPS-0170,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1420, OPS-1746 ,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-1614,OPS-1993,branch_individual,heating_only,Gcal,true,true,1
+MTR-1524,OPS-1885,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0463,OPS-0567,branch_individual,heating_only,Gcal,true,true,1
+MTR-0675,OPS-0838,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0374,OPS-0463,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1082,OPS-1337,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0011,OPS-0017,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0408,OPS-0501,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1488,OPS-1833,branch_individual,heating_only,Gcal,true,true,1
+MTR-0642, OPS-0795 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1011,OPS-1251,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0145,OPS-0179,branch_individual,heating_only,Gcal,true,true,1
+MTR-1418,OPS-1744,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1119,OPS-1380,branch_individual,heating_only,Gcal,true,true,1
+MTR-0653,OPS-0810,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1268,OPS-1567,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0056,OPS-0070,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0034,OPS-0043,branch_individual,heating_only,Gcal,true,true,1
+MTR-0467,OPS-0573,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1421,OPS-1748,branch_individual,heating_only,Gcal,true,true,1
+MTR-0031,OPS-0040,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-1504,OPS-1852,branch_individual,heating_only,Gcal,true,true,1
+MTR-0728,OPS-0904,branch_individual,heating_only,Gcal,true,true,1
+MTR-1104,OPS-1362, branch_individual ,heating_only,Gcal, false ,true,1
+MTR-0218,OPS-0272,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0181, OPS-0227 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1356, OPS-1670 ,branch_individual,heating_only,Gcal, true , true ,1
+MTR-0009,OPS-0014,whole_building_shared,heating_only, Gcal ,true, true ,1
+MTR-0165,OPS-0203,branch_individual,heating_only,Gcal,true,true,1
+MTR-1616,OPS-1995,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0501,OPS-0616,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-1294,OPS-1594,branch_individual,heating_only,Gcal,true,true,1
+MTR-0481,OPS-0593,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0026,OPS-0035,branch_individual,heating_only,Gcal,true,true,1
+MTR-1335,OPS-1641,branch_individual,heating_only,Gcal,true,true,1
+MTR-1499,OPS-1846,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0666,OPS-0827, whole_building_shared ,heating_and_dhw,Gcal, true ,true,1
+MTR-0260,OPS-0323,branch_individual,heating_only,Gcal,true,true,1
+MTR-0937,OPS-1152, branch_individual , heating_only ,Gcal,true,true,1
+MTR-0972,OPS-1200,branch_individual,heating_only,Gcal,true,true,1
+MTR-1098,OPS-1356,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0580,OPS-0715, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1472,OPS-1816,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0986,OPS-1220,branch_individual,heating_only,Gcal,true,true,1
+MTR-0844,OPS-1043,branch_individual,heating_only,Gcal,true,true,1
+MTR-1501,OPS-1848,branch_individual,heating_only,Gcal,true,true,1
+MTR-1314,OPS-1618,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1041,OPS-1290,branch_individual,heating_only,Gcal,true,true,1
+MTR-0281,OPS-0347,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0259, OPS-0322 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0973,OPS-1201,branch_individual,heating_only,Gcal,true,true,1
+MTR-0169, OPS-0209 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0296,OPS-0366,branch_individual,heating_only,Gcal,true,true,1
+MTR-1512,OPS-1867,branch_individual,heating_only,Gcal,true,true,1
+MTR-0119,OPS-0146,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0576,OPS-0710,branch_individual,heating_only,Gcal,true,true,1
+MTR-0377, OPS-0467 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1564,OPS-1933,branch_individual,heating_only,Gcal,true,true,1
+MTR-1369,OPS-1686,branch_individual,heating_only,Gcal,true,true,1
+MTR-0038,OPS-0047,branch_individual,heating_only,Gcal,true,true,1
+MTR-0946, OPS-1162 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1016,OPS-1257,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0355,OPS-0438,whole_building_shared, heating_and_dhw ,Gcal,true,true,1
+MTR-0104,OPS-0127,whole_building_shared,heating_only, Gcal ,true, true ,1
+MTR-0926,OPS-1140,branch_individual,heating_only,Gcal,true,true,1
+MTR-0266,OPS-0329,branch_individual,heating_only,Gcal,true,true,1
+MTR-0560,OPS-0688,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0873,OPS-1076,branch_individual,heating_only,Gcal,false,true,1
+MTR-0755,OPS-0936,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0829,OPS-1024,branch_individual,heating_only,Gcal,false,true,1
+MTR-0401,OPS-0494,branch_individual,heating_only,Gcal,true,true,1
+MTR-0700,OPS-0871,branch_individual,heating_only,Gcal,true,true,1
+MTR-0094,OPS-0117,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1083,OPS-1339,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1156,OPS-1421,branch_individual,heating_only,Gcal,true,true,1
+MTR-1533,OPS-1899,branch_individual,heating_only,Gcal,true,true,1
+MTR-1022,OPS-1265, branch_individual , heating_only ,Gcal,true,true,1
+MTR-0330,OPS-0406,branch_individual,heating_only,Gcal,true,true,1
+MTR-0788,OPS-0978,branch_individual,heating_only,Gcal,true,true,1
+MTR-0664,OPS-0823,branch_individual,heating_only,Gcal,true,true,1
+MTR-0821,OPS-1015,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0134,OPS-0163,branch_individual,heating_only,Gcal,true,true,1
+MTR-0148,OPS-0183,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1036,OPS-1284,branch_individual,heating_only,Gcal,true,true,1
+MTR-0701,OPS-0872,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1272,OPS-1572,branch_individual,heating_only,Gcal,true,true,1
+MTR-1170,OPS-1439,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0619, OPS-0770 ,branch_individual,heating_only,Gcal,false,true,1
+MTR-0410, OPS-0505 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1202,OPS-1481,branch_individual,heating_only,Gcal,true,true,1
+MTR-1262,OPS-1561,branch_individual,heating_only,Gcal,true,true,1
+MTR-1490,OPS-1836,branch_individual,heating_only,Gcal,true,true,1
+MTR-0945,OPS-1161, whole_building_shared ,heating_only,Gcal,true,true,1
+MTR-0012,OPS-0018,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0159,OPS-0196,branch_individual,heating_only,Gcal,true,true,1
+MTR-0289, OPS-0359 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1430,OPS-1761,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0358,OPS-0442,branch_individual,heating_only,Gcal,true,true,1
+MTR-0733,OPS-0909,branch_individual,heating_only,Gcal,true,true,1
+MTR-0917,OPS-1130,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0575,OPS-0709,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0033,OPS-0042,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1089,OPS-1346,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0812,OPS-1006,branch_individual,heating_only,Gcal,true,true,1
+MTR-0948,OPS-1165,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-0901,OPS-1110,branch_individual,heating_only,Gcal,true,true,1
+MTR-1164,OPS-1432,branch_individual,heating_and_dhw, Gcal ,true, true ,1
+MTR-0778,OPS-0966,branch_individual,heating_only,Gcal,true,true,1
+MTR-0679,OPS-0845,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0959, OPS-1182 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0645,OPS-0798,branch_individual,heating_only,Gcal,true,true,1
+MTR-1442,OPS-1774,branch_individual,heating_only,Gcal,true,true,1
+MTR-1362,OPS-1678,branch_individual,heating_and_dhw, Gcal , true ,true,1
+MTR-0543,OPS-0665,branch_individual,heating_only,Gcal,true,true,1
+MTR-1231,OPS-1522,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0590,OPS-0728,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1233,OPS-1525,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0824,OPS-1018,branch_individual,heating_only,Gcal,true,true,1
+MTR-0151,OPS-0188,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0748,OPS-0928,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0548,OPS-0671,branch_individual,heating_only,Gcal,false,true,1
+MTR-0016,OPS-0024,branch_individual,heating_only,Gcal,true,true,1
+MTR-0919,OPS-1132,branch_individual,heating_only,Gcal,true,true,1
+MTR-1530,OPS-1893,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0687,OPS-0856,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0650, OPS-0804 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0482,OPS-0594,branch_individual,heating_only,Gcal,true,true,1
+MTR-0084,OPS-0107,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-1330,OPS-1635,branch_individual,heating_only,Gcal,true,true,1
+MTR-0496,OPS-0611,branch_individual,heating_only,Gcal,true,true,1
+MTR-1505,OPS-1853,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0371,OPS-0460,branch_individual,heating_and_dhw,Gcal, true ,true,1
+MTR-0447,OPS-0549,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0321,OPS-0396,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1326,OPS-1631,branch_individual,heating_only,Gcal,true,true,1
+MTR-0915,OPS-1128,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1373,OPS-1691,branch_individual,heating_only,Gcal,true,true,1
+MTR-0742,OPS-0921,branch_individual,heating_only,Gcal,true,true,1
+MTR-1274,OPS-1574,branch_individual,heating_only,Gcal,true,true,1
+MTR-0087,OPS-0110,branch_individual,heating_only,Gcal,true,true,1
+MTR-0459, OPS-0562 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1405,OPS-1728,branch_individual,heating_only,Gcal,true,true,1
+MTR-0961, OPS-1184 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0433,OPS-0533,branch_individual,heating_only,Gcal,true,true,1
+MTR-1076,OPS-1331,branch_individual,heating_only,Gcal,true,true,1
+MTR-0039,OPS-0048,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0879,OPS-1083,branch_individual,heating_only,Gcal,true,true,1
+MTR-1587,OPS-1960,branch_individual,heating_only,Gcal,true,true,1
+MTR-0054, OPS-0068 ,branch_individual,heating_only,Gcal,false,true,1
+MTR-0258,OPS-0320,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0974,OPS-1204,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0425,OPS-0524,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1126,OPS-1388,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-1417,OPS-1743,branch_individual,heating_only,Gcal,true,true,1
+MTR-0628,OPS-0781,branch_individual,heating_only,Gcal,true,true,1
+MTR-0929,OPS-1143,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0980,OPS-1214,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0135,OPS-0165,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1060,OPS-1309,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1219,OPS-1504,branch_individual,heating_only,Gcal,true,true,1
+MTR-0636,OPS-0789,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0981,OPS-1215,branch_individual,heating_only,Gcal,true,true,1
+MTR-0242,OPS-0301,branch_individual,heating_only,Gcal,true,true,1
+MTR-0160,OPS-0197,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1379,OPS-1699,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0273,OPS-0336,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0894,OPS-1099,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0242,OPS-0301,branch_individual,heating_only,Gcal,true,true,1
+MTR-0042,OPS-0053,branch_individual,heating_only,Gcal,true,true,1
+MTR-0451,OPS-0554,branch_individual,heating_only,Gcal,true,true,1
+MTR-0586,OPS-0724,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1194,OPS-1470,branch_individual,heating_only,Gcal,true,true,1
+MTR-1293,OPS-1593,branch_individual,heating_only,Gcal,false,true,1
+MTR-0061,OPS-0076,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-1234,OPS-1526,branch_individual,heating_only,Gcal,true,true,1
+MTR-0878,OPS-1082,whole_building_shared,heating_and_dhw, Gcal ,true,true,1
+MTR-0163,OPS-0200,branch_individual,heating_only,Gcal,true,true,1
+MTR-0029,OPS-0038,branch_individual,heating_only,Gcal,false,true,1
+MTR-0403, OPS-0496 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1015,OPS-1256,branch_individual,heating_only,Gcal,true,true,1
+MTR-0045, OPS-0057 ,branch_individual,heating_and_dhw,Gcal,true, true ,1
+MTR-1275,OPS-1575,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0297,OPS-0367, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0211,OPS-0264,whole_building_shared,heating_only, Gcal , true ,true,1
+MTR-1543, OPS-1910 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0448,OPS-0550,branch_individual,heating_only,Gcal,true,true,1
+MTR-0567,OPS-0699,branch_individual,heating_only,Gcal,true,true,1
+MTR-0285,OPS-0354,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1497,OPS-1843,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1117,OPS-1378,branch_individual, heating_only ,Gcal,true, true ,1
+MTR-0997, OPS-1232 ,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0268,OPS-0331,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0921,OPS-1134,branch_individual,heating_only,Gcal,true,true,1
+MTR-1556,OPS-1925,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0659,OPS-0818,branch_individual,heating_only,Gcal,true,true,1
+MTR-1378,OPS-1697,branch_individual,heating_only,Gcal,true,true,1
+MTR-0231,OPS-0289,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0644, OPS-0797 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1131,OPS-1393,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1123,OPS-1385,branch_individual,heating_only,Gcal,true,true,1
+MTR-1346,OPS-1656,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0041,OPS-0052,branch_individual,heating_only,Gcal,true,true,1
+MTR-0911,OPS-1122,whole_building_shared,heating_only,Gcal, true ,true,1
+MTR-1174,OPS-1444,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-1479,OPS-1823,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1606,OPS-1985,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0115,OPS-0142,branch_individual,heating_only,Gcal,true,true,1
+MTR-0655,OPS-0812,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0594,OPS-0732,branch_individual,heating_only,Gcal,true,true,1
+MTR-0933,OPS-1147, branch_individual , heating_only ,Gcal,true,true,1
+MTR-0941,OPS-1156,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0947,OPS-1164,branch_individual,heating_only,Gcal,true,true,1
+MTR-0486,OPS-0600,branch_individual,heating_only,Gcal,true,true,1
+MTR-0484,OPS-0597,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0300,OPS-0370, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0245, OPS-0306 ,whole_building_shared,heating_and_dhw,Gcal,true, true ,1
+MTR-1332,OPS-1638,branch_individual,heating_only,Gcal,true,true,1
+MTR-0304,OPS-0375,branch_individual, heating_only ,Gcal, true ,true,1
+MTR-0627,OPS-0780,branch_individual,heating_only,Gcal,true,true,1
+MTR-0190,OPS-0237,branch_individual,heating_only,Gcal,true,true,1
+MTR-0573,OPS-0706,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0517,OPS-0632,branch_individual,heating_only,Gcal,true,true,1
+MTR-0431,OPS-0531,branch_individual,heating_only,Gcal,true,true,1
+MTR-1315,OPS-1619,branch_individual,heating_only,Gcal,true,true,1
+MTR-0498, OPS-0613 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0698,OPS-0868,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1324,OPS-1629,branch_individual,heating_only,Gcal,true,true,1
+MTR-1481,OPS-1825,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1483,OPS-1827,branch_individual,heating_only,Gcal,true,true,1
+MTR-0025,OPS-0034,branch_individual,heating_only,Gcal,true,true,1
+MTR-0883, OPS-1088 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0747,OPS-0927, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0265,OPS-0328, branch_individual ,heating_only, Gcal ,true,true,1
+MTR-1552,OPS-1920,branch_individual,heating_only,Gcal,true,true,1
+MTR-1205, OPS-1484 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0207,OPS-0260,branch_individual,heating_only,Gcal,true,true,1
+MTR-1168,OPS-1436,whole_building_shared,heating_and_dhw,Gcal,true,true,1
+MTR-0865,OPS-1068,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0229,OPS-0287,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0536,OPS-0656,branch_individual,heating_only,Gcal,false, true ,1
+MTR-0806,OPS-0999,branch_individual,heating_only,Gcal,true,true,1
+MTR-0262,OPS-0325,branch_individual,heating_only,Gcal,true,true,1
+MTR-0667,OPS-0829,branch_individual,heating_only,Gcal,true,true,1
+MTR-1297, OPS-1597 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0349,OPS-0431,branch_individual,heating_only,Gcal,true,true,1
+MTR-1508,OPS-1859,whole_building_shared, heating_only ,Gcal,true,true,1
+MTR-0197,OPS-0244,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0903,OPS-1112,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0100, OPS-0123 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0874,OPS-1077,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0610,OPS-0756,branch_individual,heating_only,Gcal,true,true,1
+MTR-1360,OPS-1675,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1007,OPS-1245,branch_individual,heating_only,Gcal,true,true,1
+MTR-1064,OPS-1315,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0510, OPS-0625 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1572,OPS-1941,branch_individual,heating_only,Gcal,true,true,1
+MTR-0373,OPS-0462,whole_building_shared,heating_only,Gcal,true, true ,1
+MTR-0170,OPS-0210,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1380,OPS-1700,branch_individual,heating_only,Gcal,true,true,1
+MTR-0540,OPS-0662,branch_individual,heating_only,Gcal,true, true ,1
+MTR-1320,OPS-1625,branch_individual,heating_only,Gcal,true,true,1
+MTR-0220, OPS-0277 ,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1554,OPS-1923,branch_individual,heating_only,Gcal,true,true,1
+MTR-0180,OPS-0226,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0967,OPS-1192,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0786,OPS-0976,branch_individual,heating_only,Gcal,true,true,1
+MTR-0761,OPS-0942,branch_individual,heating_only,Gcal,true,true,1
+MTR-1105,OPS-1364,branch_individual,heating_only, Gcal ,true, true ,1
+MTR-0811,OPS-1005, branch_individual ,heating_and_dhw, Gcal ,true,true,1
+MTR-0281,OPS-0347,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1451,OPS-1788,branch_individual,heating_only,Gcal,true,true,1
+MTR-0305,OPS-0376,branch_individual,heating_only,Gcal,true,true,1
+MTR-1228,OPS-1518,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1267,OPS-1566, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0863,OPS-1066, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0406,OPS-0499,branch_individual,heating_only,Gcal,true,true,1
+MTR-1399,OPS-1721,branch_individual,heating_only,Gcal,true,true,1
+MTR-0339,OPS-0418,branch_individual,heating_only,Gcal,true,true,1
+MTR-1046,OPS-1295,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1192,OPS-1468,branch_individual,heating_only,Gcal,true,true,1
+MTR-0083,OPS-0104,branch_individual,heating_only,Gcal,true,true,1
+MTR-1507,OPS-1858, branch_individual ,heating_only,Gcal,true,true,1
+MTR-1615,OPS-1994,branch_individual,heating_only,Gcal,true,true,1
+MTR-0162,OPS-0199,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-0454,OPS-0557,branch_individual,heating_only,Gcal,true,true,1
+MTR-1308, OPS-1612 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1265,OPS-1564,branch_individual,heating_only,Gcal,true,true,1
+MTR-1196,OPS-1472,branch_individual,heating_only,Gcal,true,true,1
+MTR-1157,OPS-1422,branch_individual, heating_and_dhw ,Gcal,true,true,1
+MTR-0737,OPS-0915, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0171,OPS-0211,branch_individual,heating_only,Gcal,true,true,1
+MTR-1171,OPS-1440,branch_individual,heating_only,Gcal,true,true,1
+MTR-0420,OPS-0519,branch_individual,heating_only,Gcal,true,true,1
+MTR-1086,OPS-1343,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1024,OPS-1268,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1127,OPS-1389,branch_individual,heating_only,Gcal,true,true,1
+MTR-0570,OPS-0702, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0329,OPS-0404,branch_individual,heating_only,Gcal,true,true,1
+MTR-0569,OPS-0701,branch_individual,heating_only,Gcal,true,true,1
+MTR-0609, OPS-0755 ,branch_individual,heating_only,Gcal,true, true ,1
+MTR-0723, OPS-0899 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0762,OPS-0944,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0697, OPS-0867 , branch_individual ,heating_only,Gcal,true,true,1
+MTR-0348,OPS-0430,branch_individual,heating_only,Gcal,true,true,1
+MTR-1567,OPS-1936,branch_individual,heating_only,Gcal,true,true,1
+MTR-0487,OPS-0601,branch_individual,heating_only,Gcal,true,true,1
+MTR-1385,OPS-1705,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1019,OPS-1261,branch_individual,heating_only,Gcal,true,true,1
+MTR-1316,OPS-1621,branch_individual,heating_only,Gcal,true,true,1
+MTR-0070,OPS-0088,branch_individual, heating_only ,Gcal,true, true ,1
+MTR-1351,OPS-1663,branch_individual,heating_only, Gcal , true ,true,1
+MTR-0466,OPS-0572,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1132, OPS-1394 ,branch_individual, heating_only ,Gcal, true , true ,1
+MTR-1617,OPS-1996,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0223,OPS-0280,branch_individual,heating_only,Gcal,true,true,1
+MTR-1032,OPS-1278,branch_individual,heating_only,Gcal,true,true,1
+MTR-0924,OPS-1137,branch_individual,heating_only,Gcal,true,true,1
+MTR-1185,OPS-1456,branch_individual,heating_only,Gcal,true,true,1
+MTR-0024,OPS-0033,branch_individual,heating_only,Gcal,true,true,1
+MTR-1311,OPS-1615,branch_individual,heating_only,Gcal,true,true,1
+MTR-0727,OPS-0903,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1306,OPS-1610,branch_individual,heating_only,Gcal,true,true,1
+MTR-1027,OPS-1271,branch_individual,heating_only,Gcal,true,true,1
+MTR-0192,OPS-0239,branch_individual,heating_only,Gcal,true,true,1
+MTR-0949,OPS-1167,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1073,OPS-1328,branch_individual,heating_only,Gcal,true,true,1
+MTR-0301, OPS-0371 ,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0977,OPS-1209,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0847,OPS-1047,branch_individual,heating_only,Gcal,true,true,1
+MTR-1549,OPS-1917,branch_individual,heating_only,Gcal,true,true,1
+MTR-0359,OPS-0443,branch_individual,heating_only,Gcal,true,true,1
+MTR-0168,OPS-0208,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0248,OPS-0310,branch_individual,heating_only,Gcal,true,true,1
+MTR-0862,OPS-1065,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-1579,OPS-1951,branch_individual,heating_only,Gcal,true,true,1
+MTR-1232,OPS-1524,branch_individual,heating_only,Gcal,true,true,1
+MTR-1436,OPS-1768,branch_individual,heating_only,Gcal,true,true,1
+MTR-0075, OPS-0093 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0704,OPS-0876, branch_individual ,heating_and_dhw,Gcal, true ,true,1
+MTR-0792,OPS-0983,branch_individual,heating_only,Gcal,true,true,1
+MTR-0424,OPS-0523,branch_individual,heating_only,Gcal,true,true,1
+MTR-0522,OPS-0638,whole_building_shared, heating_only ,Gcal,true, true ,1
+MTR-0088,OPS-0111,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0338,OPS-0417,branch_individual,heating_only,Gcal,true,true,1
+MTR-1347, OPS-1658 ,branch_individual,heating_only, Gcal ,true,true,1
+MTR-0203,OPS-0253,branch_individual,heating_only,Gcal,true,true,1
+MTR-0759,OPS-0940,branch_individual,heating_only,Gcal,true,true,1
+MTR-1020,OPS-1262,branch_individual,heating_only,Gcal,false,true,1
+MTR-0392,OPS-0484,branch_individual,heating_only,Gcal,true,true,1
+MTR-0395,OPS-0488,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0934,OPS-1148,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0073,OPS-0091,branch_individual,heating_only,Gcal,true,true,1
+MTR-0564,OPS-0692,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0935,OPS-1149,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0781,OPS-0970,branch_individual,heating_only,Gcal,true,true,1
+MTR-0253,OPS-0315, branch_individual ,heating_only,Gcal,false,true,1
+MTR-1511,OPS-1866,branch_individual,heating_only,Gcal,true,true,1
+MTR-1562,OPS-1931,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0390,OPS-0482, branch_individual ,heating_and_dhw,Gcal,true,true,1
+MTR-0328,OPS-0403,branch_individual,heating_only,Gcal,true,true,1
+MTR-0202, OPS-0252 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-1006, OPS-1242 ,branch_individual,heating_only,Gcal,true,true,1
+MTR-0098,OPS-0121,branch_individual,heating_only,Gcal,true,true,1
+MTR-0962,OPS-1185,branch_individual,heating_only,Gcal,true,true,1
+MTR-1072,OPS-1327,branch_individual,heating_only,Gcal,false,true,1
+MTR-1080,OPS-1335,branch_individual,heating_only,Gcal,true,true,1
+MTR-0091,OPS-0114,branch_individual,heating_only,Gcal,true,true,1
+MTR-0426, OPS-0526 ,whole_building_shared, heating_only ,Gcal,true, true ,1
+MTR-1318,OPS-1623,branch_individual,heating_and_dhw,Gcal,true,true,1
+MTR-0533,OPS-0652,branch_individual,heating_only,Gcal,true,true,1
+MTR-0939,OPS-1154,branch_individual, heating_only ,Gcal,false,true,1
+MTR-0488,OPS-0602,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1198,OPS-1475,branch_individual,heating_only,Gcal,true,true,1
+MTR-0199,OPS-0247,branch_individual,heating_only,Gcal,true,true,1
+MTR-0632,OPS-0785,branch_individual,heating_only,Gcal,true,true,1
+MTR-1128,OPS-1390,branch_individual,heating_only, Gcal , true ,true,1
+MTR-0102,OPS-0125,branch_individual, heating_only ,Gcal,true,true,1
+MTR-0770,OPS-0955,whole_building_shared,heating_and_dhw,Gcal, true ,true,1
+MTR-0676,OPS-0839,branch_individual,heating_only,Gcal,true,true,1
+MTR-1162,OPS-1428,branch_individual, heating_only ,Gcal,true,true,1
+MTR-1400,OPS-1722, branch_individual ,heating_only,Gcal,true, true ,1
+MTR-0443,OPS-0545,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1113,OPS-1374,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0791,OPS-0982,branch_individual,heating_only, Gcal ,true,true,1
+MTR-1419,OPS-1745,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1179,OPS-1449,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-1139,OPS-1402, branch_individual ,heating_only,Gcal,true,true,1
+MTR-0530,OPS-0648,branch_individual,heating_only,Gcal,true,true,1
+MTR-0868,OPS-1071,branch_individual,heating_only,Gcal,true,true,1
+MTR-0841,OPS-1040,branch_individual,heating_only,Gcal,true,true,1
+MTR-0030,OPS-0039,branch_individual,heating_only,Gcal,true,true,1
+MTR-0513,OPS-0628,branch_individual,heating_only,Gcal, true ,true,1
+MTR-1142,OPS-1405,branch_individual,heating_only,Gcal,true,true,1
+MTR-1200,OPS-1478,branch_individual,heating_only,Gcal,true,true,1
+MTR-0515,OPS-0630,branch_individual,heating_only,Gcal,true,true,1
+MTR-1576,OPS-1947,branch_individual,heating_only,Gcal,true,true,1
+MTR-0683,OPS-0850,branch_individual,heating_only,Gcal, true ,true,1
+MTR-0897,OPS-1103,whole_building_shared,heating_only, Gcal ,true,true,1
+MTR-1035,OPS-1282,branch_individual,heating_only,Gcal,true,true,1
+MTR-1397,OPS-1719,branch_individual,heating_only,Gcal,true,true,1
+MTR-0067,OPS-0085,whole_building_shared,heating_only,Gcal,true,true,1
+MTR-0108,OPS-0132,branch_individual,heating_only,Gcal, true , true ,1
+MTR-1040,OPS-1289,branch_individual,heating_only,Gcal,true,true,1

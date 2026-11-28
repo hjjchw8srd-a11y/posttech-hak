@@ -52,7 +52,15 @@ def main() -> int:
             if (snapshot.ml_dataset is None or snapshot.ml_dataset.source_sha256 != digest
                     or not snapshot.users):
                 raise ValueError("Use a fresh state path for this source archive")
-            service = ForecastService(uow, build_resource_registry(args.bundle))
+            bundle = args.bundle
+            if (
+                "rooms.csv" in dict(snapshot.ml_dataset.row_counts)
+                and bundle == Path("heat_results/heat_norm")
+            ):
+                from app.services.heat_v2_adapter import DEFAULT_V2_BUNDLE
+
+                bundle = DEFAULT_V2_BUNDLE
+            service = ForecastService(uow, build_resource_registry(bundle))
             outcome = service.refresh("heat")
             print(json.dumps({
                 "status": outcome.status,

@@ -55,6 +55,11 @@ def operation_count(path: Path) -> int:
 
 def import_archive(archive_path: Path, *, created_at: datetime) -> ReadSnapshot:
     source_bytes = archive_path.read_bytes()
+    with ZipFile(BytesIO(source_bytes)) as probe:
+        if "public/rooms.csv" in probe.namelist() and "public/boilers.csv" in probe.namelist():
+            from app.forecast_import.v2 import import_v2_archive
+
+            return import_v2_archive(source_bytes, created_at)
     digest = hashlib.sha256(source_bytes).hexdigest()
     packed = BytesIO()
     with (

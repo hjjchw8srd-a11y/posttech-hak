@@ -49,6 +49,11 @@ class ForecastResult:
     forecast_status: ForecastStatus
     anomaly_status: AnomalyStatus
     model_version: str
+    method_used: str | None = None
+    fallback_reason: str | None = None
+    comfort_status: str | None = None
+    measured_work_temp_c: str | None = None
+    target_indoor_temp_c: str | None = None
 
 
 @dataclass(frozen=True)

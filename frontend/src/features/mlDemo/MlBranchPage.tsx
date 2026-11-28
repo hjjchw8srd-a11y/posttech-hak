@@ -20,6 +20,35 @@ const passportLabels: Record<string, string> = {
   none: "Отсутствует", old_wood_double: "Деревянные со сдвоенным остеклением",
   pvc_double_pane: "ПВХ с двойным стеклопакетом", pvc_triple_energy_saving: "ПВХ с тройным остеклением",
   yes: "Есть", no: "Нет", not_applicable: "Не применяется",
+  true: "Есть", false: "Нет", no_roof: "Крыша вне теплового контура",
+  no_tambour: "Тамбур отсутствует", warehouse: "Склад",
+  metal_profile: "Металлопрофиль", concrete_slab: "Бетонная плита",
+  rolled_bitumen: "Рулонная битумная", sandwich_roof: "Сэндвич-панели",
+  slate_shingle: "Шифер / черепица", mineral_wool: "Минеральная вата",
+  eps_foam: "Пенополистирол", pir_pur: "ПИР / ПУР", wood_fiber: "Древесное волокно",
+  concrete_on_ground: "Бетон по грунту", reinforced_slab: "Железобетон",
+  wood_joist: "Деревянные балки", composite_insulated: "Утеплённая конструкция",
+  poor: "Низкая", standard: "Обычная", tight: "Высокая", partial: "Частично",
+  good: "Хорошее", natural_gas: "Природный газ", lpg: "Сжиженный газ", coal: "Уголь", wood_pellets: "Пеллеты",
+  radiators: "Радиаторы", convectors: "Конвекторы", air_heaters: "Воздушные",
+  registers: "Регистры", underfloor: "Тёплый пол", mixed: "Смешанные",
+  standard_vestibule: "Обычный тамбур", double_vestibule: "Двойной тамбур",
+};
+
+const energyLabels: Record<string, string> = {
+  heated_volume_m3: "Отапливаемый объём, м³", cooled_area_m2: "Охлаждаемая площадь, м²",
+  roof_material: "Материал крыши", roof_insulated: "Утепление крыши", floor_material: "Пол",
+  floor_insulated: "Утепление пола", insulation_material: "Материал утеплителя",
+  has_vestibule: "Тамбур", vestibule_state: "Входная группа", vestibule_heated: "Отопление тамбура",
+  gate_count: "Загрузочные ворота, шт.", gate_total_area_m2: "Площадь ворот, м²",
+  exterior_door_total_area_m2: "Площадь наружных дверей, м²", door_airtightness: "Герметичность дверей",
+  window_airtightness: "Герметичность окон", facade_glazing_ratio: "Доля остекления",
+  last_overhaul_year: "Год капремонта", has_heat_curtain: "Тепловая завеса",
+  curtain_operational: "Завеса исправна", curtain_installed_power_kw: "Мощность завесы, кВт",
+  fuel_type: "Топливо", boiler_count: "Котлы, шт.", boiler_total_power_kw: "Мощность котлов, кВт",
+  heater_units_count: "Отопительные приборы, шт.", dominant_emitter_type: "Тип приборов",
+  target_indoor_temp_c: "Уставка отопления, °C", zonal_control_capable: "Зональное регулирование",
+  hydraulic_balancing_present: "Балансировка", pipe_insulation_state: "Изоляция труб",
 };
 
 function passportLabel(value: string | null | undefined) {
@@ -74,6 +103,12 @@ export function MlBranchPage() {
           <div className="info-item" key={label}><dt>{label}</dt><dd>{value ?? "—"}</dd></div>
         ))}</dl>
         <p className="meta-note">Фотографии и паспорта оборудования отсутствуют в архиве.</p>
+        {data.dataset_version === "energy_v2" ? <details>
+          <summary>Энергетический паспорт v2</summary>
+          <dl className="info-grid">{Object.entries(data.energy_attributes ?? {}).map(([key, value]) => (
+            <div className="info-item" key={key}><dt>{energyLabels[key] ?? key}</dt><dd>{passportLabel(value) ?? "Неизвестно"}</dd></div>
+          ))}</dl>
+        </details> : null}
       </section>
       <nav className="button-row" aria-label="Данные отделения">
         <Link className="secondary-button" to={mlBranchLink(branchId, month, resource)}>
@@ -118,8 +153,15 @@ export function MlBranchPage() {
                       <td>{mlQuantity(row.excess, unit)}</td>
                       <td>{mlMoney(row.excess_cost)}</td>
                       <td><MlForecastStatus status={row.forecast_status} />
+                        {row.method_used ? <p className="meta-note">{row.method_used === "history_norm"
+                          ? "По истории ОПС" : "По паспорту и погоде"}
+                          {row.fallback_reason === "no_branch_history" ? " · Недостаточно истории" : ""}</p> : null}
                         {row.anomaly_status === "above_threshold"
                           ? <StatusBadge tone="warning">Выше порога</StatusBadge> : null}
+                        {row.comfort_status === "below_target" ? <p className="meta-note">
+                          Температура ниже уставки: {row.measured_work_temp_c} °C при цели {row.target_indoor_temp_c} °C.
+                          Нужна проверка условий отопления.
+                        </p> : null}
                       </td>
                     </tr>;
                   })}</tbody>
@@ -130,7 +172,7 @@ export function MlBranchPage() {
         ) : null}
         </details>
       </section>}
-      {!showReadings && resource === "heat" && peers.data ? (
+      {!showReadings && resource === "heat" && peers.data && data.dataset_version !== "energy_v2" ? (
         <BranchHeatOperations branchId={branchId} month={month} />
       ) : null}
     </div>

@@ -135,12 +135,15 @@ export class E2EStack {
   }
 
   async startPrimary(archive = "data/synthetic/heat-operations-demo.zip"): Promise<void> {
-    await assertPortFree(8000);
-    await assertPortFree(5173);
+    const backendPort = Number(process.env.E2E_BACKEND_PORT ?? "8000");
+    const frontendPort = Number(process.env.E2E_FRONTEND_PORT ?? "5173");
+    await assertPortFree(backendPort);
+    await assertPortFree(frontendPort);
     let logs = "";
     const launcher = spawn(
       "pwsh",
-      ["-NoProfile", "-File", "scripts/dev.ps1", "-DataDir", this.dataDir, "-Archive", archive],
+      ["-NoProfile", "-File", "scripts/dev.ps1", "-DataDir", this.dataDir, "-Archive", archive,
+        "-BackendPort", String(backendPort), "-FrontendPort", String(frontendPort)],
       { cwd: REPO_ROOT, env: { ...process.env, OMP_NUM_THREADS: "2" }, stdio: "pipe" },
     );
     this.frontendProc = launcher;
@@ -148,7 +151,7 @@ export class E2EStack {
     launcher.stderr?.on("data", (data: Buffer) => { logs = (logs + data.toString()).slice(-4000); });
     try {
       await Promise.race([
-        waitForUrl("http://127.0.0.1:5173", 60_000),
+        waitForUrl(`http://127.0.0.1:${frontendPort}`, 60_000),
         new Promise<never>((_, reject) => {
           launcher.once("error", reject);
           launcher.once("exit", (code) => reject(new Error(`ML launcher exited ${code}\n${logs}`)));

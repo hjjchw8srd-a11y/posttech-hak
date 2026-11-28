@@ -1,0 +1,119 @@
+{
+  "dataset_version": "energy_v2",
+  "seed": 20260407,
+  "archive_filename": "heat-operations-v2.zip",
+  "archive_sha256": "c6503f0a939c81de2b9975754685622d87070c694c38af17c49a590f6b2bdfbb",
+  "archive_bytes": 25144969,
+  "validation_passed": true,
+  "total_violations": 0,
+  "metrics": {
+    "total_branches": 2000,
+    "warehouse_branches": 145,
+    "new_branches_no_history": 56,
+    "admissible_branches": 1092,
+    "admissible_forecast_intervals": 37559,
+    "rooms_count": 6983,
+    "boilers_count": 691,
+    "heating_seasons_count": 400,
+    "cross_2024_intervals": 32,
+    "cross_2025_intervals": 27
+  },
+  "paired_physics_checks_passed": true,
+  "paired_physics_checks": {
+    "cold_snap_increases_heat": {
+      "passed": true,
+      "q_mild_gcal": 0.112791,
+      "q_frost_gcal": 0.211643
+    },
+    "winter_door_open_increase": {
+      "passed": true,
+      "q_door_low_gcal": 0.209646,
+      "q_door_high_gcal": 0.22662,
+      "t_capped_low_c": 17.88,
+      "t_capped_high_c": 15.19
+    },
+    "curtain_working_vs_broken": {
+      "passed": true,
+      "installed_power_kw": "12.00",
+      "q_curtain_on_gcal": 0.217235,
+      "q_curtain_off_gcal": 0.222626
+    },
+    "overheat_and_underheat": {
+      "passed": true,
+      "q_underheat_gcal": 0.200543,
+      "q_normal_gcal": 0.364625,
+      "q_overheat_gcal": 0.638093,
+      "target_temp_preserved_c": "16.3",
+      "t_work_under_c": 5.0,
+      "t_work_normal_c": 16.3,
+      "t_work_over_c": 17.95
+    }
+  },
+  "public_tables": {
+    "boilers.csv": {
+      "rows": 691,
+      "sha256": "cd481f4291a0db0beedafb5dfb8178fea8045ce1fc0314941714bf8225189ad2",
+      "bytes": 34480
+    },
+    "branches.csv": {
+      "rows": 2000,
+      "sha256": "d9f256ad48093396f1e9db463b4e483fdde3b641ef5919300bdaa3e897e8471c",
+      "bytes": 1215244
+    },
+    "contracts.csv": {
+      "rows": 2000,
+      "sha256": "b2d09b22ca79504fa4f99d0e0ba2c46bd35e944efd7334c8f1d36ca2c0f842a0",
+      "bytes": 146699
+    },
+    "heat_intervals.csv": {
+      "rows": 56290,
+      "sha256": "80a41bb226cd72d09d334819b3b58385083d165b7f418713ce9fee3b01ab473c",
+      "bytes": 11322419
+    },
+    "heat_operation_hours.csv": {
+      "rows": 70908,
+      "sha256": "c52edb1c66a066a4872dbb129abfe436f875adc21fe27a67faef5a465e8e5239",
+      "bytes": 2227729
+    },
+    "heat_room_temperatures.csv": {
+      "rows": 206127,
+      "sha256": "3079cfc39aa6b75dbf6449ff1c018b806f353618d06f7b4a689ee2f626c4d990",
+      "bytes": 17725096
+    },
+    "heating_seasons.csv": {
+      "rows": 400,
+      "sha256": "edccc53095c1bd9d3e0a2a6397e6a308e917d1e67ca68411fb3ef191d188d749",
+      "bytes": 19190
+    },
+    "locations.csv": {
+      "rows": 100,
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "meters.csv": {
+      "rows": 1621,
+      "sha256": "fa914c7a17eea6997ccfd1267b8113b3aa72c124035ad78fa5e41548412f9125",
+      "bytes": 106060
+    },
+    "readings.csv": {
+      "rows": 58885,
+      "sha256": "11fc1c51d1e967428e19703fdcfe94aec3ac251e3eae018e8e435b869e5d429a",
+      "bytes": 2984852
+    },
+    "rooms.csv": {
+      "rows": 6983,
+      "sha256": "faa9e84765e9ef57899c1db7c33e6d8f354875e2746d77fb0eb4c9a159100268",
+      "bytes": 497716
+    },
+    "tariffs.csv": {
+      "rows": 5081,
+      "sha256": "2f3dffd3d6e329f092e3a2f4a4a2395bc1d6ccbc75c09f47cad7047df62739ae",
+      "bytes": 310887
+    },
+    "weather_daily.csv": {
+      "rows": 109600,
+      "sha256": "e7334fbdb11884bde717513a525e2a1f996def25e0c4af26adc0fc4005b963d9",
+      "bytes": 6791100
+    }
+  }
+}

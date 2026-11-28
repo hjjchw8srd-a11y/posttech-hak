@@ -1,0 +1,21 @@
+{
+  "n": 12519,
+  "label_definition": "Synthetic latent supply: overheat delivered > 1.20 * counterfactual; underheat delivered < 0.90 * counterfactual. These are engineering labels, not legal claim criteria.",
+  "overheat": {
+    "tp": 1,
+    "fp": 932,
+    "fn": 0,
+    "tn": 11586,
+    "fpr": 0.07445278798530117,
+    "fnr": 0.0
+  },
+  "underheat": {
+    "tp": 8,
+    "fp": 9,
+    "fn": 0,
+    "tn": 12502,
+    "fpr": 0.0007193669570777716,
+    "fnr": 0.0
+  },
+  "comfort_threshold_c": 1.5
+}

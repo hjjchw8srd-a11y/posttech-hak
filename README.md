@@ -76,3 +76,12 @@ npm --prefix frontend run build
 ```
 
 Полный перечень лицензий зависимостей приведён в [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Датасет energy_v2
+
+Подготовлены 2 000 синтетических ОПС за 2023–2025 годы, новые теплотехнические признаки, обратимые дефекты, контролируемые пропуски, очистка, KNN и проверенная модель.
+
+- [Инструкция и воспроизводимый запуск](docs/DATASET_V2_USAGE.md).
+- [Полный архив с данными, моделью и отчётами](outputs/energy-v2/energy-v2-complete.zip).
+- [Итог проверки DS-02–DS-06](tasks/reports/DATASET_V2_FINAL.md).
+- [Контрольные суммы](outputs/energy-v2/release_manifest.json).

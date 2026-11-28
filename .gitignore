@@ -1,4 +1,5 @@
 .venv/
+.ml-deps/
 .ml-demo/
 .app-data/
 __pycache__/

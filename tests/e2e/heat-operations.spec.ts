@@ -23,7 +23,7 @@ async function openBranch(page: Page, sourceId: string) {
 test("employee correction, peer review, engineering task and fixed-rent claims share the live archive", async ({ browser }) => {
   test.setTimeout(300_000);
   const stack = new E2EStack();
-  const baseURL = "http://127.0.0.1:5173";
+  const baseURL = `http://127.0.0.1:${process.env.E2E_FRONTEND_PORT ?? "5173"}`;
   const employee = await browser.newPage({ baseURL, acceptDownloads: true });
   const manager = await browser.newPage({ baseURL });
   const engineer = await browser.newPage({ baseURL });
@@ -109,7 +109,10 @@ test("employee correction, peer review, engineering task and fixed-rent claims s
     await expect(finance.getByText("Расчётные требования").locator("..")).toContainText(/1\s800,00\s₽/u);
     await expect(finance.getByText("Полученный перерасчёт").locator("..")).toContainText(/600,00\s₽/u);
   } finally {
-    await Promise.all([employee.close(), manager.close(), engineer.close()]);
-    await stack.stop();
+    try {
+      await Promise.all([employee.close(), manager.close(), engineer.close()]);
+    } finally {
+      await stack.stop();
+    }
   }
 });

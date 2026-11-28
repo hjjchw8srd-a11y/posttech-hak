@@ -79,7 +79,7 @@ def financial_decisions(snapshot) -> dict[str, dict]:
 
 
 def case_dto(row, drafts, decisions):
-    episode = row["episode_id"]
+    episode = row["episode_id"] if pd.notna(row["episode_id"]) else None
     draft = drafts.get(episode)
     decision = decisions.get(episode, {})
     return HeatQualityCaseDTO(

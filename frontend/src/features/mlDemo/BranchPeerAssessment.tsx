@@ -35,6 +35,12 @@ export function BranchPeerAssessment({ data }: { data: Peer }) {
   return (
     <>
       <PeerAssessmentStatus data={data} />
+      {data.method_used ? <p className="meta-note">
+        {data.method_used === "peer_exact" ? "Точные исторические аналоги"
+          : data.method_used === "peer_relaxed" ? "Расширенный подбор исторических аналогов"
+            : data.method_used === "history_norm" ? "Оценка по истории ОПС" : "Оценка по паспорту и погоде"}
+        {data.fallback_reason === "no_branch_history" ? " · Недостаточно истории" : ""}
+      </p> : null}
       <dl className="info-grid">
         <div className="info-item"><dt>Факт</dt><dd>{mlQuantity(data.actual, "Гкал")}</dd></div>
         <div className="info-item"><dt>Ожидаемый расход</dt><dd>{mlQuantity(data.expected, "Гкал")}</dd></div>

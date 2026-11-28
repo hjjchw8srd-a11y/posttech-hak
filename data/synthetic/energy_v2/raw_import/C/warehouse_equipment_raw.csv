@@ -1,0 +1,163 @@
+branch_id,heater_units_count,dominant_emitter_type,_source_version
+OPS-1310,12,registers,1
+OPS-0355,13,air_heaters,1
+OPS-1080,11,registers,1
+OPS-0640,8, convectors ,1
+OPS-0207,9,air_heaters,1
+OPS-1283,12,registers,1
+OPS-0373,8,air_heaters,1
+OPS-0966,9,radiators,1
+OPS-0630,6,air_heaters,1
+OPS-0877,11,air_heaters,1
+OPS-1488,14,registers,1
+OPS-1734,6,air_heaters,1
+OPS-1422,13,registers,1
+OPS-0593,5,air_heaters,1
+OPS-1022,10,air_heaters,1
+OPS-1885,8,air_heaters,1
+OPS-0456,8,registers,1
+OPS-0699,5,registers,1
+OPS-0341, 9 ,registers,1
+OPS-1871,15,radiators,1
+OPS-0864,10,registers,1
+OPS-1429,9,air_heaters,1
+OPS-1032,14,air_heaters,1
+OPS-0020, 6 , air_heaters ,1
+OPS-0309,17, registers ,1
+OPS-0513,5,air_heaters,1
+OPS-1056,8,registers,1
+OPS-0754,15,air_heaters,1
+OPS-1970,13,convectors,1
+OPS-0002,14,air_heaters,1
+OPS-1469,9,air_heaters,1
+OPS-1123,9,registers,1
+OPS-1918,14,convectors,1
+OPS-1578, 13 ,registers,1
+OPS-1239,9,radiators,1
+OPS-0293,14,air_heaters,1
+OPS-0143,7, air_heaters ,1
+OPS-0666,16,air_heaters,1
+OPS-0287,14,air_heaters,1
+OPS-0384,7,registers,1
+OPS-0183,8,registers,1
+OPS-0270,11,registers,1
+OPS-0149,11,air_heaters,1
+OPS-1596,15,registers,1
+OPS-1659,6,air_heaters,1
+OPS-1446,8,radiators,1
+OPS-0389,9,registers,1
+OPS-0288,11,convectors,1
+OPS-1478,16,registers,1
+OPS-0243,8,air_heaters,1
+OPS-0185, 13 ,convectors,1
+OPS-1346,6,air_heaters,1
+OPS-1892,10,registers,1
+OPS-1137,11,registers,1
+OPS-0959,12,registers,1
+OPS-0620,11,air_heaters,1
+OPS-1509,13,radiators,1
+OPS-0920,16,air_heaters,1
+OPS-1381,12,air_heaters,1
+OPS-1644,14,air_heaters,1
+OPS-1813,13, air_heaters ,1
+OPS-1130,13,convectors,1
+OPS-0316,12,registers,1
+OPS-0798,12,convectors,1
+OPS-1798,6,convectors,1
+OPS-0602, 7 ,air_heaters,1
+OPS-1585,7,registers,1
+OPS-1717,10,convectors,1
+OPS-0063,12,registers,1
+OPS-1241,9,registers,1
+OPS-0559,6,air_heaters,1
+OPS-1547,9,registers,1
+OPS-1711,15,registers,1
+OPS-1339,6,convectors,1
+OPS-1021,9, air_heaters ,1
+OPS-0655,11,air_heaters,1
+OPS-0284, 10 ,air_heaters,1
+OPS-1456,9,convectors,1
+OPS-1893,9,air_heaters,1
+OPS-0194,12,radiators,1
+OPS-0224,12,registers,1
+OPS-0038,9,registers,1
+OPS-1976,12,registers,1
+OPS-1725,7,registers,1
+OPS-1258,6,registers,1
+OPS-1485,6,registers,1
+OPS-0624,18,radiators,1
+OPS-1207,8,air_heaters,1
+OPS-1031,13,radiators,1
+OPS-1536,7, radiators ,1
+OPS-1529, 15 ,radiators,1
+OPS-1086,7,registers,1
+OPS-0689,8,radiators,1
+OPS-0177,5, registers ,1
+OPS-1001,6,registers,1
+OPS-1879,6,air_heaters,1
+OPS-0323,14,air_heaters,1
+OPS-1827,15,air_heaters,1
+OPS-1219,9,registers,1
+OPS-0550,13,convectors,1
+OPS-0464,15,registers,1
+OPS-1373,9,radiators,1
+OPS-0346,7,air_heaters,1
+OPS-1593,8, registers ,1
+OPS-0839,12,registers,1
+OPS-0542,13,air_heaters,1
+OPS-0635,12,air_heaters,1
+OPS-0709,7,radiators,1
+OPS-1685, 7 ,air_heaters,1
+OPS-1054,16,registers,1
+OPS-0823, 6 ,radiators,1
+OPS-1560,9,radiators,1
+OPS-0927,14, radiators ,1
+OPS-0158,9,registers,1
+OPS-1107,11,air_heaters,1
+OPS-0402,15,air_heaters,1
+OPS-1946,12,air_heaters,1
+OPS-0697,9,convectors,1
+OPS-0619,10, convectors ,1
+OPS-0332,9,air_heaters,1
+OPS-1440,6,air_heaters,1
+OPS-1321, 12 ,air_heaters,1
+OPS-1967,11,registers,1
+OPS-0512,6,registers,1
+OPS-0375,9,air_heaters,1
+OPS-0046,14,registers,1
+OPS-0027,11,registers,1
+OPS-0822,8,radiators,1
+OPS-0350,6,air_heaters,1
+OPS-1257, 15 ,air_heaters,1
+OPS-0651,13,air_heaters,1
+OPS-0119,12,air_heaters,1
+OPS-0818,7,air_heaters,1
+OPS-0626,9,radiators,1
+OPS-1012,10,air_heaters,1
+OPS-1450,13,air_heaters,1
+OPS-1136,13,registers,1
+OPS-0225,5,air_heaters,1
+OPS-0641,12,registers,1
+OPS-1031,13,radiators,1
+OPS-0173,12,air_heaters,1
+OPS-0832, 7 ,registers,1
+OPS-0039,9,radiators,1
+OPS-0349, 12 ,air_heaters,1
+OPS-1476,6,registers,1
+OPS-1549,12, convectors ,1
+OPS-0654,15,air_heaters,1
+OPS-1552,10,radiators,1
+OPS-1260,13,radiators,1
+OPS-0729,9,registers,1
+OPS-0221,6,registers,1
+OPS-1255,7,air_heaters,1
+OPS-0415, 14 ,air_heaters,1
+OPS-0142,14,registers,1
+OPS-1847,8,air_heaters,1
+OPS-1452,14,registers,1
+OPS-1009,11,registers,1
+OPS-1953,12,air_heaters,1
+OPS-0779,11,registers,1
+OPS-0885,7,air_heaters,1
+OPS-1786,13,radiators,1
+OPS-0484, 13 ,convectors,1

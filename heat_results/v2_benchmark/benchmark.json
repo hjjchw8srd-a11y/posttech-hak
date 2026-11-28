@@ -1,0 +1,1145 @@
+{
+  "metrics": {
+    "A_clean": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.2884855158433985,
+      "rmse": 0.7410005834172323,
+      "wape": 10.045601849602225,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.5562739905330943,
+          "rmse": 1.1037174642318952,
+          "wape": 9.818083498698932
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.17463002907509187,
+          "rmse": 0.4535358969609174,
+          "wape": 9.534139428232974
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.3894453493713499,
+          "rmse": 0.9238916349200231,
+          "wape": 10.26454893421768
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.6191891068527069,
+          "rmse": 1.2642633478950032,
+          "wape": 19.989249829582445
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 0.6390832090432044,
+          "rmse": 1.3776610892141303,
+          "wape": 20.541589588085948
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.2922083059349248,
+          "rmse": 0.7726655402331737,
+          "wape": 10.239539721145917
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.4712021027886091,
+          "rmse": 1.094231808817291,
+          "wape": 14.264594479419298
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.22869161835915972,
+          "rmse": 0.6094143881588961,
+          "wape": 8.574733561007383
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.3004486133171423,
+          "rmse": 0.7570646701055243,
+          "wape": 9.212774745787963
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.2836266317379368,
+          "rmse": 0.6170508566002834,
+          "wape": 9.192832740788798
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.37750840975090816,
+          "rmse": 0.9638352124434169,
+          "wape": 11.456278085274011
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.1871530832495079,
+          "rmse": 0.46185537833636897,
+          "wape": 9.587230601380464
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.24892319839879012,
+          "rmse": 0.6775096633478316,
+          "wape": 13.568538146924029
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.3203932136026408,
+          "rmse": 0.6565476765694349,
+          "wape": 9.462605607519547
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.2534691853751457,
+          "rmse": 0.5501602365498637,
+          "wape": 6.716432506224994
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25338345071024954,
+          "rmse": 0.5538412235786293,
+          "wape": 6.8441298496256495
+        }
+      }
+    },
+    "A_masked": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.2970967217476648,
+      "rmse": 0.7597142199651679,
+      "wape": 10.345460044237416,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.5750991763044914,
+          "rmse": 1.1470586923794237,
+          "wape": 10.150342868950938
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.18200785567217553,
+          "rmse": 0.4760853759197214,
+          "wape": 9.936940869809062
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.39915023791722115,
+          "rmse": 0.942323910299411,
+          "wape": 10.520339133127557
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.6790045931422836,
+          "rmse": 1.3587713608045373,
+          "wape": 21.92027007184381
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 0.6614874564463279,
+          "rmse": 1.4055592944764692,
+          "wape": 21.26171311609088
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.29689556723399296,
+          "rmse": 0.7765371036066253,
+          "wape": 10.403790350852134
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.4741863313233582,
+          "rmse": 1.0952336384529593,
+          "wape": 14.354935353600851
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.2422285088957265,
+          "rmse": 0.6396338654142615,
+          "wape": 9.082295798873426
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.3151250324756773,
+          "rmse": 0.7966465338275905,
+          "wape": 9.662803595279195
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.2751550876986404,
+          "rmse": 0.5885299838835503,
+          "wape": 8.91825525512647
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.376157874977613,
+          "rmse": 0.963241921060799,
+          "wape": 11.415293297843949
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.18286291221756495,
+          "rmse": 0.44481550896834615,
+          "wape": 9.367459394363987
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.2616649538564255,
+          "rmse": 0.7072444338911947,
+          "wape": 14.263077651870962
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.3245858837370161,
+          "rmse": 0.6728545908967754,
+          "wape": 9.586433398620091
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.2452038898279857,
+          "rmse": 0.5241254118226206,
+          "wape": 6.497418508115757
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.2485241381470515,
+          "rmse": 0.5080397523100014,
+          "wape": 6.7128751600663215
+        }
+      }
+    },
+    "B_clean": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.24891127523019094,
+      "rmse": 0.8143745246678215,
+      "wape": 8.66755323756568,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.46312198572772584,
+          "rmse": 1.0271689887708582,
+          "wape": 8.173976140068255
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.1477990770913198,
+          "rmse": 0.48907693485159714,
+          "wape": 8.069270879791588
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.33857116762096573,
+          "rmse": 1.019407051731513,
+          "wape": 8.923666243210976
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.9235733589405732,
+          "rmse": 1.8629207231684797,
+          "wape": 29.815670856434146
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 1.0491152192732627,
+          "rmse": 2.0447635344241664,
+          "wape": 33.720952076319165
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.221412358672463,
+          "rmse": 0.6204756462692349,
+          "wape": 7.75871388777084
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.37843683659358557,
+          "rmse": 1.065018291844482,
+          "wape": 11.456332597275203
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.17770242101186542,
+          "rmse": 0.5007147690778053,
+          "wape": 6.662906687422441
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.2986202709617258,
+          "rmse": 1.0658356107401188,
+          "wape": 9.156711560497586
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.3051253050918165,
+          "rmse": 0.8784030915083626,
+          "wape": 9.889642159142987
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.18256023318086753,
+          "rmse": 0.39760989338137365,
+          "wape": 5.540170085250543
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.0940933631156536,
+          "rmse": 0.1996346066813488,
+          "wape": 4.8200903484264135
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.23116987836950242,
+          "rmse": 0.7485640693849978,
+          "wape": 12.600823600423524
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.2423371992670567,
+          "rmse": 0.6549993568050588,
+          "wape": 7.157271887596972
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.3676927014378441,
+          "rmse": 1.1643106624188257,
+          "wape": 9.743129953188292
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25563562952166846,
+          "rmse": 0.7174282454305609,
+          "wape": 6.904963357839068
+        }
+      }
+    },
+    "D_knn": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.24891127523019094,
+      "rmse": 0.8143745246678215,
+      "wape": 8.66755323756568,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.46312198572772584,
+          "rmse": 1.0271689887708582,
+          "wape": 8.173976140068255
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.1477990770913198,
+          "rmse": 0.48907693485159714,
+          "wape": 8.069270879791588
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.33857116762096573,
+          "rmse": 1.019407051731513,
+          "wape": 8.923666243210976
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.9235733589405732,
+          "rmse": 1.8629207231684797,
+          "wape": 29.815670856434146
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 1.0491152192732627,
+          "rmse": 2.0447635344241664,
+          "wape": 33.720952076319165
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.221412358672463,
+          "rmse": 0.6204756462692349,
+          "wape": 7.75871388777084
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.37843683659358557,
+          "rmse": 1.065018291844482,
+          "wape": 11.456332597275203
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.17770242101186542,
+          "rmse": 0.5007147690778053,
+          "wape": 6.662906687422441
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.2986202709617258,
+          "rmse": 1.0658356107401188,
+          "wape": 9.156711560497586
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.3051253050918165,
+          "rmse": 0.8784030915083626,
+          "wape": 9.889642159142987
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.18256023318086753,
+          "rmse": 0.39760989338137365,
+          "wape": 5.540170085250543
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.0940933631156536,
+          "rmse": 0.1996346066813488,
+          "wape": 4.8200903484264135
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.23116987836950242,
+          "rmse": 0.7485640693849978,
+          "wape": 12.600823600423524
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.2423371992670567,
+          "rmse": 0.6549993568050588,
+          "wape": 7.157271887596972
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.3676927014378441,
+          "rmse": 1.1643106624188257,
+          "wape": 9.743129953188292
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25563562952166846,
+          "rmse": 0.7174282454305609,
+          "wape": 6.904963357839068
+        }
+      }
+    },
+    "D_group": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.24891127523019094,
+      "rmse": 0.8143745246678215,
+      "wape": 8.66755323756568,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.46312198572772584,
+          "rmse": 1.0271689887708582,
+          "wape": 8.173976140068255
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.1477990770913198,
+          "rmse": 0.48907693485159714,
+          "wape": 8.069270879791588
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.33857116762096573,
+          "rmse": 1.019407051731513,
+          "wape": 8.923666243210976
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.9235733589405732,
+          "rmse": 1.8629207231684797,
+          "wape": 29.815670856434146
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 1.0491152192732627,
+          "rmse": 2.0447635344241664,
+          "wape": 33.720952076319165
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.221412358672463,
+          "rmse": 0.6204756462692349,
+          "wape": 7.75871388777084
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.37843683659358557,
+          "rmse": 1.065018291844482,
+          "wape": 11.456332597275203
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.17770242101186542,
+          "rmse": 0.5007147690778053,
+          "wape": 6.662906687422441
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.2986202709617258,
+          "rmse": 1.0658356107401188,
+          "wape": 9.156711560497586
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.3051253050918165,
+          "rmse": 0.8784030915083626,
+          "wape": 9.889642159142987
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.18256023318086753,
+          "rmse": 0.39760989338137365,
+          "wape": 5.540170085250543
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.0940933631156536,
+          "rmse": 0.1996346066813488,
+          "wape": 4.8200903484264135
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.23116987836950242,
+          "rmse": 0.7485640693849978,
+          "wape": 12.600823600423524
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.2423371992670567,
+          "rmse": 0.6549993568050588,
+          "wape": 7.157271887596972
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.3676927014378441,
+          "rmse": 1.1643106624188257,
+          "wape": 9.743129953188292
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25563562952166846,
+          "rmse": 0.7174282454305609,
+          "wape": 6.904963357839068
+        }
+      }
+    },
+    "D_native": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.24891127523019094,
+      "rmse": 0.8143745246678215,
+      "wape": 8.66755323756568,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.46312198572772584,
+          "rmse": 1.0271689887708582,
+          "wape": 8.173976140068255
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.1477990770913198,
+          "rmse": 0.48907693485159714,
+          "wape": 8.069270879791588
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.33857116762096573,
+          "rmse": 1.019407051731513,
+          "wape": 8.923666243210976
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.9235733589405732,
+          "rmse": 1.8629207231684797,
+          "wape": 29.815670856434146
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 1.0491152192732627,
+          "rmse": 2.0447635344241664,
+          "wape": 33.720952076319165
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.221412358672463,
+          "rmse": 0.6204756462692349,
+          "wape": 7.75871388777084
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.37843683659358557,
+          "rmse": 1.065018291844482,
+          "wape": 11.456332597275203
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.17770242101186542,
+          "rmse": 0.5007147690778053,
+          "wape": 6.662906687422441
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.2986202709617258,
+          "rmse": 1.0658356107401188,
+          "wape": 9.156711560497586
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.3051253050918165,
+          "rmse": 0.8784030915083626,
+          "wape": 9.889642159142987
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.18256023318086753,
+          "rmse": 0.39760989338137365,
+          "wape": 5.540170085250543
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.0940933631156536,
+          "rmse": 0.1996346066813488,
+          "wape": 4.8200903484264135
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.23116987836950242,
+          "rmse": 0.7485640693849978,
+          "wape": 12.600823600423524
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.2423371992670567,
+          "rmse": 0.6549993568050588,
+          "wape": 7.157271887596972
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.3676927014378441,
+          "rmse": 1.1643106624188257,
+          "wape": 9.743129953188292
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25563562952166846,
+          "rmse": 0.7174282454305609,
+          "wape": 6.904963357839068
+        }
+      }
+    },
+    "C": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.24891127523019094,
+      "rmse": 0.8143745246678215,
+      "wape": 8.66755323756568,
+      "slices": {
+        "warehouse": {
+          "status": "ok",
+          "n": 1682,
+          "coverage": 1.0,
+          "mae": 0.46312198572772584,
+          "rmse": 1.0271689887708582,
+          "wape": 8.173976140068255
+        },
+        "embedded": {
+          "status": "ok",
+          "n": 5997,
+          "coverage": 1.0,
+          "mae": 0.1477990770913198,
+          "rmse": 0.48907693485159714,
+          "wape": 8.069270879791588
+        },
+        "detached": {
+          "status": "ok",
+          "n": 6763,
+          "coverage": 1.0,
+          "mae": 0.33857116762096573,
+          "rmse": 1.019407051731513,
+          "wape": 8.923666243210976
+        },
+        "unseen_branches": {
+          "status": "ok",
+          "n": 1235,
+          "coverage": 1.0,
+          "mae": 0.9235733589405732,
+          "rmse": 1.8629207231684797,
+          "wape": 29.815670856434146
+        },
+        "new_branches": {
+          "status": "ok",
+          "n": 849,
+          "coverage": 1.0,
+          "mae": 1.0491152192732627,
+          "rmse": 2.0447635344241664,
+          "wape": 33.720952076319165
+        },
+        "temperate_continental": {
+          "status": "ok",
+          "n": 2491,
+          "coverage": 1.0,
+          "mae": 0.221412358672463,
+          "rmse": 0.6204756462692349,
+          "wape": 7.75871388777084
+        },
+        "temperate_humid": {
+          "status": "ok",
+          "n": 694,
+          "coverage": 1.0,
+          "mae": 0.37843683659358557,
+          "rmse": 1.065018291844482,
+          "wape": 11.456332597275203
+        },
+        "continental_moderate": {
+          "status": "ok",
+          "n": 1777,
+          "coverage": 1.0,
+          "mae": 0.17770242101186542,
+          "rmse": 0.5007147690778053,
+          "wape": 6.662906687422441
+        },
+        "continental_cold": {
+          "status": "ok",
+          "n": 3689,
+          "coverage": 1.0,
+          "mae": 0.2986202709617258,
+          "rmse": 1.0658356107401188,
+          "wape": 9.156711560497586
+        },
+        "subarctic_maritime": {
+          "status": "ok",
+          "n": 338,
+          "coverage": 1.0,
+          "mae": 0.3051253050918165,
+          "rmse": 0.8784030915083626,
+          "wape": 9.889642159142987
+        },
+        "arctic_subarctic": {
+          "status": "ok",
+          "n": 505,
+          "coverage": 1.0,
+          "mae": 0.18256023318086753,
+          "rmse": 0.39760989338137365,
+          "wape": 5.540170085250543
+        },
+        "maritime_mild": {
+          "status": "ok",
+          "n": 343,
+          "coverage": 1.0,
+          "mae": 0.0940933631156536,
+          "rmse": 0.1996346066813488,
+          "wape": 4.8200903484264135
+        },
+        "southern_mild": {
+          "status": "ok",
+          "n": 1930,
+          "coverage": 1.0,
+          "mae": 0.23116987836950242,
+          "rmse": 0.7485640693849978,
+          "wape": 12.600823600423524
+        },
+        "subarctic_continental": {
+          "status": "ok",
+          "n": 428,
+          "coverage": 1.0,
+          "mae": 0.2423371992670567,
+          "rmse": 0.6549993568050588,
+          "wape": 7.157271887596972
+        },
+        "extreme_continental": {
+          "status": "ok",
+          "n": 202,
+          "coverage": 1.0,
+          "mae": 0.3676927014378441,
+          "rmse": 1.1643106624188257,
+          "wape": 9.743129953188292
+        },
+        "far_east_monsoon": {
+          "status": "ok",
+          "n": 363,
+          "coverage": 1.0,
+          "mae": 0.25563562952166846,
+          "rmse": 0.7174282454305609,
+          "wape": 6.904963357839068
+        }
+      }
+    },
+    "forced_cold_start": {
+      "status": "ok",
+      "n": 12760,
+      "coverage": 1.0,
+      "mae": 0.39246053231703953,
+      "rmse": 0.9263950562730205,
+      "wape": 13.666205174335595
+    },
+    "cross_boundary_eval": {
+      "status": "ok",
+      "n": 23,
+      "coverage": 1.0,
+      "mae": 0.6247521318476359,
+      "rmse": 0.9413672903502384,
+      "wape": 4.540191990450163
+    },
+    "peers": {
+      "n": 1034,
+      "methods": {
+        "peer_exact": 484,
+        "peer_relaxed": 418,
+        "history_norm": 97,
+        "passport_weather_cold_start": 35
+      }
+    },
+    "alerts": {
+      "controlled_overheat_count": 1,
+      "controlled_overheat_detected": 1,
+      "other_interval_alert_rate": 0.07516263030018026,
+      "note": "Other intervals are not completely labelled; this rate is not a measured false-positive rate."
+    }
+  },
+  "comparisons": {
+    "A_clean": {
+      "status": "ok",
+      "ci": [
+        -22.148722709170645,
+        -4.486503548508578
+      ],
+      "low_cluster_count": false
+    },
+    "B_clean": {
+      "status": "ok",
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "low_cluster_count": false
+    }
+  },
+  "selection": {
+    "family": "core_residual",
+    "rounds": 400,
+    "leaves": 31,
+    "scores": {
+      "B_clean": 0.14125226108080527,
+      "D_knn": 0.14125226108080527,
+      "D_group": 0.14125226108080527,
+      "D_native": 0.14125226108080527
+    },
+    "best_d": "D_knn",
+    "nondegrading_validation": true
+  },
+  "validation_trials": [
+    {
+      "case": "A_clean",
+      "family": "A",
+      "rounds": 200,
+      "leaves": 15,
+      "validation_mae": 0.21519477701788292
+    },
+    {
+      "case": "A_clean",
+      "family": "A",
+      "rounds": 400,
+      "leaves": 31,
+      "validation_mae": 0.2070745848028132
+    },
+    {
+      "case": "A_masked",
+      "family": "A",
+      "rounds": 200,
+      "leaves": 15,
+      "validation_mae": 0.21930373039032994
+    },
+    {
+      "case": "A_masked",
+      "family": "A",
+      "rounds": 400,
+      "leaves": 31,
+      "validation_mae": 0.21208555481331506
+    },
+    {
+      "family": "core",
+      "rounds": 200,
+      "leaves": 15,
+      "scores": {
+        "B_clean": 0.18340280429910488,
+        "D_knn": 0.18340280429910488,
+        "D_group": 0.18340280429910488,
+        "D_native": 0.18340280429910488
+      },
+      "best_d": "D_knn",
+      "nondegrading_validation": true
+    },
+    {
+      "family": "core",
+      "rounds": 400,
+      "leaves": 31,
+      "scores": {
+        "B_clean": 0.16752155682144665,
+        "D_knn": 0.16752155682144665,
+        "D_group": 0.16752155682144665,
+        "D_native": 0.16752155682144665
+      },
+      "best_d": "D_knn",
+      "nondegrading_validation": true
+    },
+    {
+      "family": "core_residual",
+      "rounds": 200,
+      "leaves": 15,
+      "scores": {
+        "B_clean": 0.1518924070745625,
+        "D_knn": 0.1518924070745625,
+        "D_group": 0.1518924070745625,
+        "D_native": 0.1518924070745625
+      },
+      "best_d": "D_knn",
+      "nondegrading_validation": true
+    },
+    {
+      "family": "core_residual",
+      "rounds": 400,
+      "leaves": 31,
+      "scores": {
+        "B_clean": 0.14125226108080527,
+        "D_knn": 0.14125226108080527,
+        "D_group": 0.14125226108080527,
+        "D_native": 0.14125226108080527
+      },
+      "best_d": "D_knn",
+      "nondegrading_validation": true
+    },
+    {
+      "family": "full",
+      "rounds": 200,
+      "leaves": 15,
+      "scores": {
+        "B_clean": 0.13432561455528055,
+        "D_knn": 0.1416996163371291,
+        "D_group": 0.14186035963793767,
+        "D_native": 0.1383454431615974
+      },
+      "best_d": "D_native",
+      "nondegrading_validation": false
+    },
+    {
+      "family": "full",
+      "rounds": 400,
+      "leaves": 31,
+      "scores": {
+        "B_clean": 0.12228893250364302,
+        "D_knn": 0.13150946698474708,
+        "D_group": 0.13021244043171254,
+        "D_native": 0.12826334675761505
+      },
+      "best_d": "D_native",
+      "nondegrading_validation": false
+    }
+  ],
+  "selected_strategy": "D_knn",
+  "c_max_prediction_difference": 0.0,
+  "acceptance_threshold_percent": 0.0,
+  "acceptance_passed": true,
+  "selection_protocol": "Before test: best validation candidate with D validation MAE <= B validation MAE; compare mandatory-only and full feature sets, then freeze."
+}

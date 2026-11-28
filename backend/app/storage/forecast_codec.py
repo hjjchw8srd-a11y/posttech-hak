@@ -2,7 +2,7 @@ import base64
 import csv
 import hashlib
 import re
-from dataclasses import asdict, fields
+from dataclasses import MISSING, asdict, fields
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
@@ -11,6 +11,7 @@ from uuid import UUID
 from zipfile import ZipFile
 
 from tools.energy_dataset.config import PUBLIC_TABLE_SCHEMAS
+from tools.energy_dataset_v2.config import V2_PUBLIC_TABLE_SCHEMAS
 
 from app.domain.forecasts import (
     ForecastBatch,
@@ -91,8 +92,13 @@ def validate_ml_section(dataset: MlDemoDataset, batches: tuple[ForecastBatch, ..
         or any(not key for key in dataset.branch_ids)
         or len(dataset.row_counts) != len(dict(dataset.row_counts))
         or any(type(count) is not int or count < 0 for _, count in dataset.row_counts)
-        or any(key not in PUBLIC_TABLE_SCHEMAS and key not in OPERATIONS_TABLES
-               for key, _ in dataset.row_counts)
+        or any(
+            key not in (
+                V2_PUBLIC_TABLE_SCHEMAS
+                if "rooms.csv" in dict(dataset.row_counts) else PUBLIC_TABLE_SCHEMAS
+            ) and key not in OPERATIONS_TABLES
+            for key, _ in dataset.row_counts
+        )
         or dict(dataset.row_counts).get("branches.csv") != len(dataset.branch_ids)
     ):
         raise ValueError("Invalid ML source manifest")
@@ -168,7 +174,9 @@ def decode_ml_section(section: dict) -> tuple[MlDemoDataset, tuple[ForecastBatch
         batch = dict(raw_batch)
         rows = []
         for record in batch.pop("results"):
-            if set(record) != {field.name for field in fields(ForecastResult)}:
+            allowed = {field.name for field in fields(ForecastResult)}
+            required = {field.name for field in fields(ForecastResult) if field.default is MISSING}
+            if not required <= set(record) <= allowed:
                 raise ValueError("Invalid forecast fields")
             row = dict(record)
             row["branch_id"] = UUID(row["branch_id"])

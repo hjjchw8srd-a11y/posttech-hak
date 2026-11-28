@@ -1,0 +1,33 @@
+{
+  "family": "A",
+  "features": [
+    "object_type",
+    "placement_type",
+    "total_area_m2",
+    "heated_area_m2",
+    "avg_ceiling_height_m",
+    "building_floors",
+    "build_year",
+    "wall_material",
+    "insulation_level",
+    "window_type",
+    "adjacent_heated_spaces",
+    "heating_type",
+    "weather_automation",
+    "climate_profile",
+    "duration_days",
+    "hdd_18",
+    "area_hdd",
+    "hdd_per_day",
+    "cold_share",
+    "cold_hdd",
+    "smooth_cold_hdd",
+    "degree_days_12",
+    "degree_days_15",
+    "month_cos",
+    "month_sin"
+  ],
+  "rounds": 400,
+  "leaves": 31,
+  "train_end": "2024-01-01"
+}

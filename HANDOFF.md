@@ -1,3 +1,5 @@
+Текущая версия для alex017: датасет energy_v2 и интеграция DS-02–DS-06. Итог: [DATASET_V2_FINAL](tasks/reports/DATASET_V2_FINAL.md); запуск: [DATASET_V2_USAGE](docs/DATASET_V2_USAGE.md); полный архив: [energy-v2-complete.zip](outputs/energy-v2/energy-v2-complete.zip). Все данные синтетические. Статусы реализации IN_REVIEW. Ниже сохранена история предыдущих передач.
+
 # Передача ветки molget
 
 Для продолжения разработки на другом компьютере начните с [краткой передачи molget](docs/molget_handoff.md). Записи по этапам интеграции ниже относятся к истории сайта, на котором собран нынешний сценарий.

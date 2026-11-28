@@ -1,0 +1,653 @@
+{
+  "dataset_version": "energy_v2",
+  "is_synthetic": true,
+  "seed": 20260405,
+  "corruption_seed": 20260406,
+  "independent_seed": 20260407,
+  "post_validation": {
+    "C_native": {
+      "passed": true,
+      "violations": 0
+    },
+    "D_knn": {
+      "passed": true,
+      "violations": 0
+    },
+    "D_group": {
+      "passed": true,
+      "violations": 0
+    }
+  },
+  "acceptance_passed": true,
+  "files": {
+    "dataset/public/boilers.csv": {
+      "sha256": "44689adeb65a1d1de63ef57791505567d86ef50a4572a3a808c1992f30a2cd38",
+      "bytes": 32093
+    },
+    "dataset/public/branches.csv": {
+      "sha256": "7f0824f1ff38c8c1dfae3e357546f4862f057708f83174da4bde32434bf12d11",
+      "bytes": 1214164
+    },
+    "dataset/public/contracts.csv": {
+      "sha256": "4cba2024f82e2e78b87f6b769bc5cf4783412f93d8c31766568d98c214584c70",
+      "bytes": 147079
+    },
+    "dataset/public/heat_intervals.csv": {
+      "sha256": "064c4515419dcd5c882b4ad6c0687ff839695b3f980d3e75101684cefa53ecd0",
+      "bytes": 11371673
+    },
+    "dataset/public/heat_operation_hours.csv": {
+      "sha256": "253a0fc57395eaa5ada861b50ca1650022698fefbec0e7c2d5fcc95560a9b420",
+      "bytes": 2214215
+    },
+    "dataset/public/heat_room_temperatures.csv": {
+      "sha256": "d146d3c6cbff9cf4c411e0cc3dcb398ef2168a2a4f093f287001e89df0aa0da3",
+      "bytes": 17406520
+    },
+    "dataset/public/heating_seasons.csv": {
+      "sha256": "b60b4a3afe36d3921fcd60dd95082133a76981d5efe2fb5723a1c50e51f78a72",
+      "bytes": 19190
+    },
+    "dataset/public/locations.csv": {
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "dataset/public/meters.csv": {
+      "sha256": "b8589d27ef38149b74465bd6c2c60602a48afd152985ed0eef60ed41b1ba2c82",
+      "bytes": 106971
+    },
+    "dataset/public/readings.csv": {
+      "sha256": "93e0520a9fbca536f9e869e8791ba55d48d6dfce5a56879bdce323ead3c15eea",
+      "bytes": 2988890
+    },
+    "dataset/public/rooms.csv": {
+      "sha256": "51c52aa883f41d84e5294f60945d19bf322b31096b009c940e02d5bbb7faa069",
+      "bytes": 489427
+    },
+    "dataset/public/tariffs.csv": {
+      "sha256": "6a494a0e9f97f7e585654e54e053a9b6dd966cbcaae08e2660f63da553ba0441",
+      "bytes": 306835
+    },
+    "dataset/public/weather_daily.csv": {
+      "sha256": "dadd331d654b101d12aad16a9ebd52fae7134d53a31d427e365589340686e347",
+      "bytes": 6790123
+    },
+    "dataset/raw_import/C/boilers_raw.csv": {
+      "sha256": "a4a18fdcb4a14f23399a0fb4a56942849b473f571b43aa874bb1037a75372abd",
+      "bytes": 34247
+    },
+    "dataset/raw_import/C/branches_raw.csv": {
+      "sha256": "cb803f7b8087621f0fa6938d6cf6dc67bca391b2b0844046400d5903b19f4981",
+      "bytes": 1211638
+    },
+    "dataset/raw_import/C/contracts_raw.csv": {
+      "sha256": "80704151294bdb59198866388c8a75aa764cab368813cc73af051a7baa23aa8a",
+      "bytes": 152773
+    },
+    "dataset/raw_import/C/heat_intervals_raw.csv": {
+      "sha256": "5ecb8e56361b0bca77fadc85b8040427603041dbf1607e71a60324c98273ff92",
+      "bytes": 11794285
+    },
+    "dataset/raw_import/C/heat_operation_hours_raw.csv": {
+      "sha256": "08575da589b181791f730e0051fe85b85786e5b0d6e6d9ec6d684c1a378a176a",
+      "bytes": 2412249
+    },
+    "dataset/raw_import/C/heat_room_temperatures_raw.csv": {
+      "sha256": "57461e0239f9296bbf846de852e8a15170adcf23b9270132d3d67be9816cb564",
+      "bytes": 18194449
+    },
+    "dataset/raw_import/C/heating_seasons_raw.csv": {
+      "sha256": "4ed4661f6da40505eb3a190e2e34b45f93f6f2bc0073ec69434d84ffdb4048aa",
+      "bytes": 20352
+    },
+    "dataset/raw_import/C/locations_raw.csv": {
+      "sha256": "46936d9b786d80540510d33f80bd5f9bd9001216f9c05dcf043307c3e7b96ebd",
+      "bytes": 16909
+    },
+    "dataset/raw_import/C/meters_raw.csv": {
+      "sha256": "d4e6715e8d05e4ceb870681d133a709215eddd92bb9f7dae0bcaa9d8eba1b410",
+      "bytes": 112334
+    },
+    "dataset/raw_import/C/readings_raw.csv": {
+      "sha256": "720f0e7bb7b4ac5711433d1a3a2648a80c25c5bea94b4789f6bf15e9dc5a6a1e",
+      "bytes": 3169733
+    },
+    "dataset/raw_import/C/rooms_raw.csv": {
+      "sha256": "b89ed2c728b178397771773d87ff71a258f8323bdb40409953179fcf79735e05",
+      "bytes": 519149
+    },
+    "dataset/raw_import/C/schema.json": {
+      "sha256": "38cf5b3f9411ec180697e6f30f6f11c015f334542c6656142a05cab8817c1f5a",
+      "bytes": 7792
+    },
+    "dataset/raw_import/C/tariffs_raw.csv": {
+      "sha256": "92e842503dabe865a33b1c155ef817caff7ffe527dd375a3dd984d877c160e36",
+      "bytes": 322628
+    },
+    "dataset/raw_import/C/warehouse_equipment_raw.csv": {
+      "sha256": "1b2b6cb8171a13511a3d16275763293ec50fafb69a6caa7ece72b2535d495197",
+      "bytes": 4083
+    },
+    "dataset/raw_import/C/weather_daily_raw.csv": {
+      "sha256": "be1d549b3cdbaa93875004b134de2350318c5a109c55cdfb4fbf77bf80f414e7",
+      "bytes": 7234197
+    },
+    "dataset/raw_import/D/boilers_raw.csv": {
+      "sha256": "747bbc74167b1422bd2fe8b7b81e705255b3812c11314feca907a051d2f5b594",
+      "bytes": 32754
+    },
+    "dataset/raw_import/D/branches_raw.csv": {
+      "sha256": "448536195f5fa96d0fa3c2896c62e001d3f5f8851263bec406aec353e4b16c5e",
+      "bytes": 1172786
+    },
+    "dataset/raw_import/D/contracts_raw.csv": {
+      "sha256": "ede22a0b35b64a8781010bb20c527ccb1ce0d9f172cb1301f4c070bca2b64cbd",
+      "bytes": 153160
+    },
+    "dataset/raw_import/D/heat_intervals_raw.csv": {
+      "sha256": "7b196bb19632088d06b79c7c6aa26e798eddd94b9a1e54d30deb3ea18cc0115e",
+      "bytes": 11785469
+    },
+    "dataset/raw_import/D/heat_operation_hours_raw.csv": {
+      "sha256": "e3b356825186fdf332ff5f0002f4713a1614c51d3b6558457dfaad82cab01ffd",
+      "bytes": 2378616
+    },
+    "dataset/raw_import/D/heat_room_temperatures_raw.csv": {
+      "sha256": "fc4becd1786af2bfb8f171ece9d353f2876cdec834a4c40a0965edb694ac7c4c",
+      "bytes": 18194472
+    },
+    "dataset/raw_import/D/heating_seasons_raw.csv": {
+      "sha256": "746f2278b74c3ca7458a40bb200cfc540dfcab2e3c265e9ad89e411f04b516b7",
+      "bytes": 20164
+    },
+    "dataset/raw_import/D/locations_raw.csv": {
+      "sha256": "a014237158c77e16d97508a5b859a959e9484882ddcbcb6d15245114e113b42e",
+      "bytes": 16925
+    },
+    "dataset/raw_import/D/meters_raw.csv": {
+      "sha256": "de837a8627fcdb3b01ae0e364dc4f3e1fbbfeeba6598392b0d521f71092d0c28",
+      "bytes": 112588
+    },
+    "dataset/raw_import/D/readings_raw.csv": {
+      "sha256": "7df6fef153a7fddca5cd595b281a7be8c9f0981a67c8d55bf8a0795e9ecd5c47",
+      "bytes": 3170497
+    },
+    "dataset/raw_import/D/rooms_raw.csv": {
+      "sha256": "4cffdcca2460c6f133eed01227acd4d730589e3ff8c5a4a2ed1c1f5a050f1d48",
+      "bytes": 512250
+    },
+    "dataset/raw_import/D/schema.json": {
+      "sha256": "38cf5b3f9411ec180697e6f30f6f11c015f334542c6656142a05cab8817c1f5a",
+      "bytes": 7792
+    },
+    "dataset/raw_import/D/tariffs_raw.csv": {
+      "sha256": "b96bfe51941f197ffbb0b59119326034a096d695821bbb01f98278dd031114f8",
+      "bytes": 323346
+    },
+    "dataset/raw_import/D/warehouse_equipment_raw.csv": {
+      "sha256": "5a4ff14422126aebb53d0d871d31ba35c4d0c4fed85f7f50812facf8083822c6",
+      "bytes": 3878
+    },
+    "dataset/raw_import/D/weather_daily_raw.csv": {
+      "sha256": "29cd0ef92d03a1a7c3892914af7ecd43d8e5795c68f9c1931989490c5f603d2d",
+      "bytes": 7239989
+    },
+    "dataset/raw_import/raw_branches_manifest.csv": {
+      "sha256": "254b8a273d74548cf9d5414a8b62bc2d241e8337c93dadf55226c583f10ae6d9",
+      "bytes": 1720
+    },
+    "dataset/evaluation/admissible_universe.csv": {
+      "sha256": "f3b6481c95ca0e105618cbeed0de0d7e46c7ecb259709d96cb816ba2f54d1efc",
+      "bytes": 247415
+    },
+    "dataset/evaluation/branches_full_truth.csv": {
+      "sha256": "05b05f3558d3bafe297656a427c0c9cc9abd662f43aeab89625cac4617e8f97a",
+      "bytes": 342488
+    },
+    "dataset/evaluation/corruption_report.json": {
+      "sha256": "58d0d60af3da9ec170cd5e4e4b10a3c89eb74517f3fab3b3ccc3694ae940b498",
+      "bytes": 4407
+    },
+    "dataset/evaluation/masked_values.json": {
+      "sha256": "02001463145e18d973de6d632731d0aebae1b256c6db6d1bf6c73479e802f036",
+      "bytes": 1370030
+    },
+    "dataset/evaluation/missing_readings_truth.csv": {
+      "sha256": "85c9f18d01ad4747d0b4dd6d12fed9cffb75e29d623220511c2b3c4d7d4d2c89",
+      "bytes": 92200
+    },
+    "dataset/evaluation/monthly_heat_truth.csv": {
+      "sha256": "2c1a26643934f702f528564c26b987c2c7f77db02b7abd943ebd6ad796545b15",
+      "bytes": 3272297
+    },
+    "dataset/evaluation/scenarios_truth.json": {
+      "sha256": "a5e9c6e4f157162587cd3c5fb6e6b9ddb4f8576b451f01cd405402880d1d60a6",
+      "bytes": 2316
+    },
+    "dataset/ASSUMPTIONS.md": {
+      "sha256": "a5b7706a55d168536f1387c8200ab19bbc428757d7b6e5d8b0936df9f0c3595f",
+      "bytes": 2927
+    },
+    "dataset/DATA_DICTIONARY.md": {
+      "sha256": "c9f1dbf1f8c18372625e35469e9fd117967ca007d352f1c7e467e942172896bd",
+      "bytes": 5549
+    },
+    "dataset/manifest.json": {
+      "sha256": "a524d8aebcbf448048cad526db85b3c1c126ceb4050975b422e6773579ce334b",
+      "bytes": 3687
+    },
+    "dataset/validation_report.json": {
+      "sha256": "12621434abe720bf9735be2bea5fa2d4f2d13b472fb4fada1e071e5888cf9691",
+      "bytes": 2215
+    },
+    "dataset/VALIDATION_REPORT.md": {
+      "sha256": "38b2ba7bbe9a558e6f3e5e7e0f33908e9474a07179646fc25bc60f25aa575d90",
+      "bytes": 2086
+    },
+    "cleaned/C_native/boilers.csv": {
+      "sha256": "44689adeb65a1d1de63ef57791505567d86ef50a4572a3a808c1992f30a2cd38",
+      "bytes": 32093
+    },
+    "cleaned/C_native/branches.csv": {
+      "sha256": "7f0824f1ff38c8c1dfae3e357546f4862f057708f83174da4bde32434bf12d11",
+      "bytes": 1214164
+    },
+    "cleaned/C_native/cleaning_report.json": {
+      "sha256": "a153531cf4eb0ac902d3618466586e4954244cf119b921965214657353546db5",
+      "bytes": 29477
+    },
+    "cleaned/C_native/contracts.csv": {
+      "sha256": "4cba2024f82e2e78b87f6b769bc5cf4783412f93d8c31766568d98c214584c70",
+      "bytes": 147079
+    },
+    "cleaned/C_native/heat_intervals.csv": {
+      "sha256": "064c4515419dcd5c882b4ad6c0687ff839695b3f980d3e75101684cefa53ecd0",
+      "bytes": 11371673
+    },
+    "cleaned/C_native/heat_operation_hours.csv": {
+      "sha256": "253a0fc57395eaa5ada861b50ca1650022698fefbec0e7c2d5fcc95560a9b420",
+      "bytes": 2214215
+    },
+    "cleaned/C_native/heat_room_temperatures.csv": {
+      "sha256": "2a6b3b5912c27de1a7df6097092695054e93909e1cdd9a77136531efe3509c66",
+      "bytes": 17406520
+    },
+    "cleaned/C_native/heating_seasons.csv": {
+      "sha256": "b60b4a3afe36d3921fcd60dd95082133a76981d5efe2fb5723a1c50e51f78a72",
+      "bytes": 19190
+    },
+    "cleaned/C_native/imputation.json": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    "cleaned/C_native/locations.csv": {
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "cleaned/C_native/meters.csv": {
+      "sha256": "b8589d27ef38149b74465bd6c2c60602a48afd152985ed0eef60ed41b1ba2c82",
+      "bytes": 106971
+    },
+    "cleaned/C_native/readings.csv": {
+      "sha256": "93e0520a9fbca536f9e869e8791ba55d48d6dfce5a56879bdce323ead3c15eea",
+      "bytes": 2988890
+    },
+    "cleaned/C_native/rooms.csv": {
+      "sha256": "51c52aa883f41d84e5294f60945d19bf322b31096b009c940e02d5bbb7faa069",
+      "bytes": 489427
+    },
+    "cleaned/C_native/tariffs.csv": {
+      "sha256": "6a494a0e9f97f7e585654e54e053a9b6dd966cbcaae08e2660f63da553ba0441",
+      "bytes": 306835
+    },
+    "cleaned/C_native/weather_daily.csv": {
+      "sha256": "dadd331d654b101d12aad16a9ebd52fae7134d53a31d427e365589340686e347",
+      "bytes": 6790123
+    },
+    "cleaned/D_knn/boilers.csv": {
+      "sha256": "8df10d4c31096aae6a2800e4e8979bd378ece3ab1a933238f18e922bd299c176",
+      "bytes": 32095
+    },
+    "cleaned/D_knn/branches.csv": {
+      "sha256": "58e7b739a8464d700d088dbb96984c7e34bbc17793922e941f59356afa648396",
+      "bytes": 1214171
+    },
+    "cleaned/D_knn/cleaning_report.json": {
+      "sha256": "07948bd73ee19dc0c35e7617e7ed2bed4b08320ecf0e11681a0141a7831ca3eb",
+      "bytes": 29478
+    },
+    "cleaned/D_knn/contracts.csv": {
+      "sha256": "4cba2024f82e2e78b87f6b769bc5cf4783412f93d8c31766568d98c214584c70",
+      "bytes": 147079
+    },
+    "cleaned/D_knn/heat_intervals.csv": {
+      "sha256": "064c4515419dcd5c882b4ad6c0687ff839695b3f980d3e75101684cefa53ecd0",
+      "bytes": 11371673
+    },
+    "cleaned/D_knn/heat_operation_hours.csv": {
+      "sha256": "387b141294acc25e4d0e4ca64d96a8cf8883df89c45d7eca9ca48a19f4c35425",
+      "bytes": 2214197
+    },
+    "cleaned/D_knn/heat_room_temperatures.csv": {
+      "sha256": "2a6b3b5912c27de1a7df6097092695054e93909e1cdd9a77136531efe3509c66",
+      "bytes": 17406520
+    },
+    "cleaned/D_knn/heating_seasons.csv": {
+      "sha256": "b60b4a3afe36d3921fcd60dd95082133a76981d5efe2fb5723a1c50e51f78a72",
+      "bytes": 19190
+    },
+    "cleaned/D_knn/imputation.json": {
+      "sha256": "2c6b97a045b9bd8d4c384d5948f2f1bf4afc22d55f7386ea0e49227531f386fe",
+      "bytes": 2338941
+    },
+    "cleaned/D_knn/locations.csv": {
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "cleaned/D_knn/meters.csv": {
+      "sha256": "b8589d27ef38149b74465bd6c2c60602a48afd152985ed0eef60ed41b1ba2c82",
+      "bytes": 106971
+    },
+    "cleaned/D_knn/readings.csv": {
+      "sha256": "93e0520a9fbca536f9e869e8791ba55d48d6dfce5a56879bdce323ead3c15eea",
+      "bytes": 2988890
+    },
+    "cleaned/D_knn/rooms.csv": {
+      "sha256": "af94e1f7c7ad196e4253d982bbcdc3cac65e5f50c9453f880a9f43498d66ed51",
+      "bytes": 489302
+    },
+    "cleaned/D_knn/tariffs.csv": {
+      "sha256": "6a494a0e9f97f7e585654e54e053a9b6dd966cbcaae08e2660f63da553ba0441",
+      "bytes": 306835
+    },
+    "cleaned/D_knn/weather_daily.csv": {
+      "sha256": "dadd331d654b101d12aad16a9ebd52fae7134d53a31d427e365589340686e347",
+      "bytes": 6790123
+    },
+    "cleaned/D_group/boilers.csv": {
+      "sha256": "9550a7fa0b1429a6fecd3e6e217986e2cae613b3e49b3ab93f6524d9f9cbe49c",
+      "bytes": 32132
+    },
+    "cleaned/D_group/branches.csv": {
+      "sha256": "a07088b1928c2ddae3410b884b37cd9f4ae238a1f15d2f2b00e604c02366eead",
+      "bytes": 1213033
+    },
+    "cleaned/D_group/cleaning_report.json": {
+      "sha256": "15fa631ae6784796db8b8f21d4b0a2d4f66d00f05ec32faa38d00769f413e8c5",
+      "bytes": 29480
+    },
+    "cleaned/D_group/contracts.csv": {
+      "sha256": "4cba2024f82e2e78b87f6b769bc5cf4783412f93d8c31766568d98c214584c70",
+      "bytes": 147079
+    },
+    "cleaned/D_group/heat_intervals.csv": {
+      "sha256": "064c4515419dcd5c882b4ad6c0687ff839695b3f980d3e75101684cefa53ecd0",
+      "bytes": 11371673
+    },
+    "cleaned/D_group/heat_operation_hours.csv": {
+      "sha256": "bc6646d7ae5b36d6eed9bc877872fb76484a4e2afc949c1513d99ceb3e20dc2e",
+      "bytes": 2212415
+    },
+    "cleaned/D_group/heat_room_temperatures.csv": {
+      "sha256": "2a6b3b5912c27de1a7df6097092695054e93909e1cdd9a77136531efe3509c66",
+      "bytes": 17406520
+    },
+    "cleaned/D_group/heating_seasons.csv": {
+      "sha256": "b60b4a3afe36d3921fcd60dd95082133a76981d5efe2fb5723a1c50e51f78a72",
+      "bytes": 19190
+    },
+    "cleaned/D_group/imputation.json": {
+      "sha256": "8eb2fb098a3b817e547bbaa000dbf8f6e56dc3a21742824d1dd665647422fcac",
+      "bytes": 2401951
+    },
+    "cleaned/D_group/locations.csv": {
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "cleaned/D_group/meters.csv": {
+      "sha256": "b8589d27ef38149b74465bd6c2c60602a48afd152985ed0eef60ed41b1ba2c82",
+      "bytes": 106971
+    },
+    "cleaned/D_group/readings.csv": {
+      "sha256": "93e0520a9fbca536f9e869e8791ba55d48d6dfce5a56879bdce323ead3c15eea",
+      "bytes": 2988890
+    },
+    "cleaned/D_group/rooms.csv": {
+      "sha256": "bda6087fcb2ad279494b311a30ad13eeeb4ce3d0264390d15ea7ffd0aa994320",
+      "bytes": 489343
+    },
+    "cleaned/D_group/tariffs.csv": {
+      "sha256": "6a494a0e9f97f7e585654e54e053a9b6dd966cbcaae08e2660f63da553ba0441",
+      "bytes": 306835
+    },
+    "cleaned/D_group/weather_daily.csv": {
+      "sha256": "dadd331d654b101d12aad16a9ebd52fae7134d53a31d427e365589340686e347",
+      "bytes": 6790123
+    },
+    "cleaned/D_native/boilers.csv": {
+      "sha256": "ff30dd0d4b897e49897bdf20cd5e7c6df8100096d5f4a3dcbd34d014851038ae",
+      "bytes": 30638
+    },
+    "cleaned/D_native/branches.csv": {
+      "sha256": "325a140efd98e9a3707014049191bde3ccbd906f422872fa2a9523241ed1f029",
+      "bytes": 1170275
+    },
+    "cleaned/D_native/cleaning_report.json": {
+      "sha256": "a153531cf4eb0ac902d3618466586e4954244cf119b921965214657353546db5",
+      "bytes": 29477
+    },
+    "cleaned/D_native/contracts.csv": {
+      "sha256": "4cba2024f82e2e78b87f6b769bc5cf4783412f93d8c31766568d98c214584c70",
+      "bytes": 147079
+    },
+    "cleaned/D_native/heat_intervals.csv": {
+      "sha256": "064c4515419dcd5c882b4ad6c0687ff839695b3f980d3e75101684cefa53ecd0",
+      "bytes": 11371673
+    },
+    "cleaned/D_native/heat_operation_hours.csv": {
+      "sha256": "471fab2f346bdbe5fdaf9ad413990d40289b6c43c5ed9d2902e6540908e58f40",
+      "bytes": 2182879
+    },
+    "cleaned/D_native/heat_room_temperatures.csv": {
+      "sha256": "2a6b3b5912c27de1a7df6097092695054e93909e1cdd9a77136531efe3509c66",
+      "bytes": 17406520
+    },
+    "cleaned/D_native/heating_seasons.csv": {
+      "sha256": "b60b4a3afe36d3921fcd60dd95082133a76981d5efe2fb5723a1c50e51f78a72",
+      "bytes": 19190
+    },
+    "cleaned/D_native/imputation.json": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    "cleaned/D_native/locations.csv": {
+      "sha256": "d9da526baa347dfa79d3b246580bbc5e64b18e69048672ef8f98099a63ec6979",
+      "bytes": 16501
+    },
+    "cleaned/D_native/meters.csv": {
+      "sha256": "b8589d27ef38149b74465bd6c2c60602a48afd152985ed0eef60ed41b1ba2c82",
+      "bytes": 106971
+    },
+    "cleaned/D_native/readings.csv": {
+      "sha256": "93e0520a9fbca536f9e869e8791ba55d48d6dfce5a56879bdce323ead3c15eea",
+      "bytes": 2988890
+    },
+    "cleaned/D_native/rooms.csv": {
+      "sha256": "63a40d179b3769f6cdf2d1190a3dfba85d30f392491620dbae248cd8243b43e4",
+      "bytes": 483103
+    },
+    "cleaned/D_native/tariffs.csv": {
+      "sha256": "6a494a0e9f97f7e585654e54e053a9b6dd966cbcaae08e2660f63da553ba0441",
+      "bytes": 306835
+    },
+    "cleaned/D_native/weather_daily.csv": {
+      "sha256": "dadd331d654b101d12aad16a9ebd52fae7134d53a31d427e365589340686e347",
+      "bytes": 6790123
+    },
+    "evaluation_results/alerts.json": {
+      "sha256": "7829519b958ce64a0888722b027769c4217758071855c8a276211447ad3bb7c8",
+      "bytes": 514
+    },
+    "evaluation_results/baseline_A/model.joblib": {
+      "sha256": "76c545ea2dd9cb5c7a8ae341b236ec19eb9cfd12514cc34b191b611f121a057e",
+      "bytes": 2315160
+    },
+    "evaluation_results/baseline_A/model.json": {
+      "sha256": "1dcb7a70753cf56c8d60ef030a75c8e70c7a413ef40e37dd73ec27e1e4535957",
+      "bytes": 654
+    },
+    "evaluation_results/benchmark.json": {
+      "sha256": "78d39929a8c206a6d698c30edb7ae6e9c922b223bccad71b2cb2e25d7c2e3375",
+      "bytes": 32230
+    },
+    "evaluation_results/bundle/calibration.json": {
+      "sha256": "2d69f63b43e83fe741c6c32bac80998cc21f2bf8fff24ac2a8457d421d3e6a8f",
+      "bytes": 95
+    },
+    "evaluation_results/bundle/model.joblib": {
+      "sha256": "6fbaf5bb4e35ba7c12d05cea155f3e1396fcc070e9e1970d9bf4193ad302ba22",
+      "bytes": 2345783
+    },
+    "evaluation_results/bundle/model.json": {
+      "sha256": "935f34dd50a83d2e5b256080acfc754fd1870b8c8193ebc715b0c9825f09c5c0",
+      "bytes": 1070
+    },
+    "evaluation_results/initial_benchmark.json": {
+      "sha256": "87c7767f890b5a61eaeb9032ca3223892d107c9a38bf43a6de0abaa72ef2ab1a",
+      "bytes": 31516
+    },
+    "evaluation_results/peers_2025_02.csv": {
+      "sha256": "7ff57e1bb21220fcc6733e40099d164096b91ff92261116239c1e2f30a5b6f46",
+      "bytes": 69398
+    },
+    "evaluation_results/predictions_2025.csv": {
+      "sha256": "2a261c99e08c05dcc8f9424d1df8c3d0ce52ff6cbc7cc7db15a8287fd2c56f84",
+      "bytes": 1618737
+    },
+    "evaluation_results/independent.json": {
+      "sha256": "e7f8b30c985dbe37fa494487a8050903170b459b1435dab18c9ff8b646731346",
+      "bytes": 1056
+    },
+    "code/tools/energy_dataset/__init__.py": {
+      "sha256": "ac3808d73b709e3a8778d2bf70cc9f645136e35575250352c7f59afeb505d4b9",
+      "bytes": 134
+    },
+    "code/tools/energy_dataset/config.py": {
+      "sha256": "ac1de845ec7575751adc6366ed4d82408d68b4ec13acbacee94188099fd49f23",
+      "bytes": 6690
+    },
+    "code/tools/energy_dataset/docs_writer.py": {
+      "sha256": "b758998526e479b3987f49e787e88fe6a04d2fa404ca87c5bc399e8083ed248a",
+      "bytes": 37770
+    },
+    "code/tools/energy_dataset/generate.py": {
+      "sha256": "1113aeb5676bcf5820abfe5accc2cae8f1a12c142eac2019c4f2b53a78427f1e",
+      "bytes": 22155
+    },
+    "code/tools/energy_dataset/geography.py": {
+      "sha256": "27cd6c759cbd3bdd4ed9197769d318f2e581eb85e9fc45dc91ff6199ef6c1e20",
+      "bytes": 19956
+    },
+    "code/tools/energy_dataset/operations.py": {
+      "sha256": "258b376de5424ede7d145b1207b0562db119778bdaaa7a5bdcffa3e1e8539329",
+      "bytes": 6695
+    },
+    "code/tools/energy_dataset/physics.py": {
+      "sha256": "628d12eaef57d54a743fefb3948d03878197bf19d311fd05e85b78d7e0a934c9",
+      "bytes": 40992
+    },
+    "code/tools/energy_dataset/raw_import_demo.py": {
+      "sha256": "14b9971b09a999925253f1c609e973076fd42808e12acdf1f2524af1ef5ffa4a",
+      "bytes": 9791
+    },
+    "code/tools/energy_dataset/scenarios.py": {
+      "sha256": "59bb0771d5b32162470e602a191e6466a99de58f80df23b6294d1e5858532bbb",
+      "bytes": 19597
+    },
+    "code/tools/energy_dataset/validate.py": {
+      "sha256": "23a72afa857d90e67e55bd0746f2a56fa4eae15f5361b6f0d3647e023b9b5934",
+      "bytes": 42901
+    },
+    "code/tools/energy_dataset_v2/__init__.py": {
+      "sha256": "a7be8b210f63cbe78a2f2e6999ce901ab92a6ecd6708a0ffa6e3b0e4887e8858",
+      "bytes": 356
+    },
+    "code/tools/energy_dataset_v2/cleaning.py": {
+      "sha256": "b3459a6c5b3bf0ad3fc9857b784e561446486b8feb472fc11d1feab796824368",
+      "bytes": 11686
+    },
+    "code/tools/energy_dataset_v2/config.py": {
+      "sha256": "7bfa8fa6e4f5854c33c84ee86ad2fb345b678fb6ba64af6d0c30231614a7de2b",
+      "bytes": 12180
+    },
+    "code/tools/energy_dataset_v2/docs_writer.py": {
+      "sha256": "cf62814d3ce5b1ebbdb0e3cc7d72bea4bdfa5cb0e0d67676b769ed83411efc24",
+      "bytes": 7954
+    },
+    "code/tools/energy_dataset_v2/generate.py": {
+      "sha256": "c26cfe8874afece3a64dc335a38dd82bd9e3b621bf8a73c5e8d29f2cb828989a",
+      "bytes": 35472
+    },
+    "code/tools/energy_dataset_v2/physics.py": {
+      "sha256": "50ea9ae764a129a0124e9b76ba662eedd643f9c54700ca9a7bb6f4c2617ed1a7",
+      "bytes": 73482
+    },
+    "code/tools/energy_dataset_v2/pipeline.py": {
+      "sha256": "6dd3cfcb70bcff51e9ca1e665d378623afdd12632a504aa933a6ca546583ad05",
+      "bytes": 1459
+    },
+    "code/tools/energy_dataset_v2/raw_import.py": {
+      "sha256": "8081ecfd3e6b80390bc67007c73a50bb2197629ee501a83ecb6e7f0184c41a4a",
+      "bytes": 8044
+    },
+    "code/tools/energy_dataset_v2/release.py": {
+      "sha256": "28d9a7dbe510c3cbd9007be1193810d78cdf3b710a9afcafb3df54b08c73df3d",
+      "bytes": 5332
+    },
+    "code/tools/energy_dataset_v2/validate.py": {
+      "sha256": "86469990548f352cd7046b8fc481937dd42b720eee8cd3ff5f60735e0f6b6360",
+      "bytes": 49497
+    },
+    "code/benchmark_v2.py": {
+      "sha256": "12eb76961be3f27b668828716ac10ad25120b8d0d695496043727b364aba67e6",
+      "bytes": 9604
+    },
+    "code/heat_features_v2.py": {
+      "sha256": "3786c9bccce93016f2091808d8ea9753b3b814b2ef5dfc40621c73e4a4e87f9d",
+      "bytes": 10162
+    },
+    "code/heat_norm_v2.py": {
+      "sha256": "ec6a5ca19cb18516589c86aaea73a94822c9bf76114350e3188e0c7513d58c7c",
+      "bytes": 4222
+    },
+    "code/heat_peers_v2.py": {
+      "sha256": "6c051d94bfdd39d3e413e6b364d93f7d95beb887d9a1a0542fb728f7d9ff8ca5",
+      "bytes": 3724
+    },
+    "code/heat_comfort_v2.py": {
+      "sha256": "a27d167ceffab91298949e979def3ac27270931d730c181244933b6e566d5567",
+      "bytes": 1425
+    },
+    "code/evaluate_v2_independent.py": {
+      "sha256": "41a02562092bebda657ad2a0c7f67a018dfaca9d6cc65b2154ec9d5b9049884a",
+      "bytes": 2469
+    },
+    "code/evaluate_v2_alerts.py": {
+      "sha256": "ec8449085c6cd7bf0a1a8c4503ad273d136298d67fb3754da704966d582c9d24",
+      "bytes": 2164
+    },
+    "code/requirements-dataset-v2.txt": {
+      "sha256": "651bdf0d68de51bf6e6bd4016b6e8768db658d8bc8e4276bb261317e29ed187b",
+      "bytes": 112
+    },
+    "README.md": {
+      "sha256": "417a0ccda1cda208204d0c6f8b338812a0e02fd6711ceb6f4d81385162e97233",
+      "bytes": 9389
+    }
+  },
+  "artifact": {
+    "filename": "energy-v2-complete.zip",
+    "bytes": 48181717,
+    "sha256": "56458a1e57c1912b7d29d695bef549341028f2a211237124e332590964924ce2"
+  }
+}

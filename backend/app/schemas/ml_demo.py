@@ -49,6 +49,8 @@ class MlBranchDTO(StrictDTO):
     window_type: str | None = None
     weather_automation: str | None = None
     avg_ceiling_height_m: str | None = None
+    dataset_version: str = "energy_v1"
+    energy_attributes: dict[str, str | None] = Field(default_factory=dict)
 
 
 class MlRegionOptionDTO(StrictDTO):
@@ -89,6 +91,11 @@ class ResourceForecastDTO(StrictDTO):
     forecast_status: ForecastStatus
     anomaly_status: AnomalyStatus
     model_version: str
+    method_used: str | None = None
+    fallback_reason: str | None = None
+    comfort_status: str | None = None
+    measured_work_temp_c: str | None = None
+    target_indoor_temp_c: str | None = None
 
 
 class ResourceForecastListDTO(StrictDTO):
@@ -169,6 +176,8 @@ class SourceDataDTO(StrictDTO):
 
 
 class SourcePeerDTO(StrictDTO):
+    method_used: str | None = None
+    fallback_reason: str | None = None
     month: str
     actual: str | None
     expected: str | None

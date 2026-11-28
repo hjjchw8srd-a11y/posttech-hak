@@ -191,7 +191,12 @@ def dataset_with_readings(
 
 @lru_cache(maxsize=3)
 def refreshed_history(dataset, bundle, version):
-    adapter = HeatResourceAdapter(bundle)
+    if "rooms.csv" in dict(dataset.row_counts):
+        from app.services.heat_v2_adapter import HeatV2Adapter
+
+        adapter = HeatV2Adapter(bundle)
+    else:
+        adapter = HeatResourceAdapter(bundle)
     results = adapter.predict_batch(dataset, version)
     return ForecastLookup(
         "available",

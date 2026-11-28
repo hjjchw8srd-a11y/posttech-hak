@@ -207,6 +207,20 @@ class MlDemoService:
             window_type=row["window_type"] or None,
             weather_automation=row["weather_automation"] or None,
             avg_ceiling_height_m=row["avg_ceiling_height_m"] or None,
+            dataset_version="energy_v2" if "heated_volume_m3" in row else "energy_v1",
+            energy_attributes={
+                field: row.get(field) or None for field in [
+                    "heated_volume_m3", "cooled_area_m2", "roof_material", "roof_insulated",
+                    "floor_material", "floor_insulated", "insulation_material",
+                    "has_vestibule", "vestibule_state", "vestibule_heated", "gate_count",
+                    "gate_total_area_m2", "exterior_door_total_area_m2", "door_airtightness",
+                    "window_airtightness", "facade_glazing_ratio", "last_overhaul_year",
+                    "has_heat_curtain", "curtain_operational", "curtain_installed_power_kw",
+                    "fuel_type", "boiler_count", "boiler_total_power_kw", "heater_units_count",
+                    "dominant_emitter_type", "target_indoor_temp_c", "zonal_control_capable",
+                    "hydraulic_balancing_present", "pipe_insulation_state",
+                ] if field in row
+            },
             meters=[
                 MlMeterDTO(
                     id=self._uuid("meter", meter["meter_id"]),
@@ -267,7 +281,12 @@ class MlDemoService:
 
     def _lookup(self, resource: Resource) -> ForecastLookup:
         try:
-            adapters = build_resource_registry(self._bundle)
+            bundle = self._bundle
+            if "rooms.csv" in dict(self.dataset.row_counts):
+                from app.services.heat_v2_adapter import DEFAULT_V2_BUNDLE
+
+                bundle = DEFAULT_V2_BUNDLE
+            adapters = build_resource_registry(bundle)
         except ImportError:
             return ForecastLookup("failed")
         lookup = ForecastService(self._uow, adapters).lookup(resource, self.snapshot)
@@ -276,7 +295,7 @@ class MlDemoService:
             and self._effective_dataset != self.dataset
         ):
             return refreshed_history(
-                self._effective_dataset, self._bundle, lookup.batch.model_version,
+                self._effective_dataset, bundle, lookup.batch.model_version,
             )
         return lookup
 

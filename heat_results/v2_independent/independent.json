@@ -1,0 +1,46 @@
+{
+  "seed": 20260407,
+  "protocol": "Frozen model and hyperparameters from seed 20260405; history and imputation use only this dataset's 2023 records, excluding holdout branches.",
+  "A_clean": {
+    "status": "ok",
+    "n": 12833,
+    "coverage": 1.0,
+    "mae": 0.2759616513166355,
+    "rmse": 0.7304615335473303,
+    "wape": 9.495180029555698
+  },
+  "B_clean": {
+    "status": "ok",
+    "n": 12833,
+    "coverage": 1.0,
+    "mae": 0.2360780629955954,
+    "rmse": 0.703032427215812,
+    "wape": 8.122881199170592
+  },
+  "D_knn": {
+    "status": "ok",
+    "n": 12833,
+    "coverage": 1.0,
+    "mae": 0.2360780629955954,
+    "rmse": 0.703032427215812,
+    "wape": 8.122881199170592
+  },
+  "comparison_A": {
+    "status": "ok",
+    "ci": [
+      -22.844886515578377,
+      -5.421855660538022
+    ],
+    "low_cluster_count": false
+  },
+  "comparison_B": {
+    "status": "ok",
+    "ci": [
+      0.0,
+      0.0
+    ],
+    "low_cluster_count": false
+  },
+  "max_masked_difference": 0.0,
+  "acceptance_passed": true
+}

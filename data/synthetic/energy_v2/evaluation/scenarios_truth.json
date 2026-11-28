@@ -1,0 +1,98 @@
+{
+  "scenario_1_cold_snap": {
+    "branch_id": "OPS-0003",
+    "location_id": "LOC-001",
+    "meter_id": "MTR-0002",
+    "peer_branch_ids": [
+      "OPS-0005",
+      "OPS-0006",
+      "OPS-0007",
+      "OPS-0009"
+    ],
+    "feb_2024_gcal": "1.834",
+    "feb_2025_gcal": "2.153"
+  },
+  "scenario_2_thaw_overheating": {
+    "branch_id": "OPS-0079",
+    "location_id": "LOC-002",
+    "mar_2025_actual_gcal": "0.981",
+    "mar_2025_counterfactual_gcal": "0.530"
+  },
+  "scenario_3_tariff_hike": {
+    "branch_id": "OPS-0103",
+    "location_id": "LOC-003",
+    "hike_date": "2025-07-01",
+    "multiplier": 1.45
+  },
+  "scenario_4_missed_reading": {
+    "branch_id": "OPS-0117",
+    "location_id": "LOC-004",
+    "combined_interval_id": "INT-003318",
+    "combined_duration_days": 59
+  },
+  "scenario_5_underheating": {
+    "branch_id": "OPS-0133",
+    "location_id": "LOC-005",
+    "target_indoor_temp_c": "21.2"
+  },
+  "closed_branch_ids": [
+    "OPS-0001",
+    "OPS-0002",
+    "OPS-0004",
+    "OPS-0008",
+    "OPS-0010",
+    "OPS-0015"
+  ],
+  "tariff_gap_branch_ids": [
+    "OPS-0005",
+    "OPS-0006",
+    "OPS-0007",
+    "OPS-0009",
+    "OPS-0011",
+    "OPS-0012",
+    "OPS-0013",
+    "OPS-0014",
+    "OPS-0016",
+    "OPS-0017",
+    "OPS-0018",
+    "OPS-0020",
+    "OPS-0021",
+    "OPS-0024",
+    "OPS-0025",
+    "OPS-0026",
+    "OPS-0027",
+    "OPS-0028",
+    "OPS-0031",
+    "OPS-0032"
+  ],
+  "paired_physics_checks": {
+    "cold_snap_increases_heat": {
+      "passed": true,
+      "q_mild_gcal": 0.045807,
+      "q_frost_gcal": 0.085132
+    },
+    "winter_door_open_increase": {
+      "passed": true,
+      "q_door_low_gcal": 0.084408,
+      "q_door_high_gcal": 0.090555,
+      "t_capped_low_c": 18.25,
+      "t_capped_high_c": 15.79
+    },
+    "curtain_working_vs_broken": {
+      "passed": true,
+      "installed_power_kw": "12.00",
+      "q_curtain_on_gcal": 0.088195,
+      "q_curtain_off_gcal": 0.090732
+    },
+    "overheat_and_underheat": {
+      "passed": true,
+      "q_underheat_gcal": 0.027623,
+      "q_normal_gcal": 0.050224,
+      "q_overheat_gcal": 0.087891,
+      "target_temp_preserved_c": "20.5",
+      "t_work_under_c": 5.0,
+      "t_work_normal_c": 20.5,
+      "t_work_over_c": 22.15
+    }
+  }
+}

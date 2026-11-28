@@ -2392,6 +2392,15 @@ export interface components {
             weather_automation?: string | null;
             /** Avg Ceiling Height M */
             avg_ceiling_height_m?: string | null;
+            /**
+             * Dataset Version
+             * @default energy_v1
+             */
+            dataset_version: string;
+            /** Energy Attributes */
+            energy_attributes?: {
+                [key: string]: string | null;
+            };
         };
         /** MlMeterDTO */
         MlMeterDTO: {
@@ -2541,6 +2550,16 @@ export interface components {
             anomaly_status: "normal" | "above_threshold" | "unknown";
             /** Model Version */
             model_version: string;
+            /** Method Used */
+            method_used?: string | null;
+            /** Fallback Reason */
+            fallback_reason?: string | null;
+            /** Comfort Status */
+            comfort_status?: string | null;
+            /** Measured Work Temp C */
+            measured_work_temp_c?: string | null;
+            /** Target Indoor Temp C */
+            target_indoor_temp_c?: string | null;
         };
         /** MlLeaderboardDTO */
         MlLeaderboardDTO: {
@@ -2991,6 +3010,10 @@ export interface components {
         };
         /** SourcePeerDTO */
         SourcePeerDTO: {
+            /** Method Used */
+            method_used?: string | null;
+            /** Fallback Reason */
+            fallback_reason?: string | null;
             /** Month */
             month: string;
             /** Actual */

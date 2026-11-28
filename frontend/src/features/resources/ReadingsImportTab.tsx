@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../auth/authContext";
 import { ApiClientError, normalizeEtag } from "../../shared/api/client";
-import type { QueryScopeContext } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, type QueryScopeContext } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDateTime } from "../../shared/lib/format";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -162,6 +162,7 @@ export function ReadingsImportTab({
           ? { ...prev, preview: { ...prev.preview, state: "committed" } }
           : prev,
       );
+      await invalidateAnalyticsQueries(queryClient, scope);
       await queryClient.invalidateQueries({
         queryKey: [scope.userId, scope.scopeRevision, "readings"],
       });

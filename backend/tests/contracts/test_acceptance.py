@@ -807,7 +807,9 @@ def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
                 assert payload["rows"][0]["previous_rank"] is None
                 assert payload["rows"][0]["history_reason"] == "not_comparable_history"
                 ranks = [row["rank"] for row in payload["rows"]]
-                assert any(ranks.count(r) > 1 for r in ranks)
+                assert ranks == list(range(1, len(ranks) + 1))
+                scores = [row["score"] for row in payload["rows"]]
+                assert any(scores.count(score) > 1 for score in scores)
 
                 att = client.get(
                     f"/api/v1/leaderboard?{params}&direction=attention"

@@ -506,6 +506,8 @@ class AnalyticsService:
         cursor = month
         for _ in range(count - 1):
             prev_month, _ = adjacent_months(cursor)
+            if prev_month < "1970-01":
+                break
             months.append(prev_month)
             cursor = prev_month
         months.reverse()

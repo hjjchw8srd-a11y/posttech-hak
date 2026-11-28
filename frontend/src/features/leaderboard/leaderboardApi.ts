@@ -34,6 +34,18 @@ export const LEADERBOARD_DIRECTION_LABELS: Readonly<Record<LeaderboardDirection,
 };
 
 const EXCLUDED_OR_HISTORY_REASON_LABELS: Readonly<Record<string, string>> = {
+  estimated_reading: "Расчётное показание вместо фактического",
+  visitors_missing: "Нет данных о посещаемости",
+  zero_area: "Не указана положительная площадь",
+  missing_cohort_factors: "Недостаточно характеристик для подбора аналогов",
+  unsupported_resource: "Ресурс не поддерживает выбранное сравнение",
+  previous_year_missing: "Нет показаний за аналогичный месяц прошлого года",
+  previous_year_estimated: "За прошлый год доступны только расчётные показания",
+  previous_year_zero: "Нулевой расход за аналогичный месяц прошлого года",
+  incomparable_period_duration: "Разная продолжительность сравниваемых периодов",
+  visitors_incomparable: "Недостаточно данных о посещаемости для сравнения",
+  visitors_changed_gt_10pct: "Посещаемость изменилась более чем на 10%",
+  non_positive_expected: "Недостаточно данных для положительного ориентира",
   missing_boundary_reading: "Отсутствуют граничные фактические показания периода",
   missing_readings: "Неполные показания приборов за месяц",
   estimated_readings: "Использованы расчётные показания (требуются фактические)",
@@ -103,6 +115,13 @@ export function pickDefaultMetricForResource(resourceType?: ResourceTypeSchema):
     return "intensity_visitors";
   }
   return "intensity_area";
+}
+
+export function getLeaderboardMetrics(resourceType?: ResourceTypeSchema): LeaderboardMetric[] {
+  const intensity = pickDefaultMetricForResource(resourceType);
+  return resourceType?.analytic_kind === "custom"
+    ? [intensity]
+    : [intensity, "reduction_pct", "deviation_pct"];
 }
 
 export function fetchLeaderboard(

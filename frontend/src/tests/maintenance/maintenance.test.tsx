@@ -442,6 +442,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     const rows = screen.getAllByRole("row");
     const otherTaskRow = rows.find((r) => within(r).queryByText("Наладка вентиляции"))!;
     await user.click(within(otherTaskRow).getByRole("button", { name: "Открыть карточку" }));
+    expect(screen.getByRole("heading", { name: "Карточка работы: Наладка вентиляции" })).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Завершить работу" })).not.toBeInTheDocument();
 
     const assignedRow = rows.find((r) => within(r).queryByText("Проверка автоматики ИТП"))!;

@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import type { BranchSchema, RegionSchema, SettlementSchema } from "../branches/branchesApi";
 import { useAuth } from "../auth/authContext";
+import { formatDeviation, formatReduction } from "../analytics/analyticsApi";
 import {
   downloadExportDataset,
   type ExportFormat,
@@ -22,6 +23,7 @@ import {
   formatLeaderboardReason,
   formatScoreUpTo6Decimals,
   getLeaderboardMetricUnit,
+  getLeaderboardMetrics,
   LEADERBOARD_DIRECTION_LABELS,
   LEADERBOARD_LEVEL_LABELS,
   LEADERBOARD_METRIC_LABELS,
@@ -88,7 +90,9 @@ export function LeaderboardSection({
   }, [filters.resourceId, resourceTypes]);
 
   const effectiveResourceId = selectedResourceType?.id ?? "";
-  const effectiveMetric = filters.metric || pickDefaultMetricForResource(selectedResourceType);
+  const availableMetrics = getLeaderboardMetrics(selectedResourceType);
+  const effectiveMetric = availableMetrics.includes(filters.metric)
+    ? filters.metric : pickDefaultMetricForResource(selectedResourceType);
 
   const effectiveCohortBranchId = useMemo(() => {
     if (filters.cohortBranchId && branches.some((b) => b.id === filters.cohortBranchId)) {
@@ -359,7 +363,11 @@ export function LeaderboardSection({
             className="field-select"
             value={effectiveResourceId}
             onChange={(event) => {
-              onFiltersChange({ resourceId: event.target.value, page: 1 });
+              const resource = resourceTypes.find((item) => item.id === event.target.value);
+              const metrics = getLeaderboardMetrics(resource);
+              onFiltersChange({ resourceId: event.target.value, page: 1,
+                metric: metrics.includes(effectiveMetric) ? effectiveMetric : pickDefaultMetricForResource(resource),
+              });
             }}
           >
             {resourceTypes.map((rt) => (
@@ -385,7 +393,7 @@ export function LeaderboardSection({
               });
             }}
           >
-            {(Object.keys(LEADERBOARD_METRIC_LABELS) as LeaderboardMetric[]).map((metricKey) => (
+            {availableMetrics.map((metricKey) => (
               <option key={metricKey} value={metricKey}>
                 {LEADERBOARD_METRIC_LABELS[metricKey]}
               </option>
@@ -610,7 +618,9 @@ export function LeaderboardSection({
                   <div className="meta-note" style={{ marginTop: 4 }}>
                     Место {leaderboard.my_entry.rank} из {leaderboard.eligible_count} · Значение:{" "}
                     <span title={leaderboard.my_entry.score}>
-                      {formatScoreUpTo6Decimals(leaderboard.my_entry.score)} {metricUnit}
+                      {effectiveMetric === "deviation_pct" ? formatDeviation(leaderboard.my_entry.score)
+                        : effectiveMetric === "reduction_pct" ? formatReduction(leaderboard.my_entry.score)
+                          : `${formatScoreUpTo6Decimals(leaderboard.my_entry.score)} ${metricUnit}`}
                     </span>{" "}
                     · Δ места: {formatDeltaRank(leaderboard.my_entry.delta_rank)}
                     {leaderboard.my_entry.history_reason
@@ -696,7 +706,8 @@ export function LeaderboardSection({
                             {isOwn ? " · Моё отделение" : ""}
                           </td>
                           <td className="num-cell" title={row.score}>
-                            {formatScoreUpTo6Decimals(row.score)}
+                            {effectiveMetric === "deviation_pct" ? formatDeviation(row.score)
+                              : effectiveMetric === "reduction_pct" ? formatReduction(row.score) : formatScoreUpTo6Decimals(row.score)}
                           </td>
                           <td
                             className="num-cell"
@@ -752,6 +763,7 @@ export function LeaderboardSection({
               <summary className="details-summary">
                 Исключённые объекты и причины ({leaderboard.excluded_count})
               </summary>
+              <p className="meta-note">Отделения, не участвующие в расчёте мест из-за неполных или несопоставимых данных. Это показатель качества выборки, а не признак прогнозной модели.</p>
               <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
                 {leaderboard.excluded_reasons.map((item) => (
                   <li key={item.code}>
@@ -773,7 +785,7 @@ export function LeaderboardSection({
           <p className="meta-note" style={{ marginTop: 0 }}>
             Минимальный размер группы: {methodologyQuery.data.min_group_size} · Минимум аналогов для базового сравнения:{" "}
             {methodologyQuery.data.min_peers} · Доступные метрики:{" "}
-            {methodologyQuery.data.metrics.join(", ")}
+            {availableMetrics.map((metric) => LEADERBOARD_METRIC_LABELS[metric]).join(", ")}
           </p>
         </details>
       ) : null}

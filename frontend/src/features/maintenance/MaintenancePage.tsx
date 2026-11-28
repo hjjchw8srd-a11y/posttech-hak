@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
+import { invalidateAnalyticsQueries } from "../../shared/api/queries";
 import {
   ApiClientError,
   createMutationAttempt,
@@ -129,6 +130,13 @@ export function MaintenancePage() {
   const createTaskAttemptRef = useRef(createMutationAttempt());
 
   const [selectedTask, setSelectedTask] = useState<TaskSchema | null>(null);
+  const taskHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (selectedTask) {
+      taskHeadingRef.current?.focus({ preventScroll: true });
+      taskHeadingRef.current?.scrollIntoView?.({ block: "center" });
+    }
+  }, [selectedTask]);
   const [editTitle, setEditTitle] = useState("");
   const [editStatus, setEditStatus] = useState<TaskPatchSchema["status"]>("planned");
   const [editDueAt, setEditDueAt] = useState("");
@@ -257,10 +265,11 @@ export function MaintenancePage() {
   );
 
   const invalidateTasks = useCallback(async () => {
+    await invalidateAnalyticsQueries(queryClient, scope);
     await queryClient.invalidateQueries({
       queryKey: [scope.userId, scope.scopeRevision, "tasks"],
     });
-  }, [queryClient, scope.scopeRevision, scope.userId]);
+  }, [queryClient, scope]);
 
   const createTaskMutation = useMutation({
     mutationFn: (payload: TaskCreateSchema) =>
@@ -1007,7 +1016,7 @@ export function MaintenancePage() {
           <section className="surface-card" aria-labelledby="selected-task-heading">
             <div className="feature-header">
               <div>
-                <h2 id="selected-task-heading" className="card-title">
+                <h2 ref={taskHeadingRef} tabIndex={-1} id="selected-task-heading" className="card-title">
                   Карточка работы: {selectedTask.title}
                 </h2>
                 <p className="meta-note">

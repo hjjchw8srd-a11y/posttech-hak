@@ -366,7 +366,7 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     renderAnalyticsApp(["/"]);
 
     expect(await screen.findByText("Обзор сети")).toBeInTheDocument();
-    expect(await screen.findByText(/Известно по заполненным данным: 184500\.00 ₽/)).toBeInTheDocument();
+    expect(await screen.findByText(/Неполный итог: нет подтверждённых расходов по 2 из 12 записей/)).toBeInTheDocument();
     expect(screen.getByText(/Известно по части рекомендаций: 3000\.00 ₽/)).toBeInTheDocument();
     expect(screen.queryByText(/^0 ₽$/)).not.toBeInTheDocument();
 
@@ -386,7 +386,7 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
 
     expect(screen.getByText(/Электроэнергия выше ожидаемого на 25%/)).toBeInTheDocument();
     expect(screen.getByText(/Возможна работа освещения вне рабочего графика/)).toBeInTheDocument();
-    expect(screen.getByText(/\(observed - expected\) \* tariff_price/)).toBeInTheDocument();
+    expect(screen.queryByText(/\(observed - expected\) \* tariff_price/)).not.toBeInTheDocument();
     expect(screen.getByText(/Неизменная ставка тарифа 6\.00 RUB/)).toBeInTheDocument();
 
     expect(await screen.findByText("Отдельно (вне ТОП-10)")).toBeInTheDocument();

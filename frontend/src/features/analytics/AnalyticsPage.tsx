@@ -24,6 +24,7 @@ import {
   fetchConsumption,
   fetchRecommendations,
   formatCurrencyValue,
+  formatDeviation,
   formatMetricOrMissing,
   formatReasonLabel,
   isValidIsoMonth,
@@ -651,7 +652,7 @@ export function AnalyticsPage() {
                             {formatMetricOrMissing(row.expected, unit)}
                           </td>
                           <td className="num-cell">
-                            {row.deviation_pct !== null ? `${row.deviation_pct}%` : "Нет данных"}
+                            {formatDeviation(row.deviation_pct)}
                           </td>
                           <td>
                             <StatusBadge tone={QUALITY_TONES[row.quality]}>
@@ -720,7 +721,7 @@ export function AnalyticsPage() {
                           <td className="num-cell">
                             {item.expected} {unit}
                           </td>
-                          <td className="num-cell">{item.deviation_pct}%</td>
+                          <td className="num-cell">{formatDeviation(item.deviation_pct)}</td>
                           <td>{item.method}</td>
                           <td>
                             <StatusBadge tone={QUALITY_TONES[item.quality]}>

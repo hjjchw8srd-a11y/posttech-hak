@@ -46,7 +46,6 @@ from app.schemas.leaderboard import (
 from app.services.analytics import AnalyticsService
 from app.services.auth import AuthenticatedContext
 from app.services.recommendations import (
-    METHODOLOGY_VERSION,
     MIN_COHORT_GROUP_SIZE,
     MIN_PEERS,
     STANDARD_ANALYTIC_KINDS,
@@ -57,6 +56,8 @@ from app.services.recommendations import (
     row_eligibility_reason,
     row_unit_intensity,
 )
+
+LEADERBOARD_METHODOLOGY_VERSION = "2"
 
 LEVEL_MAP: dict[str, LeaderboardLevel] = {
     "country": "country",
@@ -97,11 +98,13 @@ class LeaderboardService:
     def get_methodology(self, auth: AuthenticatedContext) -> MethodologyDTO:
         authorize_role_action(auth.scope, PermissionAction.LEADERBOARD_READ)
         return MethodologyDTO(
-            version=int(METHODOLOGY_VERSION),
+            version=int(LEADERBOARD_METHODOLOGY_VERSION),
             description=(
                 "Рейтинг сопоставляет отделения только внутри одной группы аналогов "
                 "(тип отделения, климатическая зона, тип отопления, режим работы и площадь) "
-                "при наличии минимум 5 допустимых отделений и полных фактических показаний."
+                "при наличии минимум 5 допустимых отделений и полных фактических показаний. "
+                "Места идут последовательно; при равных значениях порядок определяется "
+                "индексом и ID отделения."
             ),
             min_group_size=MIN_COHORT_GROUP_SIZE,
             min_peers=MIN_PEERS,
@@ -316,7 +319,7 @@ class LeaderboardService:
         total = len(filtered_rows)
         paged_rows = filtered_rows[offset : offset + limit]
         return LeaderboardDTO(
-            methodology_version=METHODOLOGY_VERSION,
+            methodology_version=LEADERBOARD_METHODOLOGY_VERSION,
             source_revision=snapshot.revision,
             is_demo=snapshot.is_demo,
             scope_label=scope_label,
@@ -367,10 +370,12 @@ class LeaderboardService:
         resource_type: ResourceTypeRecord,
     ) -> None:
         kind = resource_type.analytic_kind
-        if kind not in STANDARD_ANALYTIC_KINDS:
+        if kind not in STANDARD_ANALYTIC_KINDS and not (
+            kind == AnalyticKind.CUSTOM and metric == "intensity_area"
+        ):
             raise ValidationDomainError(
                 "METRIC_RESOURCE_MISMATCH",
-                "Рейтинги поддерживаются только для стандартных ресурсов.",
+                "Для пользовательских ресурсов доступно только фактическое потребление на м².",
             )
         if metric == "intensity_area" and kind == AnalyticKind.WATER:
             raise ValidationDomainError(
@@ -474,7 +479,7 @@ class LeaderboardService:
                 regions_by_id,
             )
             row = evaluate_branch_resource_month(branch, resource_type, month, snapshot)
-            reason = row_eligibility_reason(row, branch, cohort)
+            reason = row_eligibility_reason(row, branch, cohort, allow_custom=True)
             intensity = row_unit_intensity(row, branch) if reason is None else None
             if reason is not None or intensity is None or row.quantity is None:
                 code = reason or "ineligible"
@@ -607,19 +612,14 @@ class LeaderboardService:
         )
 
         ranked_rows: list[RankRowDTO] = []
-        current_rank = 0
-        previous_score: Decimal | None = None
         for idx, entry in enumerate(leader_sorted, start=1):
-            if previous_score is None or entry.score != previous_score:
-                current_rank = idx
-                previous_score = entry.score
             ranked_rows.append(
                 RankRowDTO(
                     branch_id=entry.branch.id,
                     postal_code=entry.branch.postal_code,
                     settlement_name=entry.settlement_name,
                     score=format_decimal_up_to_6(entry.score),
-                    rank=current_rank,
+                    rank=idx,
                     previous_rank=None,
                     delta_rank=None,
                     history_reason="not_comparable_history",

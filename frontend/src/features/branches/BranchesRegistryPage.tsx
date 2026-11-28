@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { ApiClientError, createMutationAttempt } from "../../shared/api/client";
-import { scopedQueryKey } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -211,7 +211,8 @@ export function BranchesRegistryPage() {
   const createMutation = useMutation({
     mutationFn: (payload: BranchCreateSchema) =>
       createBranch(client, payload, attemptRef.current.key),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await invalidateAnalyticsQueries(queryClient, scope);
       attemptRef.current.reset();
       setCreateError(null);
       setCustomFieldErrors({});

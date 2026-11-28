@@ -6,7 +6,7 @@ import {
   createMutationAttempt,
   normalizeEtag,
 } from "../../shared/api/client";
-import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDateTime } from "../../shared/lib/format";
 import type { RoleCode } from "../../shared/lib/roles";
@@ -104,16 +104,18 @@ export function MetersReadingsTab({
   });
 
   const invalidateMeters = useCallback(async () => {
+    await invalidateAnalyticsQueries(queryClient, scope);
     await queryClient.invalidateQueries({
       queryKey: [scope.userId, scope.scopeRevision, "meters"],
     });
-  }, [queryClient, scope.scopeRevision, scope.userId]);
+  }, [queryClient, scope]);
 
   const invalidateReadings = useCallback(async () => {
+    await invalidateAnalyticsQueries(queryClient, scope);
     await queryClient.invalidateQueries({
       queryKey: [scope.userId, scope.scopeRevision, "readings"],
     });
-  }, [queryClient, scope.scopeRevision, scope.userId]);
+  }, [queryClient, scope]);
 
   const createMeterMutation = useMutation({
     mutationFn: (payload: MeterCreateSchema) =>

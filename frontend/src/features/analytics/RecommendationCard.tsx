@@ -1,10 +1,12 @@
 import { Link } from "react-router";
 
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { useAuth } from "../auth/authContext";
 import type { BranchSchema } from "../branches/branchesApi";
 import type { ResourceTypeSchema } from "../resources/resourcesApi";
 import {
   formatCurrencyValue,
+  formatDeviation,
   formatReasonLabel,
   QUALITY_LABELS,
   QUALITY_TONES,
@@ -23,6 +25,8 @@ export function RecommendationCard({
   resourceType,
 }: RecommendationCardProps) {
   const unitLabel = resourceType?.unit_label ?? "";
+  const { user } = useAuth();
+  const showTechnical = user?.role_code === "admin" || user?.role_code === "maintenance";
 
   return (
     <article className="recommendation-item" aria-label={`Рекомендация ${recommendation.id}`}>
@@ -70,7 +74,7 @@ export function RecommendationCard({
         <div className="info-item">
           <dt>Отклонение</dt>
           <dd>
-            {recommendation.deviation_pct !== null ? `${recommendation.deviation_pct}%` : "Нет данных"}
+            {formatDeviation(recommendation.deviation_pct)}
           </dd>
         </div>
         <div className="info-item">
@@ -93,10 +97,10 @@ export function RecommendationCard({
       ) : null}
 
       <details className="details-block" open>
-        <summary className="details-summary">Формула и допущения оценки</summary>
-        <p style={{ margin: "6px 0" }}>
+        <summary className="details-summary">Условия оценки</summary>
+        {showTechnical ? <p style={{ margin: "6px 0" }}>
           <strong>Формула:</strong> {recommendation.formula}
-        </p>
+        </p> : null}
         {recommendation.assumptions.length > 0 ? (
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
             {recommendation.assumptions.map((assumption, index) => (

@@ -54,6 +54,10 @@ export const UNIT_LABELS: Readonly<Record<CostPartSchema["unit"], string>> = {
 };
 
 const REASON_LABELS: Readonly<Record<string, string>> = {
+  estimated_reading: "Показание расчётное: нужны фактические показания",
+  overdue_maintenance: "Просрочено техническое обслуживание",
+  zero_area: "Не указана положительная площадь отделения",
+  visitors_missing: "Нет данных о посещаемости",
   missing_boundary_reading: "Отсутствуют граничные показания периода",
   missing_readings: "Неполные показания приборов за период",
   tariff_gap: "Пробел действия тарифа в периоде",
@@ -83,6 +87,23 @@ export function isValidIsoMonth(value: string): boolean {
   const year = Number(match[1]);
   const month = Number(match[2]);
   return Number.isInteger(year) && year >= 1970 && year <= 9999 && month >= 1 && month <= 12;
+}
+
+export function formatDeviation(value: string | null): string {
+  if (value === null || value.trim() === "" || !Number.isFinite(Number(value))) return "Нет данных";
+  const amount = Number(value);
+  if (amount !== 0 && Math.abs(amount) < 0.005) return `Менее 0,01% ${amount < 0 ? "ниже" : "выше"} ориентира`;
+  const percent = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Math.abs(amount));
+  if (amount === 0) return "На уровне ориентира";
+  return `На ${percent}% ${amount < 0 ? "ниже" : "выше"} ориентира`;
+}
+
+export function formatReduction(value: string): string {
+  const amount = Number(value);
+  if (!value.trim() || !Number.isFinite(amount)) return "Нет данных";
+  if (amount === 0) return "Без изменений";
+  const percent = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Math.abs(amount));
+  return `${amount < 0 ? "Рост" : "Снижение"} ${Math.abs(amount) < 0.005 ? "менее 0,01%" : `на ${percent}%`}`;
 }
 
 export function formatCurrencyValue(value: string | null): string {

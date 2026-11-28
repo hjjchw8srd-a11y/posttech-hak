@@ -162,9 +162,8 @@ afterAll(() => {
   server.close();
 });
 
-function renderResourcesApp(initialEntries: string[] = ["/readings"]) {
+function renderResourcesApp(initialEntries: string[] = ["/readings"], queryClient = createAppQueryClient()) {
   const apiClient = createApiClient({ retryDelaysMs: [0, 0] });
-  const queryClient = createAppQueryClient();
   const router = createAppRouter({
     pages: { readings: <ResourcesPage /> },
     memoryInitialEntries: initialEntries,
@@ -306,15 +305,20 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     );
 
     const user = userEvent.setup();
-    renderResourcesApp(["/readings"]);
+    const queryClient = createAppQueryClient();
+    renderResourcesApp(["/readings"], queryClient);
 
     expect(await screen.findByText("12345.6789 кВт·ч")).toBeInTheDocument();
+    const dashboardKey = [EMPLOYEE_USER.id, EMPLOYEE_USER.version, "analytics-dashboard", { month: "2026-11" }];
+    queryClient.setQueryData(dashboardKey, { total_cost_rub: "100" });
     expect(screen.queryByRole("button", { name: "Добавить прибор" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Ввести показание" }));
     await user.type(screen.getByLabelText("Показание *"), "12500.25");
     await user.click(screen.getByRole("button", { name: "Сохранить показание" }));
     expect(await screen.findByText("12500.25 кВт·ч")).toBeInTheDocument();
+    expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
+    queryClient.setQueryData(dashboardKey, { total_cost_rub: "100" });
 
     await user.click(screen.getByRole("tab", { name: "Тарифы" }));
     expect(await screen.findByText("6.45 RUB")).toBeInTheDocument();
@@ -326,6 +330,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     await user.type(screen.getByLabelText("Количество посетителей *"), "4200");
     await user.click(screen.getByRole("button", { name: "Сохранить посещаемость" }));
     expect(await screen.findByText("4200")).toBeInTheDocument();
+    expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
   });
 
   it("blocks commit when preview has errors, reuses Idempotency-Key on commit retry, handles 409 expired preview, and updates readings", async () => {

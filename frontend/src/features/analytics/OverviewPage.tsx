@@ -466,10 +466,11 @@ export function OverviewPage() {
 
             <article className="kpi-card kpi-card-featured">
               <div className="kpi-label">Расходы за месяц ({dashboard.month})</div>
-              <div className={dashboard.total_cost_rub === null ? "kpi-value kpi-value-unavailable" : "kpi-value"}>{formatCurrencyValue(dashboard.total_cost_rub)}</div>
+              <div className="kpi-value">{dashboard.total_cost_rub === null && dashboard.complete_count === 0
+                ? "Нет подтверждённых расходов" : formatCurrencyValue(dashboard.total_cost_rub ?? dashboard.known_total_rub)}</div>
               <div className="kpi-note">
                 {dashboard.total_cost_rub === null
-                  ? `Известно по заполненным данным: ${dashboard.known_total_rub} ₽ (неполный итог)`
+                  ? `Неполный итог: нет подтверждённых расходов по ${dashboard.total_count - dashboard.complete_count} из ${dashboard.total_count} записей. Проверьте граничные и расчётные показания в детальной аналитике.`
                   : `Подтверждённая сумма: ${dashboard.known_total_rub} ₽`}
               </div>
               <div className="featured-card-footer">

@@ -41,6 +41,15 @@ export function createAppQueryClient(): QueryClient {
   });
 }
 
+export function invalidateAnalyticsQueries(client: QueryClient, scope: QueryScopeContext) {
+  return client.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[0] === scope.userId
+      && queryKey[1] === scope.scopeRevision
+      && typeof queryKey[2] === "string"
+      && (queryKey[2].startsWith("analytics-") || queryKey[2] === "leaderboard" || queryKey[2] === "benefit"),
+  });
+}
+
 export function healthQueryOptions(client: ApiClient) {
   return queryOptions({
     queryKey: authKeys.health(),

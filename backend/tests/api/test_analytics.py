@@ -96,6 +96,23 @@ def login_as_role(client: TestClient, uow: JsonUnitOfWork, role_code: RoleCode) 
     return target.id
 
 
+def test_registry_updated_sort_and_calendar_boundaries(test_settings: Settings) -> None:
+    app, _, uow, _ = build_analytics_test_app(test_settings)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        login_as_role(client, uow, RoleCode.ADMIN)
+        for sort in ("updated_at", "-updated_at"):
+            response = client.get("/api/v1/branches", params={"sort": sort, "limit": 100})
+            assert response.status_code == 200, response.text
+            timestamps = [item["updated_at"] for item in response.json()["items"]]
+            assert timestamps == sorted(timestamps, reverse=sort.startswith("-"))
+        dashboard = client.get("/api/v1/analytics/dashboard?month=1970-01")
+        assert dashboard.status_code == 200
+        assert all(item["month"] >= "1970-01" for item in dashboard.json()["dynamics"])
+        for month in ("0000-01", "0001-01", "9999-12"):
+            response = client.get("/api/v1/readings", params={"month": month})
+            assert response.status_code == 422, response.text
+
+
 def test_benefit_api_demo_and_branch_scope(test_settings: Settings) -> None:
     app, _, uow, scenarios = build_analytics_test_app(test_settings)
     route = "/api/v1/analytics/benefit"
@@ -266,7 +283,8 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
         assert_matches_openapi("Leaderboard", city_body)
         assert city_body["status"] == "complete"
         ranks = {item["branch_id"]: item["rank"] for item in city_body["rows"]}
-        assert ranks[str(tie_id)] == ranks[str(tie_peer_id)]
+        assert abs(ranks[str(tie_id)] - ranks[str(tie_peer_id)]) == 1
+        assert len(set(ranks.values())) == len(ranks)
 
         insuf_board = client.get(
             f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"

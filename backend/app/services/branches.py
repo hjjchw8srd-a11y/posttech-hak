@@ -49,6 +49,7 @@ from app.services.custom_fields import (
 REGION_SORT_WHITELIST = {"name": lambda item: item.name.lower()}
 SETTLEMENT_SORT_WHITELIST = {"name": lambda item: item.name.lower()}
 BRANCH_SORT_WHITELIST = {
+    "updated_at": lambda item: item.updated_at,
     "postal_code": lambda item: item.postal_code,
     "address": lambda item: item.address.lower(),
     "area_m2": lambda item: item.area_m2,

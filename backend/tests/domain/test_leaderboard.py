@@ -8,6 +8,7 @@ import pytest
 from app.domain.access_scope import AccessScope
 from app.domain.calculations import month_period_bounds_utc
 from app.domain.common import (
+    AnalyticKind,
     HeatingKind,
     MeterRecord,
     ReadingQuality,
@@ -28,6 +29,36 @@ from app.services.recommendations import compute_area_band
 pytestmark = pytest.mark.domain
 
 NOW = datetime.fromisoformat(DEFAULT_AS_OF_ISO.replace("Z", "+00:00"))
+
+
+def test_custom_resource_ranks_actual_intensity_without_enabling_anomaly_models():
+    snapshot, resource = _synthetic_board_snapshot([{"qty": str(100 + i)} for i in range(6)])
+    custom = replace(resource, code="solid_fuel", analytic_kind=AnalyticKind.CUSTOM)
+    snapshot = replace(
+        snapshot,
+        resource_types=tuple(
+            custom if item.id == resource.id else item for item in snapshot.resource_types
+        ),
+    )
+    result = LeaderboardService().build_from_snapshot(
+        snapshot,
+        _admin_scope(),
+        user=None,
+        level="country",
+        month="2026-10",
+        resource_id="solid_fuel",
+        metric="intensity_area",
+        cohort_branch_id=snapshot.branches[0].id,
+        region_id=None,
+        settlement_id=None,
+        direction="leaders",
+        q=None,
+        limit=20,
+        offset=0,
+        now=NOW,
+    )
+    assert len(result.rows) == 6
+    assert Decimal(result.rows[0].score) == Decimal("1")
 
 
 def _admin_scope(primary_branch_id: UUID | None = None) -> AccessScope:
@@ -370,7 +401,7 @@ def test_closed_period_check_and_group_thresholds() -> None:
     assert {r.code for r in board_5_dev.excluded_reasons} == {"insufficient_peers"}
 
 
-def test_competition_ties_exact_decimal_attention_and_my_entry() -> None:
+def test_sequential_places_exact_decimal_attention_and_my_entry() -> None:
     specs = [
         {"postal_code": "178001", "qty": "900.000000"},
         {"postal_code": "178003", "qty": "1000.000000"},
@@ -409,7 +440,7 @@ def test_competition_ties_exact_decimal_attention_and_my_entry() -> None:
     assert [(r.postal_code, r.rank) for r in leaders.rows] == [
         ("178001", 1),
         ("178002", 2),
-        ("178003", 2),
+        ("178003", 3),
         ("178004", 4),
         ("178005", 5),
     ]
@@ -581,7 +612,8 @@ def test_history_comparison_and_reduction_pct_and_seed_scenarios() -> None:
     assert city_board_1 == city_board_2
     assert city_board_1.status == "complete"
     ranks_by_id = {r.branch_id: r.rank for r in city_board_1.rows}
-    assert ranks_by_id[tie_id] == ranks_by_id[tie_peer_id]
+    assert abs(ranks_by_id[tie_id] - ranks_by_id[tie_peer_id]) == 1
+    assert [row.rank for row in city_board_1.rows] == list(range(1, len(city_board_1.rows) + 1))
 
     seed_reduction = service.build_from_snapshot(
         seed_snap,

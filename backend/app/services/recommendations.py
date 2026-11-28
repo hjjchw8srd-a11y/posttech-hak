@@ -152,8 +152,12 @@ def row_eligibility_reason(
     row: ResourceConsumptionRow,
     branch: BranchRecord,
     cohort: CohortSignature | None,
+    *,
+    allow_custom: bool = False,
 ) -> str | None:
-    if row.analytic_kind not in STANDARD_ANALYTIC_KINDS:
+    if row.analytic_kind not in STANDARD_ANALYTIC_KINDS and not (
+        allow_custom and row.analytic_kind == AnalyticKind.CUSTOM
+    ):
         return "unsupported_resource"
     if branch.area_m2 <= Decimal("0"):
         return "zero_area"

@@ -32,6 +32,10 @@ def parse_month_ym(month: str) -> tuple[int, int]:
     if not MONTH_PATTERN.match(trimmed):
         raise ValidationDomainError("INVALID_MONTH", "Месяц должен быть в формате YYYY-MM.")
     year_str, mon_str = trimmed.split("-")
+    if int(year_str) == 0:
+        raise ValidationDomainError(
+            "INVALID_MONTH", "Год расчётного месяца должен быть положительным."
+        )
     return int(year_str), int(mon_str)
 
 
@@ -51,9 +55,14 @@ def month_period_bounds_utc(month: str, timezone_name: str) -> tuple[datetime, d
     year, mon = parse_month_ym(month)
     next_year, next_mon = (year + 1, 1) if mon == 12 else (year, mon + 1)
     tz = resolve_timezone(timezone_name)
-    start_local = datetime(year, mon, 1, 0, 0, 0, tzinfo=tz)
-    end_local = datetime(next_year, next_mon, 1, 0, 0, 0, tzinfo=tz)
-    return start_local.astimezone(UTC), end_local.astimezone(UTC)
+    try:
+        start_local = datetime(year, mon, 1, 0, 0, 0, tzinfo=tz)
+        end_local = datetime(next_year, next_mon, 1, 0, 0, 0, tzinfo=tz)
+        return start_local.astimezone(UTC), end_local.astimezone(UTC)
+    except (ValueError, OverflowError) as exc:
+        raise ValidationDomainError(
+            "INVALID_MONTH", "Границы месяца выходят за поддерживаемый диапазон дат."
+        ) from exc
 
 
 def round_money(value: Decimal) -> Decimal:

@@ -6,7 +6,7 @@ import {
   createMutationAttempt,
   normalizeEtag,
 } from "../../shared/api/client";
-import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDateTime } from "../../shared/lib/format";
 import type { RoleCode } from "../../shared/lib/roles";
@@ -161,6 +161,7 @@ export function TariffsVisitorsTab({
       tariffAttemptRef.current.reset();
       setTariffError(null);
       setIsTariffOpen(false);
+      await invalidateAnalyticsQueries(queryClient, scope);
       await queryClient.invalidateQueries({
         queryKey: [scope.userId, scope.scopeRevision, "tariffs"],
       });
@@ -185,6 +186,7 @@ export function TariffsVisitorsTab({
       setTariffStale(false);
       setEditingTariff(null);
       setIsTariffOpen(false);
+      await invalidateAnalyticsQueries(queryClient, scope);
       await queryClient.invalidateQueries({
         queryKey: [scope.userId, scope.scopeRevision, "tariffs"],
       });
@@ -209,6 +211,7 @@ export function TariffsVisitorsTab({
       setVisitorError(null);
       setIsVisitorOpen(false);
       setVisitorCount("");
+      await invalidateAnalyticsQueries(queryClient, scope);
       await queryClient.invalidateQueries({
         queryKey: [scope.userId, scope.scopeRevision, "visitors"],
       });
@@ -235,6 +238,7 @@ export function TariffsVisitorsTab({
       setVisitorStale(false);
       setEditingVisitor(null);
       setIsVisitorOpen(false);
+      await invalidateAnalyticsQueries(queryClient, scope);
       await queryClient.invalidateQueries({
         queryKey: [scope.userId, scope.scopeRevision, "visitors"],
       });

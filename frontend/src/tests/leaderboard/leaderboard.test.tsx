@@ -455,7 +455,36 @@ describe("FE-04 LeaderboardPage", () => {
     expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:http://localhost/lb-export-1");
   });
 
-  it("renders friendly 422 on METRIC_RESOURCE_MISMATCH and 404 for foreign geography", async () => {
+  it.each(["water", "custom"] as const)("normalizes incompatible metrics for %s before requesting the leaderboard", async (kind) => {
+    const requests: URL[] = [];
+    const resource: ResourceTypeSchema = kind === "water" ? RESOURCE_WATER : {
+      ...RESOURCE_ELEC, id: "44444444-4444-4444-8444-444444444405",
+      code: "solid_fuel", name: "Твёрдое топливо", analytic_kind: "custom",
+    };
+    server.use(
+      http.get("/api/v1/catalogs/resource-types", () => HttpResponse.json({
+        items: [resource], total: 1, limit: 100, offset: 0, revision: 1,
+      })),
+      ...setupCatalogHandlers(),
+      http.get("/api/v1/leaderboard", ({ request }) => {
+        requests.push(new URL(request.url));
+        return HttpResponse.json({
+          methodology_version: "v1", source_revision: 1, is_demo: true,
+          scope_label: "Доступная сеть", cohort_label: "Группа", eligible_count: 0,
+          excluded_count: 0, status: "insufficient", rows: [], excluded_reasons: [],
+          my_entry: null, my_entry_reason: null, total: 0, limit: 25, offset: 0,
+        });
+      }),
+    );
+    renderRatingApp([`/rating?resource_id=${resource.id}&metric=${kind === "water" ? "intensity_area" : "deviation_pct"}`]);
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    const metric = kind === "water" ? "intensity_visitors" : "intensity_area";
+    expect(requests.every((url) => url.searchParams.get("metric") === metric)).toBe(true);
+    expect(screen.getByLabelText("Метрика сравнения")).toHaveValue(metric);
+    expect(screen.queryByRole("option", { name: kind === "water" ? "Удельное потребление на м²" : "Отклонение от ожидаемого (%)" })).not.toBeInTheDocument();
+  });
+
+  it("renders friendly server validation errors and 404 for foreign geography", async () => {
     server.use(
       ...setupCatalogHandlers(),
       http.get("/api/v1/leaderboard", ({ request }) => {

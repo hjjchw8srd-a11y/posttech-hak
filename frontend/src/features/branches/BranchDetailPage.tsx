@@ -9,7 +9,7 @@ import {
   createMutationAttempt,
   normalizeEtag,
 } from "../../shared/api/client";
-import { scopedQueryKey } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -237,6 +237,7 @@ export function BranchDetailPage() {
   }, [branchData, branchDraft, isEditingBranch, settlementRegionMap]);
 
   const invalidateBranchQueries = useCallback(async () => {
+    await invalidateAnalyticsQueries(queryClient, scope);
     await queryClient.invalidateQueries({
       queryKey: scopedQueryKey(scope, "branch-detail", { branchId }),
     });

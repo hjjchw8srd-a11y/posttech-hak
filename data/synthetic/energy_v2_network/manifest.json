@@ -1,0 +1,32 @@
+{
+  "schema_version": "2.0-network",
+  "synthetic": true,
+  "seed": 20261128,
+  "period": [
+    "2023-01-01",
+    "2026-01-01"
+  ],
+  "rows": {
+    "boilers": 620,
+    "branches": 2000,
+    "claim_payments": 40,
+    "contracts": 19635,
+    "contractual_events": 123,
+    "heat_intervals": 72000,
+    "heat_operation_hours": 72000,
+    "heat_room_temperatures": 573192,
+    "heating_seasons": 300,
+    "locations": 100,
+    "meters": 6545,
+    "monthly_invoices": 72000,
+    "passport_changes": 580,
+    "passport_history": 2577,
+    "readings": 242165,
+    "resource_intervals": 235620,
+    "rooms": 7961,
+    "tariffs": 19635,
+    "weather_daily": 109600
+  },
+  "legacy_v1_archive_sha256": "007c1e16185221be09543379cae69063380fbd62c7fc2bd437f984d3c01abb26",
+  "skill_input_sha256": "241d3016fd979de9b415ac6b471ab5481bb1b271f6a1ad1c52fe9f5d85c133ce"
+}

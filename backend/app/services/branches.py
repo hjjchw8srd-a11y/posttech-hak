@@ -168,7 +168,7 @@ class BranchesService:
         return apply_search_sort_paginate(
             items,
             q=q,
-            search_values_fn=lambda item: (item.postal_code, item.address),
+            search_values_fn=lambda item: (item.dataset_code or "", item.postal_code, item.address),
             sort=sort,
             sort_whitelist=BRANCH_SORT_WHITELIST,
             default_sort="postal_code",

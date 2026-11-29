@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .dictionary import dictionary
+from .gas_personnel import DIRTY_FIELDS, SCHEMA, clean_inputs, corrupt_inputs, gas_equipment, personnel
 from .identity import stable_uuid
 from .io import DEFAULT_SEED, LEGACY, LEGACY_PREFIX, csv_bytes, hash_file, read_archive, write_json, write_zip
 from .rating_inputs import pair_candidates, prepare, private_peer_truth
@@ -50,11 +51,37 @@ def demo_cases(sim, public, frame):
     return result
 
 
-def export(seed, out, inputs, legacy_path):
+def export(seed, out, inputs, legacy_path, gas_personnel=False):
     out.mkdir(parents=True, exist_ok=True)
     legacy = read_archive(legacy_path, LEGACY_PREFIX)
     sim = load_seed(seed, legacy, inputs)
+    extra_path = inputs / f'gas-personnel-{seed}.csv'
+    extras, quality_assets, quality_truth, quality_counts = {}, {}, {}, {}
+    if gas_personnel:
+        drivers = pd.read_csv(extra_path)
+        if len(drivers) != len(sim.branches) or drivers.isna().any().any():
+            raise ValueError('Expected one complete extension driver row per branch')
+        drivers.index = sim.branches.branch_id
+        gas_rng, payroll_rng, raw_rng = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, 21]).spawn(3))
+        gas, gas_truth = gas_equipment(sim, drivers, gas_rng)
+        plan, payroll, payroll_truth = personnel(sim, drivers, payroll_rng)
+        extras = {'gas_equipment': gas, 'personnel_plan': plan, 'personnel_payroll': payroll}
+        quality_truth = {'gas_events': gas_truth, 'personnel_events': payroll_truth}
+        for resource, table in [('gas', gas), ('personnel', plan)]:
+            fields = DIRTY_FIELDS[resource]
+            raw_input, log = corrupt_inputs(table, fields, raw_rng)
+            cleaned = clean_inputs(raw_input, fields)
+            expected = table[['branch_id', 'month', *fields]].sort_values(['branch_id', 'month'], ignore_index=True)
+            pd.testing.assert_frame_equal(cleaned.fillna(expected), expected, check_dtype=False)
+            quality_assets[f'raw/{resource}_inputs.csv'] = csv_bytes(raw_input)
+            quality_truth[f'{resource}_input_defects'] = log
+            quality_truth[f'{resource}_input_expected'] = expected
+            quality_counts[resource] = {'rows': len(table), 'applicable_cells': len(table) * len(fields),
+                                        'inserted_defects': log.defect.value_counts().to_dict(),
+                                        'remaining_missing': int(cleaned[fields].isna().sum().sum()),
+                                        'events': len(quality_truth[f'{resource}_events'])}
     public = create_public(sim)
+    public.update(extras)
     frame = prepare(sim, public)
     demo = demo_cases(sim, public, frame)
     clean, raw = make_dirty(public['readings'])
@@ -68,10 +95,13 @@ def export(seed, out, inputs, legacy_path):
                 'period': ['2023-01-01', '2026-01-01'], 'rows': counts,
                 'legacy_v1_archive_sha256': hash_file(legacy_path),
                 'skill_input_sha256': hash_file(inputs/f'drivers-{seed}.csv')}
+    if gas_personnel:
+        manifest.update(schema_version=SCHEMA, extension_input_sha256=hash_file(extra_path))
     write_json(out/'manifest.json', manifest)
     (out/'data_dictionary.csv').write_bytes(csv_bytes(dictionary(public)))
     assets = {'manifest.json': (out/'manifest.json').read_bytes(),
               'docs/data_dictionary.csv': (out/'data_dictionary.csv').read_bytes()}
+    assets.update(quality_assets)
     for name in ['xlsx_feature_crosswalk.csv']:
         source = Path(__file__).with_name(name)
         if source.exists():
@@ -90,11 +120,14 @@ def export(seed, out, inputs, legacy_path):
                'dirty_expected': clean, 'dirty_recovered': recovered, 'dirty_journal': journal,
                'simulation_truth': frame[['branch_id', 'month', 'event_code', 'reference_load_gcal',
                    'entry_load_gcal', 'efficiency_factor', 'measurement_noise', 'capacity_factor', 'true_underheat']]}
+    private.update(quality_truth)
     coverage = distributions(frame, sim)
     coverage['synthetic'] = True
     coverage['seed'] = seed
     coverage['private_peer_pairs_directed'] = len(pairs)
     coverage['private_leader_rows'] = len(leaders)
+    if gas_personnel:
+        coverage['gas_personnel_quality'] = quality_counts
     write_json(out/'coverage.json', coverage)
     write_zip(out_private, private, {'README.txt': b'Synthetic private validation. Keep separate from application and model inputs.\n'})
     files = [out_public, out_private, out_raw, out/'branch_id_crosswalk.csv', out/'coverage.json']
@@ -124,5 +157,6 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--legacy', type=Path, default=LEGACY)
     parser.add_argument('--inputs', type=Path, default=Path(__file__).with_name('inputs'))
+    parser.add_argument('--gas-personnel', action='store_true')
     args = parser.parse_args()
-    export(args.seed, args.out, args.inputs, args.legacy)
+    export(args.seed, args.out, args.inputs, args.legacy, args.gas_personnel)

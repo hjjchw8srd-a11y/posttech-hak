@@ -54,6 +54,7 @@ import {
 } from "./DynamicCustomFieldsSection";
 import "./feature-layout.css";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
+import { DatasetMonthly } from "./DatasetMonthly";
 
 type DetailTab = "passport" | "resources" | "maintenance" | "analytics";
 
@@ -546,7 +547,7 @@ export function BranchDetailPage() {
             ← Вернуться к реестру отделений
           </Link>
           <h1 className="page-title">
-            Отделение {branchData.postal_code} ·{" "}
+            Отделение {branchData.dataset_code ?? branchData.postal_code} ·{" "}
             {settlement ? settlement.name : "Населённый пункт не указан"}
           </h1>
           <p className="page-subtitle wrap-text">
@@ -1344,6 +1345,7 @@ export function BranchDetailPage() {
 
       {activeTab === "analytics" ? (
         <>
+          {branchData.dataset_code && <DatasetMonthly branchId={branchId} />}
           <BenefitCalculator branchId={branchId} />
           <Link to={`/analytics?branch_id=${branchId}`} className="table-link">
             Открыть аналитику отделения

@@ -1,5 +1,6 @@
 import re
-from dataclasses import dataclass
+from collections import defaultdict
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
@@ -291,8 +292,7 @@ def evaluate_interval_consumption(
                 _meter_overlaps(prev_meter, iv_from, iv_to)
                 or _meter_overlaps(next_meter, iv_from, iv_to)
             ) and (
-                iv_from < prev_meter.retired_at < iv_to
-                or iv_from < next_meter.installed_at < iv_to
+                iv_from < prev_meter.retired_at < iv_to or iv_from < next_meter.installed_at < iv_to
             )
             if transition_relevant and next_meter.installed_at != prev_meter.retired_at:
                 return IntervalConsumptionResult(
@@ -413,6 +413,15 @@ def evaluate_branch_resource_month(
         None,
     )
     visitors_count = visitor_entry.visitors if visitor_entry is not None else None
+    month_fee = sum(
+        (
+            tariff.fixed_monthly_rub
+            for tariff in branch_tariffs
+            if tariff.valid_from <= period_from
+            and (tariff.valid_to is None or tariff.valid_to >= period_to)
+        ),
+        Decimal(0),
+    )
 
     interval_result = evaluate_interval_consumption(
         branch_meters, branch_readings, period_from, period_to
@@ -427,7 +436,7 @@ def evaluate_branch_resource_month(
         if interval_result.estimated_quantity is not None and tariff_error is None:
             if len(segments_raw) == 1:
                 estimated_cost = round_money(
-                    interval_result.estimated_quantity * segments_raw[0][2]
+                    interval_result.estimated_quantity * segments_raw[0][2] + month_fee
                 )
             else:
                 seg_total = Decimal("0.00")
@@ -487,7 +496,10 @@ def evaluate_branch_resource_month(
     if tariff_error is None:
         if len(segments_raw) == 1:
             seg_from, seg_to, price = segments_raw[0]
-            seg_cost = round_money(actual_qty * price)
+            seg_cost = round_money(actual_qty * price + month_fee)
+            published = (snapshot.dataset_rounding or {}).get((branch.id, resource_type.id, month))
+            if published is not None and published[:3] == (actual_qty, price, month_fee):
+                seg_cost = published[3]
             built_segments.append(
                 TariffSegmentCost(
                     valid_from=seg_from,
@@ -574,9 +586,7 @@ def resolve_resource_type(
     if not trimmed:
         return None
     matches = [
-        item
-        for item in snapshot.resource_types
-        if str(item.id) == trimmed or item.code == trimmed
+        item for item in snapshot.resource_types if str(item.id) == trimmed or item.code == trimmed
     ]
     matched = next((item for item in matches if item.archived_at is None), None) or (
         matches[0] if matches else None
@@ -622,6 +632,8 @@ def build_consumption_report(
     branch_by_id = {b.id: b for b in branches}
 
     active_pairs: set[tuple[UUID, UUID]] = set()
+    meters_by_branch = defaultdict(list)
+    meter_branch = {}
     for meter in snapshot.meters:
         if meter.archived_at is not None:
             continue
@@ -629,19 +641,41 @@ def build_consumption_report(
         rt = rt_by_id.get(meter.resource_type_id)
         if branch is None or rt is None:
             continue
+        meters_by_branch[branch.id].append(meter)
+        meter_branch[meter.id] = branch.id
         p_from, p_to = month_period_bounds_utc(month, branch.timezone)
         if _meter_overlaps(meter, p_from, p_to):
             active_pairs.add((branch.id, rt.id))
 
     all_rows: list[ResourceConsumptionRow] = []
     branch_summaries: list[BranchMonthSummary] = []
+    readings_by_branch = defaultdict(list)
+    for reading in snapshot.meter_readings:
+        bid = meter_branch.get(reading.meter_id)
+        if bid is not None:
+            readings_by_branch[bid].append(reading)
+    tariffs_by_branch = defaultdict(list)
+    for tariff in snapshot.tariffs:
+        if tariff.branch_id in branch_by_id and tariff.resource_type_id in rt_by_id:
+            tariffs_by_branch[tariff.branch_id].append(tariff)
+    visitors_by_branch = defaultdict(list)
+    for visitor in snapshot.visitor_statistics:
+        if visitor.month == month and visitor.branch_id in branch_by_id:
+            visitors_by_branch[visitor.branch_id].append(visitor)
 
     for branch in branches:
+        local_snapshot = replace(
+            snapshot,
+            meters=tuple(meters_by_branch[branch.id]),
+            meter_readings=tuple(readings_by_branch[branch.id]),
+            tariffs=tuple(tariffs_by_branch[branch.id]),
+            visitor_statistics=tuple(visitors_by_branch[branch.id]),
+        )
         branch_rows: list[ResourceConsumptionRow] = []
         for rt in resource_types:
             if (branch.id, rt.id) not in active_pairs:
                 continue
-            row = evaluate_branch_resource_month(branch, rt, month, snapshot)
+            row = evaluate_branch_resource_month(branch, rt, month, local_snapshot)
             branch_rows.append(row)
             all_rows.append(row)
 

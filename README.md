@@ -5,7 +5,7 @@
 1. **Веб-приложение («Почта. Энергоконтроль»)**: React/Vite → `/api/v1` FastAPI → JSON UnitOfWork (`data/demo-state.json`). Включает демо-вход, серверные ограничения ролей и области доступа, реестр и паспорта ОПС, приборы, показания, импорт/экспорт CSV/XLSX, эксплуатационные работы, аналитику и рейтинг трёх уровней.
 2. **Тепловая аналитика (`molget_test`)**: воспроизводимая ML-модель прогноза расхода тепла (LightGBM), калибровка тревог, генератор синтетических архивов (`data/synthetic/*.zip`) и CLI-экспорт витрин (`heat_results/`).
 
-На текущем этапе каждый контур использует собственный источник синтетических данных: сайт работает со своей демосетью (`data/demo-state.json` из `backend/app/seed`), а тепловой расчёт проверяется через CLI на архивах `data/synthetic/*.zip`. Базы данных (PostgreSQL, SQLite), ORM, миграции, Docker и внешние облачные/LLM-сервисы не подключены.
+Сайт открывает 2 000 ОПС из синтетической поставки 2.1. При запуске архив преобразуется в индекс `data/dataset-2.1.zip` и начальный снимок `data/demo-state.json`. Месячная вкладка аналитики карточки показывает факты и доступные прогнозы пяти направлений. Тепловые калибровки можно воспроизводить через CLI на исходных архивах `data/synthetic/*.zip`.
 
 ---
 
@@ -39,18 +39,18 @@ pwsh -File .\scripts\bootstrap.ps1 -WithBrowsers
 pwsh -File .\scripts\dev.ps1
 ```
 
-Команда проверяет доступность портов `8000` и `5173`, при отсутствии `data/demo-state.json` и `data/demo-state.backup.json` выполняет первичную генерацию снимка через `python -m app.seed --seed 20261125 --as-of 2026-11-25T09:00:00Z`, запускает backend (`http://127.0.0.1:8000`, 1 worker) и frontend (`http://127.0.0.1:5173`, прокси `/api` -> backend). Нажатие `Ctrl+C` останавливает оба процесса.
+Команда проверяет порты `8000` и `5173`. Для нового каталога данных она вызывает `python -m app.seed.dataset` с локальной поставкой 2.1. Затем запускает backend (`http://127.0.0.1:8000`, один worker) и frontend (`http://127.0.0.1:5173`, прокси `/api` → backend). Нажатие `Ctrl+C` останавливает оба процесса. Для восстановления снимка 2.1 укажите тот же индекс через `python -m app.storage.restore --dataset-index data/dataset-2.1.zip` с `PYTHONPATH=backend`.
 
 - Frontend: http://127.0.0.1:5173
 - Healthcheck: http://127.0.0.1:8000/api/v1/health
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI JSON: http://127.0.0.1:8000/openapi.json
 
-Для принудительного сброса демонстрационных данных приложения вручную (при остановленном сервере):
+Для подготовки отдельного чистого снимка 2.1 укажите новый каталог:
 
 ```powershell
 $env:PYTHONPATH = "backend"
-.\backend\.venv\Scripts\python.exe -m app.seed --reset-demo --confirm
+.\backend\.venv\Scripts\python.exe -m app.seed.dataset --data-dir .venv-model/dataset-preview
 ```
 
 ### Проверки приложения

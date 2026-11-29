@@ -66,7 +66,8 @@ from app.repositories import (
     allow_settlement,
     allow_user,
 )
-from app.storage.codec import decode_snapshot_bytes
+from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
+from app.storage.dataset_base import DatasetBase
 from app.storage.validator import validate_snapshot, validate_snapshot_for_write
 
 MAX_SNAPSHOT_BYTES = 25 * 1024 * 1024
@@ -188,11 +189,20 @@ def acquire_file_lock(
         lock.release()
 
 
-def load_and_validate_snapshot(state_file: Path) -> ReadSnapshot:
+def load_and_validate_snapshot(
+    state_file: Path, dataset_base: DatasetBase | None = None
+) -> ReadSnapshot:
     if not state_file.exists():
         raise NotFoundError("SNAPSHOT_NOT_FOUND", "Файл снимка состояния не найден.")
-    raw_bytes = state_file.read_bytes()
+    return decode_and_validate_snapshot(state_file.read_bytes(), dataset_base)
+
+
+def decode_and_validate_snapshot(
+    raw_bytes: bytes, dataset_base: DatasetBase | None
+) -> ReadSnapshot:
     snapshot = decode_snapshot_bytes(raw_bytes)
+    if dataset_base is not None:
+        snapshot = dataset_base.merge(snapshot)
     try:
         validate_snapshot(snapshot)
     except DomainError as exc:
@@ -266,10 +276,12 @@ class JsonTransaction(UnitOfWorkTransaction):
         base_snapshot: ReadSnapshot,
         clock: Clock,
         on_commit: Callable[[bytes], None],
+        encode_candidate: Callable[[ReadSnapshot], bytes] = validate_snapshot_for_write,
     ) -> None:
         self._base_snapshot = base_snapshot
         self._clock = clock
         self._on_commit = on_commit
+        self._encode_candidate = encode_candidate
         self._state = MutableSnapshotState.from_snapshot(base_snapshot)
         self._committed_snapshot: ReadSnapshot | None = None
         self._roles = SnapshotCollectionRepository[RoleRecord](
@@ -532,7 +544,7 @@ class JsonTransaction(UnitOfWorkTransaction):
         )
         candidate_state.idempotency_records = pruned_idempotency
         candidate = candidate_state.to_snapshot()
-        payload = validate_snapshot_for_write(candidate)
+        payload = self._encode_candidate(candidate)
         self._on_commit(payload)
 
         self._state.idempotency_records = pruned_idempotency
@@ -552,16 +564,43 @@ class JsonUnitOfWork(UnitOfWork):
         lock_timeout_seconds: float = DEFAULT_LOCK_TIMEOUT_SECONDS,
         max_snapshot_bytes: int = MAX_SNAPSHOT_BYTES,
         crash_before_replace_hook: Callable[[Path], None] | None = None,
+        dataset_base: DatasetBase | None = None,
     ) -> None:
         self._state_file = state_file
         self._clock = clock or SystemClock()
         self._lock_timeout_seconds = lock_timeout_seconds
         self._max_snapshot_bytes = max_snapshot_bytes
         self._crash_before_replace_hook = crash_before_replace_hook
+        self._dataset_base = dataset_base
+        self._cached: tuple[bytes, ReadSnapshot] | None = None
+
+    def _load(self) -> ReadSnapshot:
+        if self._dataset_base is None or not self._state_file.exists():
+            return load_and_validate_snapshot(self._state_file, self._dataset_base)
+        payload = self._state_file.read_bytes()
+        cached = self._cached
+        if cached is not None and payload == cached[0]:
+            return cached[1]
+        loaded = decode_and_validate_snapshot(payload, self._dataset_base)
+        self._cached = payload, loaded
+        return loaded
+
+    def _encode_candidate(self, snapshot: ReadSnapshot) -> bytes:
+        if self._dataset_base is None:
+            return validate_snapshot_for_write(snapshot)
+        validate_snapshot(snapshot)
+        overlay = self._dataset_base.overlay(snapshot)
+        payload = encode_snapshot_bytes(overlay)
+        decode_snapshot_bytes(payload)
+        return payload
 
     @property
     def state_file(self) -> Path:
         return self._state_file
+
+    @property
+    def dataset_base(self) -> DatasetBase | None:
+        return self._dataset_base
 
     def read_snapshot(self) -> ReadSnapshot:
         with acquire_file_lock(
@@ -569,7 +608,7 @@ class JsonUnitOfWork(UnitOfWork):
             exclusive=False,
             timeout_seconds=self._lock_timeout_seconds,
         ):
-            return load_and_validate_snapshot(self._state_file)
+            return self._load()
 
     @contextmanager
     def transaction(
@@ -582,7 +621,7 @@ class JsonUnitOfWork(UnitOfWork):
             exclusive=True,
             timeout_seconds=self._lock_timeout_seconds,
         ):
-            latest = load_and_validate_snapshot(self._state_file)
+            latest = self._load()
             if expected_revision is not None and latest.revision != expected_revision:
                 raise StaleVersionError(
                     "STALE_REVISION",
@@ -599,7 +638,7 @@ class JsonUnitOfWork(UnitOfWork):
                     crash_before_replace_hook=self._crash_before_replace_hook,
                 )
 
-            tx = JsonTransaction(latest, self._clock, commit_payload)
+            tx = JsonTransaction(latest, self._clock, commit_payload, self._encode_candidate)
             try:
                 yield tx
                 if not tx._state.closed and tx._state.dirty:

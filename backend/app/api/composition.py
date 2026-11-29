@@ -16,6 +16,8 @@ from app.api.routes.users import router as users_router
 from app.config import Settings
 from app.domain.clock import SystemClock
 from app.services.leaderboard import AnalyticsReportingService
+from app.storage.dataset_base import DatasetBase
+from app.storage.json_uow import JsonUnitOfWork
 
 API_V1_ROUTERS = (
     auth_router,
@@ -39,6 +41,13 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
 
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
+    if settings.dataset_index is not None:
+        assert settings.state_file is not None
+        application.state.uow = JsonUnitOfWork(
+            settings.state_file,
+            clock=application.state.clock,
+            dataset_base=DatasetBase(settings.dataset_index),
+        )
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

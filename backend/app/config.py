@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://127.0.0.1:5173"
     data_dir: Path = Path("data")
     state_file: Path | None = None
+    dataset_index: Path | None = None
     media_dir: Path | None = None
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"

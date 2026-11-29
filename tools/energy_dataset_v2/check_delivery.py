@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from .generate import BUNDLE_PREFIX
+from .gas_personnel import DIRTY_FIELDS, NEW_KEYS, SCHEMA
 from .io import hash_file
 from .verify import KEYS, PRIVATE_FIELDS
 
@@ -18,7 +19,10 @@ def check_delivery(folder):
     with ZipFile(public) as archive:
         members = {Path(name).stem: name for name in archive.namelist() if name.startswith(BUNDLE_PREFIX)}
         manifest = json.loads(archive.read('manifest.json'))
-        assert manifest['synthetic'] and set(members) == set(KEYS)
+        extended = manifest['schema_version'] == SCHEMA
+        assert manifest['synthetic'] and set(members) == set(KEYS | NEW_KEYS if extended else KEYS)
+        if extended:
+            assert {f'raw/{resource}_inputs.csv' for resource in DIRTY_FIELDS}.issubset(archive.namelist())
         with TextIOWrapper(archive.open('docs/data_dictionary.csv'), encoding='utf-8') as stream:
             schema = {(row['table'], row['field']) for row in csv.DictReader(stream)}
         for name, path in members.items():
@@ -33,6 +37,9 @@ def check_delivery(folder):
         assert archive.testzip() is None
         assert {'demo_cases.csv', 'simulation_truth.csv', 'counterfactuals.csv', 'dirty_journal.csv',
                 'peer_pairs.csv', 'peer_leaders.csv'}.issubset(archive.namelist())
+        if extended:
+            assert {f'{resource}_{table}.csv' for resource in DIRTY_FIELDS
+                    for table in ('events', 'input_defects', 'input_expected')}.issubset(archive.namelist())
     return index
 
 
@@ -44,5 +51,5 @@ if __name__ == '__main__':
     result = check_delivery(args.folder)
     if args.compare:
         assert result == check_delivery(args.compare), 'Repeated build differs'
-    print(f'Checked {len(result)} SHA-256 entries and {len(KEYS)} public tables'
+    print(f'Checked {len(result)} SHA-256 entries and public tables'
           + ('; repeated build is byte-identical' if args.compare else ''))

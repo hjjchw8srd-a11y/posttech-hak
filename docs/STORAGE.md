@@ -1,6 +1,6 @@
 # JSON Repository
 
-Единственный файл data/demo-state.json — snapshot всех коллекций (не по файлу на таблицу). JSON UTF-8. Repository protocols не раскрывают файловые пути и JSON DTO бизнес-логике. ReadSnapshot immutable с revision. UnitOfWork.transaction принимает ожидаемую версию изменяемых entities; If-Match HTTP → entity.version, commit увеличивает entity.version и global revision.
+Изменяемое состояние хранится в `data/demo-state.json` в UTF-8. Для сети 2.1 `data/dataset-2.1.zip` содержит базовые показания, тарифы, посещаемость и месячные представления ОПС. При чтении и проверках JSON-запись замещает базовую запись с тем же UUID, включая архивные метки. Резервная копия изменяемого снимка восстанавливается в паре с тем же индексом. Repository protocols скрывают файловые пути. ReadSnapshot неизменяем и содержит revision. UnitOfWork.transaction принимает ожидаемую версию записи. If-Match соответствует entity.version. Commit увеличивает версии записи и снимка.
 
 ## Запись и восстановление
 1. Общий portalocker lock data/state.lock на чтение/запись. Lock timeout 5 секунд → 503 STORAGE_BUSY + Retry-After:1. Не удалять lock file вручную.

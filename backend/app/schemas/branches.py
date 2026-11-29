@@ -188,6 +188,7 @@ class BranchResponsibilityDTO(StrictDTO):
 
 class BranchDTO(BaseEntityDTO):
     postal_code: str
+    dataset_code: str | None = None
     settlement_id: UUID
     branch_type_id: UUID
     address: str
@@ -213,6 +214,7 @@ class BranchDTO(BaseEntityDTO):
             updated_at=record.updated_at,
             archived_at=record.archived_at,
             postal_code=record.postal_code,
+            dataset_code=record.dataset_code,
             settlement_id=record.settlement_id,
             branch_type_id=record.branch_type_id,
             address=record.address,

@@ -1,0 +1,331 @@
+table,field,type,unit,key,applicability,description,table_purpose
+boilers,boiler_id,text/enum,—,True,все строки,Ключ единицы котельного оборудования,Отдельные котлы собственных котельных
+boilers,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Отдельные котлы собственных котельных
+boilers,fuel,text/enum,—,False,все строки,Топливо котла,Отдельные котлы собственных котельных
+boilers,boiler_type,text/enum,—,False,все строки,boiler type,Отдельные котлы собственных котельных
+boilers,nominal_power_kw,numeric,кВт,False,все строки,Номинальная мощность котла,Отдельные котлы собственных котельных
+boilers,efficiency_pct,numeric,%,False,все строки,КПД котла в процентах,Отдельные котлы собственных котельных
+boilers,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Отдельные котлы собственных котельных
+branches,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Паспорт ОПС и состояние оборудования на начало периода
+branches,filial_id,text/enum,—,False,все строки,Ключ филиала,Паспорт ОПС и состояние оборудования на начало периода
+branches,filial_name,text/enum,—,False,все строки,Название филиала,Паспорт ОПС и состояние оборудования на начало периода
+branches,location_id,text/enum,—,False,все строки,Ключ населённого пункта,Паспорт ОПС и состояние оборудования на начало периода
+branches,synthetic_address,text/enum,—,False,все строки,Вымышленный адрес из реестра v1,Паспорт ОПС и состояние оборудования на начало периода
+branches,object_type,text/enum,—,False,все строки,Тип ОПС или отдельный склад,Паспорт ОПС и состояние оборудования на начало периода
+branches,placement_type,text/enum,—,False,все строки,Встроенное или отдельное здание,Паспорт ОПС и состояние оборудования на начало периода
+branches,building_archetype,text/enum,—,False,все строки,Комбинация типа ограждений и размещения,Паспорт ОПС и состояние оборудования на начало периода
+branches,total_area_m2,numeric,м²,False,все строки,total area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,heated_area_m2,numeric,м²,False,все строки,heated area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,heated_volume_m3,numeric,м³,False,все строки,heated volume m3,Паспорт ОПС и состояние оборудования на начало периода
+branches,avg_ceiling_height_m,numeric,м,False,все строки,avg ceiling height m,Паспорт ОПС и состояние оборудования на начало периода
+branches,building_floors,numeric,—,False,все строки,Число этажей здания,Паспорт ОПС и состояние оборудования на начало периода
+branches,branch_floor,numeric,—,False,все строки,Этаж ОПС,Паспорт ОПС и состояние оборудования на начало периода
+branches,build_year,numeric,—,False,все строки,Год строительства,Паспорт ОПС и состояние оборудования на начало периода
+branches,last_renovation_year,numeric,—,False,все строки,Год последнего капремонта,Паспорт ОПС и состояние оборудования на начало периода
+branches,wall_material,text/enum,—,False,все строки,wall material,Паспорт ОПС и состояние оборудования на начало периода
+branches,wall_area_m2,numeric,м²,False,все строки,wall area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,wall_r_m2k_w,numeric,м²·К/Вт,False,все строки,wall r m2k w,Паспорт ОПС и состояние оборудования на начало периода
+branches,insulation_level,text/enum,—,False,все строки,insulation level,Паспорт ОПС и состояние оборудования на начало периода
+branches,insulation_material,text/enum,—,False,все строки,insulation material,Паспорт ОПС и состояние оборудования на начало периода
+branches,insulation_thickness_mm,numeric,мм,False,все строки,insulation thickness mm,Паспорт ОПС и состояние оборудования на начало периода
+branches,insulation_condition,text/enum,—,False,все строки,insulation condition,Паспорт ОПС и состояние оборудования на начало периода
+branches,window_type,text/enum,—,False,все строки,window type,Паспорт ОПС и состояние оборудования на начало периода
+branches,window_area_m2,numeric,м²,False,все строки,window area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,facade_glazing_pct,numeric,%,False,все строки,facade glazing pct,Паспорт ОПС и состояние оборудования на начало периода
+branches,window_u_w_m2k,numeric,Вт/(м²·К),False,все строки,window u w m2k,Паспорт ОПС и состояние оборудования на начало периода
+branches,window_tightness,text/enum,—,False,все строки,window tightness,Паспорт ОПС и состояние оборудования на начало периода
+branches,adjacent_heated_spaces,text/enum,—,False,условно; not_applicable,Какие соседние помещения отапливаются,Паспорт ОПС и состояние оборудования на начало периода
+branches,roof_material,text/enum,—,False,условно; not_applicable,roof material,Паспорт ОПС и состояние оборудования на начало периода
+branches,roof_area_m2,numeric,м²,False,все строки,roof area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,roof_insulated,text/enum,—,False,условно; not_applicable,roof insulated,Паспорт ОПС и состояние оборудования на начало периода
+branches,roof_insulation_condition,text/enum,—,False,условно; not_applicable,roof insulation condition,Паспорт ОПС и состояние оборудования на начало периода
+branches,floor_material,text/enum,—,False,все строки,floor material,Паспорт ОПС и состояние оборудования на начало периода
+branches,floor_insulated,boolean,—,False,все строки,floor insulated,Паспорт ОПС и состояние оборудования на начало периода
+branches,thermal_bridges,boolean,—,False,все строки,thermal bridges,Паспорт ОПС и состояние оборудования на начало периода
+branches,exterior_door_area_m2,numeric,м²,False,все строки,exterior door area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,loading_gates,numeric,—,False,все строки,loading gates,Паспорт ОПС и состояние оборудования на начало периода
+branches,loading_gate_area_m2,numeric,м²,False,все строки,loading gate area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,door_tightness,text/enum,—,False,все строки,door tightness,Паспорт ОПС и состояние оборудования на начало периода
+branches,door_closer_condition,text/enum,—,False,все строки,door closer condition,Паспорт ОПС и состояние оборудования на начало периода
+branches,heating_type,text/enum,—,False,все строки,heating type,Паспорт ОПС и состояние оборудования на начало периода
+branches,heat_source,text/enum,—,False,все строки,heat source,Паспорт ОПС и состояние оборудования на начало периода
+branches,heating_fuel,text/enum,—,False,условно; not_applicable,heating fuel,Паспорт ОПС и состояние оборудования на начало периода
+branches,boiler_count,numeric,—,False,все строки,boiler count,Паспорт ОПС и состояние оборудования на начало периода
+branches,boiler_capacity_kw,numeric,кВт,False,все строки,boiler capacity kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,boiler_efficiency_pct,text/enum,%,False,условно; not_applicable,boiler efficiency pct,Паспорт ОПС и состояние оборудования на начало периода
+branches,heater_count,numeric,—,False,все строки,heater count,Паспорт ОПС и состояние оборудования на начало периода
+branches,electric_heater_power_kw,numeric,кВт,False,все строки,electric heater power kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,radiator_power_kw,numeric,кВт,False,все строки,radiator power kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,zonal_regulation,boolean,—,False,все строки,zonal regulation,Паспорт ОПС и состояние оборудования на начало периода
+branches,heating_pipe_insulation,text/enum,—,False,все строки,heating pipe insulation,Паспорт ОПС и состояние оборудования на начало периода
+branches,heating_system_condition,text/enum,—,False,все строки,heating system condition,Паспорт ОПС и состояние оборудования на начало периода
+branches,weekly_schedule,text/enum,—,False,все строки,weekly schedule,Паспорт ОПС и состояние оборудования на начало периода
+branches,target_temperature_c,numeric,°C,False,все строки,target temperature c,Паспорт ОПС и состояние оборудования на начало периода
+branches,ventilation_hours_day,numeric,ч/сутки,False,все строки,ventilation hours day,Паспорт ОПС и состояние оборудования на начало периода
+branches,cooled_area_m2,numeric,м²,False,все строки,cooled area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,installed_equipment_kw,numeric,кВт,False,все строки,installed equipment kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,lighting_kw,numeric,кВт,False,все строки,lighting kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,led_share_pct,numeric,%,False,все строки,led share pct,Паспорт ОПС и состояние оборудования на начало периода
+branches,employees_per_shift,numeric,чел./смена,False,все строки,employees per shift,Паспорт ОПС и состояние оборудования на начало периода
+branches,toilets,numeric,—,False,все строки,toilets,Паспорт ОПС и состояние оборудования на начало периода
+branches,cleaning_days_per_week,numeric,раз/неделю,False,все строки,cleaning days per week,Паспорт ОПС и состояние оборудования на начало периода
+branches,daily_cleaned_area_m2,numeric,м²,False,все строки,daily cleaned area m2,Паспорт ОПС и состояние оборудования на начало периода
+branches,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Паспорт ОПС и состояние оборудования на начало периода
+branches,has_vestibule,boolean,—,False,все строки,has vestibule,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_working,boolean,—,False,все строки,curtain working,Паспорт ОПС и состояние оборудования на начало периода
+branches,balanced,boolean,—,False,все строки,balanced,Паспорт ОПС и состояние оборудования на начало периода
+branches,weather_control,boolean,—,False,все строки,weather control,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_installed,boolean,—,False,все строки,curtain installed,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_type,text/enum,—,False,условно; not_applicable,curtain type,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_power_kw,numeric,кВт,False,все строки,curtain power kw,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_automatic,boolean,—,False,все строки,curtain automatic,Паспорт ОПС и состояние оборудования на начало периода
+branches,vestibule_heating,text/enum,—,False,условно; not_applicable,vestibule heating,Паспорт ОПС и состояние оборудования на начало периода
+branches,curtain_condition,text/enum,—,False,условно; not_applicable,curtain condition,Паспорт ОПС и состояние оборудования на начало периода
+branches,weather_automation,text/enum,—,False,все строки,weather automation,Паспорт ОПС и состояние оборудования на начало периода
+claim_payments,event_id,text/enum,—,False,все строки,Ключ датированного договорного события,Фактические выплаты в синтетической истории
+claim_payments,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Фактические выплаты в синтетической истории
+claim_payments,paid_rub,text/enum,₽,False,все строки,Сумма фактического возмещения,Фактические выплаты в синтетической истории
+claim_payments,paid_at,date/time,—,False,все строки,paid at,Фактические выплаты в синтетической истории
+claim_payments,payment_id,text/enum,—,True,все строки,Ключ выплаты,Фактические выплаты в синтетической истории
+claim_payments,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Фактические выплаты в синтетической истории
+contracts,contract_id,text/enum,—,True,все строки,"Ключ договора на ОПС, ресурс и срок","Датированные условия договора, включая порог и ставку требования"
+contracts,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"Датированные условия договора, включая порог и ставку требования"
+contracts,payment_scheme,text/enum,—,False,все строки,"Фиксированная, переменная, смешанная или неоплачиваемая схема","Датированные условия договора, включая порог и ставку требования"
+contracts,billing_unit,text/enum,—,False,все строки,Единица учёта тарифа,"Датированные условия договора, включая порог и ставку требования"
+contracts,contract_start_date,date/time,—,False,все строки,contract start date,"Датированные условия договора, включая порог и ставку требования"
+contracts,contract_end_date,date/time,—,False,все строки,contract end date,"Датированные условия договора, включая порог и ставку требования"
+contracts,resource,text/enum,—,False,все строки,"Вид ресурса: heat, electricity, water, gas","Датированные условия договора, включая порог и ставку требования"
+contracts,direct_billing,boolean,—,False,все строки,Ресурс оплачивается отдельно,"Датированные условия договора, включая порог и ставку требования"
+contracts,minimum_working_c,text/enum,°C,False,условно; not_applicable,Договорной порог температуры в рабочие часы,"Датированные условия договора, включая порог и ставку требования"
+contracts,claim_rub_per_confirmed_hour,numeric,₽/ч,False,все строки,Рубли за подтверждённый час нарушения,"Датированные условия договора, включая порог и ставку требования"
+contracts,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"Датированные условия договора, включая порог и ставку требования"
+contractual_events,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,month,date/time,—,False,все строки,Первый день закрываемого календарного месяца,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,event_type,text/enum,—,False,все строки,Замер регистратором или жалоба,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,confirmed_hours,numeric,ч,False,все строки,Часы из непрерывного замера,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,temperature_c,text/enum,°C,False,условно; not_applicable,temperature c,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,event_id,text/enum,—,True,все строки,Ключ датированного договорного события,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,room_id,text/enum,—,False,все строки,Ключ помещения,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,observed_from,date/time,—,False,все строки,observed from,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,observed_to,date/time,—,False,все строки,observed to,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,evidence_source,text/enum,—,False,все строки,Тип источника договорного свидетельства,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,contract_id,text/enum,—,False,все строки,"Ключ договора на ОПС, ресурс и срок","Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,claim_rub_per_confirmed_hour,numeric,₽/ч,False,все строки,Рубли за подтверждённый час нарушения,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,claim_rub,text/enum,₽,False,условно; not_applicable,Сумма к предъявлению по свидетельству; для жалобы неприменимо,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,resolution_status,text/enum,—,False,все строки,"Выплата, право на требование или необходимость замера","Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+contractual_events,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты"
+gas_equipment,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_id,text/enum,—,False,все строки,Ключ единицы котельного оборудования,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_type,text/enum,—,False,все строки,boiler type,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_installed_on,date/time,—,False,все строки,boiler installed on,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,meter_installed_on,date/time,—,False,все строки,meter installed on,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,last_maintenance_on,date/time,—,False,все строки,last maintenance on,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,next_maintenance_due_on,date/time,—,False,все строки,next maintenance due on,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,meter_verification_due_on,date/time,—,False,все строки,meter verification due on,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_age_years,numeric,лет,False,все строки,boiler age years,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,days_since_boiler_maintenance,numeric,дни,False,все строки,days since boiler maintenance,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_maintenance_overdue,boolean,—,False,все строки,boiler maintenance overdue,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,gas_meter_age_years,numeric,лет,False,все строки,gas meter age years,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,gas_meter_verification_overdue,boolean,—,False,все строки,gas meter verification overdue,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,boiler_condition,text/enum,—,False,все строки,boiler condition,Газовое оборудование и состояние обслуживания на начало месяца
+gas_equipment,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Газовое оборудование и состояние обслуживания на начало месяца
+heat_intervals,interval_id,text/enum,—,True,все строки,Ключ интервала ресурса,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,meter_id,text/enum,—,False,все строки,Ключ счётчика,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,location_id,text/enum,—,False,все строки,Ключ населённого пункта,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,contract_id,text/enum,—,False,все строки,"Ключ договора на ОПС, ресурс и срок",Тепло в Гкал за закрытый календарный месяц
+heat_intervals,start_date,date/time,—,False,все строки,start date,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,end_date,date/time,—,False,все строки,end date,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,duration_days,numeric,сутки,False,все строки,duration days,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,months_spanned,numeric,—,False,все строки,Число календарных месяцев в интервале,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,accounting_boundary,text/enum,—,False,все строки,Объём относится к конкретному ОПС в этой версии,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,meter_scope,text/enum,—,False,все строки,Прибор только отопления либо полного расхода соответствующего ресурса,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,is_individual_comparable,boolean,—,False,все строки,Расход можно отнести к этому ОПС,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,heated_area_m2,numeric,м²,False,все строки,heated area m2,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,avg_temp_c,numeric,°C,False,все строки,avg temp c,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,hdd_18,numeric,°C·сутки,False,все строки,Градусо-сутки относительно 18 °C,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,start_reading_gcal,numeric,Гкал,False,все строки,start reading gcal,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,end_reading_gcal,numeric,Гкал,False,все строки,end reading gcal,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,consumption_gcal,numeric,Гкал,False,все строки,Разность двух граничных показаний тепла,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,branch_attributed_gcal,numeric,Гкал,False,все строки,"Часть тепла, отнесённая к ОПС",Тепло в Гкал за закрытый календарный месяц
+heat_intervals,payment_scheme,text/enum,—,False,все строки,"Фиксированная, переменная, смешанная или неоплачиваемая схема",Тепло в Гкал за закрытый календарный месяц
+heat_intervals,cost_rub,numeric,₽,False,все строки,Начисление за период: фиксированная часть плюс количество × ставка,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,cost_status,text/enum,—,False,все строки,Статус точности начисления,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,cost_uncertainty_note,text/enum,—,False,условно; not_applicable,"Причина неопределённости начисления, если есть",Тепло в Гкал за закрытый календарный месяц
+heat_intervals,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,billing_boundary,text/enum,—,False,все строки,utility_bill оплачивается; internal_submeter отражает полезное тепло без повторного счёта,Тепло в Гкал за закрытый календарный месяц
+heat_intervals,tariff_id,text/enum,—,False,все строки,Ключ датированной ставки,Тепло в Гкал за закрытый календарный месяц
+heat_operation_hours,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,duration_days,numeric,сутки,False,все строки,duration days,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,working_days,numeric,сутки,False,все строки,working days,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,working_hours,numeric,ч/месяц,False,все строки,Плановые рабочие часы за месяц,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,outside_schedule_hours,numeric,ч/месяц,False,все строки,Дополнительные часы за месяц,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,planned_visitors,numeric,посещений/месяц,False,все строки,"План посещений, доступный к расчётной дате",Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,visitors,numeric,посещений/месяц,False,все строки,Фактические посещения за месяц,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,planned_door_open_minutes_day,numeric,мин/сутки,False,все строки,"Плановая длительность открытия двери, мин/сутки",Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,door_open_minutes_day,numeric,мин/сутки,False,все строки,"Наблюдаемая длительность открытия двери, включая неисправность",Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,curtain_runtime_hours_day,numeric,ч/сутки,False,все строки,curtain runtime hours day,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,ventilation_hours_day,numeric,ч/сутки,False,все строки,ventilation hours day,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,lighting_hours_day,numeric,ч/сутки,False,все строки,lighting hours day,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,outdoor_lighting_hours_day,numeric,ч/сутки,False,все строки,Период активности наружного освещения; мощность масштабируется отдельно,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,equipment_hours_day,numeric,ч/сутки,False,все строки,equipment hours day,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,electric_heater_hours_day,numeric,ч/сутки,False,все строки,electric heater hours day,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,staff_person_hours,numeric,чел.·ч,False,все строки,Человеко-часы сотрудников,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,person_hours,numeric,чел.·ч,False,все строки,Сумма человеко-часов сотрудников и посетителей,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,average_people_during_open_hours,numeric,чел.,False,все строки,Среднее число людей в рабочее время,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_operation_hours,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Плановые и фактические режимы эксплуатации и посещаемость за месяц
+heat_room_temperatures,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,room_id,text/enum,—,True,все строки,Ключ помещения,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,include_in_comfort_average,boolean,—,False,все строки,Учитывать комнату при оценке комфорта; исключает чердак и внутренний склад,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,measured_at,date/time,—,False,все строки,measured at,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,observation_type,text/enum,—,True,все строки,Рабочий или нерабочий точечный замер,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,temperature_c,numeric,°C,False,все строки,temperature c,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heat_room_temperatures,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"Покомнатные точечные замеры, без вывода о длительности нарушения"
+heating_seasons,location_id,text/enum,—,True,все строки,Ключ населённого пункта,Агрегат дней отопительного сезона за календарный год
+heating_seasons,year,numeric,—,True,все строки,year,Агрегат дней отопительного сезона за календарный год
+heating_seasons,heating_days,numeric,сутки,False,все строки,Дни отопления в календарном году,Агрегат дней отопительного сезона за календарный год
+heating_seasons,start_date,date/time,—,False,все строки,start date,Агрегат дней отопительного сезона за календарный год
+heating_seasons,end_date,date/time,—,False,все строки,end date,Агрегат дней отопительного сезона за календарный год
+heating_seasons,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Агрегат дней отопительного сезона за календарный год
+locations,location_id,text/enum,—,True,все строки,Ключ населённого пункта,Синтетическая география; координаты центров населённых пунктов
+locations,region_code,numeric,—,False,все строки,Код региона,Синтетическая география; координаты центров населённых пунктов
+locations,region_name,text/enum,—,False,все строки,Название региона,Синтетическая география; координаты центров населённых пунктов
+locations,federal_district,text/enum,—,False,все строки,Федеральный округ,Синтетическая география; координаты центров населённых пунктов
+locations,settlement_name,text/enum,—,False,все строки,Название населённого пункта,Синтетическая география; координаты центров населённых пунктов
+locations,settlement_type,text/enum,—,False,все строки,Тип населённого пункта,Синтетическая география; координаты центров населённых пунктов
+locations,climate_profile,text/enum,—,False,все строки,Климатическая категория симуляции,Синтетическая география; координаты центров населённых пунктов
+locations,latitude,numeric,°,False,все строки,Широта центра населённого пункта,Синтетическая география; координаты центров населённых пунктов
+locations,longitude,numeric,°,False,все строки,Долгота центра населённого пункта,Синтетическая география; координаты центров населённых пунктов
+locations,coord_precision,text/enum,—,False,все строки,Точность координат: центр города,Синтетическая география; координаты центров населённых пунктов
+locations,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Синтетическая география; координаты центров населённых пунктов
+meters,meter_id,text/enum,—,True,все строки,Ключ счётчика,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,accounting_boundary,text/enum,—,False,все строки,Объём относится к конкретному ОПС в этой версии,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,meter_scope,text/enum,—,False,все строки,Прибор только отопления либо полного расхода соответствующего ресурса,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,unit,text/enum,—,False,все строки,"Единица ресурса: Gcal, kWh или m3","Приборы с начальным показанием, границей учёта и оплаты"
+meters,installed_before_2023,boolean,—,False,все строки,Прибор существовал к началу первой границы показаний,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,resource,text/enum,—,False,все строки,"Вид ресурса: heat, electricity, water, gas","Приборы с начальным показанием, границей учёта и оплаты"
+meters,billing_boundary,text/enum,—,False,все строки,utility_bill оплачивается; internal_submeter отражает полезное тепло без повторного счёта,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,initial_value,numeric,см. unit,False,все строки,Стартовое накопительное показание на 2023-01-01,"Приборы с начальным показанием, границей учёта и оплаты"
+meters,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"Приборы с начальным показанием, границей учёта и оплаты"
+monthly_invoices,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Сумма начислений по ОПС и месяцу
+monthly_invoices,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,Сумма начислений по ОПС и месяцу
+monthly_invoices,electricity_cost_rub,numeric,₽,False,все строки,electricity cost rub,Сумма начислений по ОПС и месяцу
+monthly_invoices,gas_cost_rub,numeric,₽,False,все строки,gas cost rub,Сумма начислений по ОПС и месяцу
+monthly_invoices,heat_cost_rub,numeric,₽,False,все строки,heat cost rub,Сумма начислений по ОПС и месяцу
+monthly_invoices,water_cost_rub,numeric,₽,False,все строки,water cost rub,Сумма начислений по ОПС и месяцу
+monthly_invoices,total_cost_rub,numeric,₽,False,все строки,total cost rub,Сумма начислений по ОПС и месяцу
+monthly_invoices,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Сумма начислений по ОПС и месяцу
+passport_changes,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Журнал датированных мероприятий и затрат
+passport_changes,effective_from,date/time,—,True,все строки,Первый день действия версии или мероприятия,Журнал датированных мероприятий и затрат
+passport_changes,field,text/enum,—,True,все строки,Изменённое поле состояния оборудования,Журнал датированных мероприятий и затрат
+passport_changes,old_value,boolean,—,False,все строки,Предыдущее состояние поля,Журнал датированных мероприятий и затрат
+passport_changes,new_value,boolean,—,False,все строки,Новое состояние поля,Журнал датированных мероприятий и затрат
+passport_changes,investment_cost_rub,numeric,₽,False,все строки,"Цена выполненного мероприятия, отдельно от счёта и возмещения",Журнал датированных мероприятий и затрат
+passport_changes,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Журнал датированных мероприятий и затрат
+passport_history,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Версии состояния оборудования на дату расчёта
+passport_history,has_vestibule,boolean,—,False,все строки,has vestibule,Версии состояния оборудования на дату расчёта
+passport_history,curtain_working,boolean,—,False,все строки,curtain working,Версии состояния оборудования на дату расчёта
+passport_history,balanced,boolean,—,False,все строки,balanced,Версии состояния оборудования на дату расчёта
+passport_history,weather_control,boolean,—,False,все строки,weather control,Версии состояния оборудования на дату расчёта
+passport_history,curtain_installed,boolean,—,False,все строки,curtain installed,Версии состояния оборудования на дату расчёта
+passport_history,curtain_type,text/enum,—,False,условно; not_applicable,curtain type,Версии состояния оборудования на дату расчёта
+passport_history,curtain_power_kw,numeric,кВт,False,все строки,curtain power kw,Версии состояния оборудования на дату расчёта
+passport_history,curtain_automatic,boolean,—,False,все строки,curtain automatic,Версии состояния оборудования на дату расчёта
+passport_history,effective_from,date/time,—,True,все строки,Первый день действия версии или мероприятия,Версии состояния оборудования на дату расчёта
+passport_history,effective_to,date/time,—,False,все строки,Первая дата по окончании действия версии,Версии состояния оборудования на дату расчёта
+passport_history,vestibule_heating,text/enum,—,False,условно; not_applicable,vestibule heating,Версии состояния оборудования на дату расчёта
+passport_history,curtain_condition,text/enum,—,False,условно; not_applicable,curtain condition,Версии состояния оборудования на дату расчёта
+passport_history,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Версии состояния оборудования на дату расчёта
+personnel_payroll,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,actual_operations,numeric,операций/месяц,False,все строки,actual operations,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,regular_kopecks,numeric,коп.,False,все строки,regular kopecks,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,overtime_kopecks,numeric,коп.,False,все строки,overtime kopecks,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,replacement_kopecks,numeric,коп.,False,все строки,replacement kopecks,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,bonus_kopecks,numeric,коп.,False,все строки,bonus kopecks,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,paid_regular_hours,numeric,чел.·ч,False,все строки,paid regular hours,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,paid_overtime_hours,numeric,чел.·ч,False,все строки,paid overtime hours,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,personnel_cost_rub,numeric,₽,False,все строки,personnel cost rub,Закрытые агрегированные начисления за месяц до удержаний
+personnel_payroll,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Закрытые агрегированные начисления за месяц до удержаний
+personnel_plan,branch_id,text/enum,—,True,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,month,date/time,—,True,все строки,Первый день закрываемого календарного месяца,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,region_code,numeric,—,False,все строки,Код региона,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,seasonal_headcount,numeric,чел.,False,все строки,seasonal headcount,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_headcount,numeric,чел.,False,все строки,planned headcount,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_operations,numeric,операций/месяц,False,все строки,planned operations,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,rates_effective_from,date/time,—,False,все строки,rates effective from,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,rates_known_on,date/time,—,False,все строки,rates known on,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_headcount_operator,numeric,чел.,False,все строки,planned headcount operator,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_paid_hours_operator,numeric,чел.·ч,False,все строки,planned paid hours operator,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_rate_rub_per_hour_operator,numeric,₽/ч,False,все строки,planned rate rub per hour operator,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_headcount_carrier,numeric,чел.,False,все строки,planned headcount carrier,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_paid_hours_carrier,numeric,чел.·ч,False,все строки,planned paid hours carrier,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_rate_rub_per_hour_carrier,numeric,₽/ч,False,все строки,planned rate rub per hour carrier,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_headcount_support,numeric,чел.,False,все строки,planned headcount support,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_paid_hours_support,numeric,чел.·ч,False,все строки,planned paid hours support,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,planned_rate_rub_per_hour_support,numeric,₽/ч,False,все строки,planned rate rub per hour support,"План штата, работы и ставок, доступный на начало месяца"
+personnel_plan,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"План штата, работы и ставок, доступный на начало месяца"
+readings,reading_id,text/enum,—,True,все строки,Ключ накопительного показания,Накопительные показания в единице прибора на границе месяца
+readings,meter_id,text/enum,—,False,все строки,Ключ счётчика,Накопительные показания в единице прибора на границе месяца
+readings,reading_date,date/time,—,False,все строки,Дата границы периода,Накопительные показания в единице прибора на границе месяца
+readings,reading_gcal,text/enum,Гкал,False,условно; not_applicable,Накопительное тепло; применимо только к теплу,Накопительные показания в единице прибора на границе месяца
+readings,reading_status,text/enum,—,False,все строки,Качество опубликованного показания,Накопительные показания в единице прибора на границе месяца
+readings,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Накопительные показания в единице прибора на границе месяца
+readings,resource,text/enum,—,False,все строки,"Вид ресурса: heat, electricity, water, gas",Накопительные показания в единице прибора на границе месяца
+readings,unit,text/enum,—,False,все строки,"Единица ресурса: Gcal, kWh или m3",Накопительные показания в единице прибора на границе месяца
+readings,reading_value,numeric,см. unit,False,все строки,Накопительное показание в единице прибора,Накопительные показания в единице прибора на границе месяца
+resource_intervals,interval_id,text/enum,—,True,все строки,Ключ интервала ресурса,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,meter_id,text/enum,—,False,все строки,Ключ счётчика,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,contract_id,text/enum,—,False,все строки,"Ключ договора на ОПС, ресурс и срок",Расход и начисления по каждому прибору и ресурсу
+resource_intervals,tariff_id,text/enum,—,False,все строки,Ключ датированной ставки,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,resource,text/enum,—,False,все строки,"Вид ресурса: heat, electricity, water, gas",Расход и начисления по каждому прибору и ресурсу
+resource_intervals,unit,text/enum,—,False,все строки,"Единица ресурса: Gcal, kWh или m3",Расход и начисления по каждому прибору и ресурсу
+resource_intervals,start_date,date/time,—,False,все строки,start date,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,end_date,date/time,—,False,все строки,end date,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,start_value,numeric,см. unit,False,все строки,Накопительное показание на начало,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,end_value,numeric,см. unit,False,все строки,Накопительное показание на окончание,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,quantity,numeric,см. unit,False,все строки,Разность показаний в единице ресурса,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,billing_boundary,text/enum,—,False,все строки,utility_bill оплачивается; internal_submeter отражает полезное тепло без повторного счёта,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,direct_billing,boolean,—,False,все строки,Ресурс оплачивается отдельно,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,fixed_part_rub_per_month,numeric,₽/месяц,False,все строки,Фиксированное месячное начисление,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,variable_tariff_rub_per_unit,numeric,₽/ед.,False,все строки,Переменная ставка в рублях за единицу ресурса,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,cost_rub,numeric,₽,False,все строки,Начисление за период: фиксированная часть плюс количество × ставка,Расход и начисления по каждому прибору и ресурсу
+resource_intervals,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Расход и начисления по каждому прибору и ресурсу
+rooms,room_id,text/enum,—,True,все строки,Ключ помещения,"Покомнатный баланс площади, объёма и мощности"
+rooms,branch_id,text/enum,—,False,все строки,Стабильный бизнес-ключ ОПС; совпадает с реестром v1,"Покомнатный баланс площади, объёма и мощности"
+rooms,purpose,text/enum,—,False,все строки,Назначение помещения,"Покомнатный баланс площади, объёма и мощности"
+rooms,area_m2,numeric,м²,False,все строки,area m2,"Покомнатный баланс площади, объёма и мощности"
+rooms,ceiling_height_m,numeric,м,False,все строки,ceiling height m,"Покомнатный баланс площади, объёма и мощности"
+rooms,heated_fraction,numeric,доля,False,все строки,Доля площади комнаты с отоплением,"Покомнатный баланс площади, объёма и мощности"
+rooms,heated_area_m2,numeric,м²,False,все строки,heated area m2,"Покомнатный баланс площади, объёма и мощности"
+rooms,heated_volume_m3,numeric,м³,False,все строки,heated volume m3,"Покомнатный баланс площади, объёма и мощности"
+rooms,emitter_power_kw,numeric,кВт,False,все строки,Установленная мощность приборов комнаты,"Покомнатный баланс площади, объёма и мощности"
+rooms,emitter_type,text/enum,—,False,все строки,Тип отопительного прибора,"Покомнатный баланс площади, объёма и мощности"
+rooms,include_in_comfort_average,boolean,—,False,все строки,Учитывать комнату при оценке комфорта; исключает чердак и внутренний склад,"Покомнатный баланс площади, объёма и мощности"
+rooms,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,"Покомнатный баланс площади, объёма и мощности"
+tariffs,tariff_id,text/enum,—,True,все строки,Ключ датированной ставки,Фиксированная часть и ставка за единицу ресурса
+tariffs,contract_id,text/enum,—,False,все строки,"Ключ договора на ОПС, ресурс и срок",Фиксированная часть и ставка за единицу ресурса
+tariffs,valid_from,date/time,—,False,все строки,valid from,Фиксированная часть и ставка за единицу ресурса
+tariffs,valid_to,date/time,—,False,все строки,valid to,Фиксированная часть и ставка за единицу ресурса
+tariffs,fixed_part_rub_per_month,numeric,₽/месяц,False,все строки,Фиксированное месячное начисление,Фиксированная часть и ставка за единицу ресурса
+tariffs,variable_tariff_rub_per_gcal,text/enum,₽/Гкал,False,условно; not_applicable,"Переменная ставка за Гкал, только для тепла",Фиксированная часть и ставка за единицу ресурса
+tariffs,variable_tariff_rub_per_unit,numeric,₽/ед.,False,все строки,Переменная ставка в рублях за единицу ресурса,Фиксированная часть и ставка за единицу ресурса
+tariffs,unit,text/enum,—,False,все строки,"Единица ресурса: Gcal, kWh или m3",Фиксированная часть и ставка за единицу ресурса
+tariffs,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Фиксированная часть и ставка за единицу ресурса
+weather_daily,location_id,text/enum,—,True,все строки,Ключ населённого пункта,Общая синтетическая погода для местности на дату
+weather_daily,date,date/time,—,True,все строки,date,Общая синтетическая погода для местности на дату
+weather_daily,t_mean_c,numeric,°C,False,все строки,t mean c,Общая синтетическая погода для местности на дату
+weather_daily,hdd_18,numeric,°C·сутки,False,все строки,Градусо-сутки относительно 18 °C,Общая синтетическая погода для местности на дату
+weather_daily,t_min_c,numeric,°C,False,все строки,t min c,Общая синтетическая погода для местности на дату
+weather_daily,t_max_c,numeric,°C,False,все строки,t max c,Общая синтетическая погода для местности на дату
+weather_daily,cdd_22,numeric,°C·сутки,False,все строки,Градусо-сутки относительно 22 °C,Общая синтетическая погода для местности на дату
+weather_daily,daylight_hours,numeric,ч/сутки,False,все строки,Приблизительная длительность светового дня,Общая синтетическая погода для местности на дату
+weather_daily,is_heating_day,boolean,—,False,все строки,День внутри отопительного сезона,Общая синтетическая погода для местности на дату
+weather_daily,weekday,numeric,—,False,все строки,"День недели, 0 = понедельник",Общая синтетическая погода для местности на дату
+weather_daily,is_synthetic,boolean,—,False,все строки,Флаг синтетического происхождения записи,Общая синтетическая погода для местности на дату
+weather_daily,cold_spell,boolean,—,False,все строки,Синтетическое погодное похолодание в местности,Общая синтетическая погода для местности на дату

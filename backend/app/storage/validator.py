@@ -378,6 +378,9 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
 
     tariffs_by_pair: dict[tuple[UUID, UUID], list[tuple[Any, Any]]] = {}
     for tariff in snapshot.tariffs:
+        require_strict_decimal(
+            tariff.fixed_monthly_rub, "INVALID_TARIFF", "Некорректная фиксированная часть."
+        )
         if tariff.branch_id not in branch_ids or tariff.resource_type_id not in resource_type_ids:
             raise ValidationDomainError(
                 "FK_VIOLATION", "Тариф ссылается на неизвестное отделение или ресурс."

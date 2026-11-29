@@ -40,7 +40,7 @@ foreach ($badHost in @('0.0.0.0', '::', '192.168.1.10', 'evil.example', ' ')) {
 
 $tempWorkspace = New-TempWorkspace
 try {
-    $seedMain = Join-Path $tempWorkspace 'backend\app\seed\__main__.py'
+    $seedMain = Join-Path $tempWorkspace 'backend\app\seed\dataset.py'
     Set-Content -Path $seedMain -Value '' -Encoding utf8
 
     $capturedSeedCalls = [System.Collections.Generic.List[object]]::new()
@@ -62,7 +62,7 @@ try {
 
     Assert-True -Condition ($capturedSeedCalls.Count -eq 1) -Message 'Seed должен запускаться один раз при отсутствии snapshot и backup.'
     $actualArgs = $capturedSeedCalls[0].Args -join ' '
-    Assert-True -Condition ($actualArgs -eq '-m app.seed --seed 20261125 --as-of 2026-11-25T09:00:00Z') -Message "Неверная команда seed: $actualArgs"
+    Assert-True -Condition ($actualArgs -eq '-m app.seed.dataset') -Message "Неверная команда seed: $actualArgs"
 
     Assert-True -Condition ($capturedStackCalls.Count -eq 1) -Message 'StackStarter должен быть вызван один раз.'
     $backendEnv = $capturedStackCalls[0].Backend.Environment

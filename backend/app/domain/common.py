@@ -324,6 +324,7 @@ class BranchRecord:
     heating_kind: HeatingKind
     photo_ids: tuple[UUID, ...]
     network_id: UUID | None = None
+    dataset_code: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))
@@ -390,6 +391,7 @@ class TariffRecord:
     valid_to: datetime | None
     price_per_unit: Decimal
     currency: Literal["RUB"]
+    fixed_monthly_rub: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -612,3 +614,6 @@ class ReadSnapshot:
     idempotency_records: tuple[IdempotencyRecord, ...]
     media: tuple[MediaRecord, ...]
     networks: tuple[NetworkRecord, ...] = ()
+    dataset_rounding: (
+        Mapping[tuple[UUID, UUID, str], tuple[Decimal, Decimal, Decimal, Decimal]] | None
+    ) = None

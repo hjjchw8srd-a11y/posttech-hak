@@ -330,6 +330,9 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 {
                     **serialize_base(item),
                     "postal_code": item.postal_code,
+                    **(
+                        {"dataset_code": item.dataset_code} if item.dataset_code is not None else {}
+                    ),
                     "network_id": str(item.network_id) if item.network_id is not None else None,
                     "settlement_id": str(item.settlement_id),
                     "branch_type_id": str(item.branch_type_id),
@@ -396,6 +399,11 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "valid_to": format_utc_datetime(item.valid_to) if item.valid_to else None,
                     "price_per_unit": format_decimal_str(item.price_per_unit),
                     "currency": item.currency,
+                    **(
+                        {"fixed_monthly_rub": format_decimal_str(item.fixed_monthly_rub)}
+                        if item.fixed_monthly_rub
+                        else {}
+                    ),
                 }
                 for item in snapshot.tariffs
             ],
@@ -904,7 +912,7 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
-        optional=frozenset({"network_id"}),
+        optional=frozenset({"network_id", "dataset_code"}),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -931,6 +939,7 @@ def _decode_branch(item: Any) -> BranchRecord:
     return BranchRecord(
         *base,
         postal_code=parse_str(item["postal_code"], "branches.postal_code"),
+        dataset_code=parse_optional_str(item.get("dataset_code"), "branches.dataset_code"),
         network_id=_parse_network_id(item, "branches"),
         settlement_id=parse_uuid(item["settlement_id"], "branches.settlement_id"),
         branch_type_id=parse_uuid(item["branch_type_id"], "branches.branch_type_id"),
@@ -1060,6 +1069,7 @@ def _decode_tariff(item: Any) -> TariffRecord:
             "currency",
         },
         "tariffs",
+        optional=frozenset({"fixed_monthly_rub"}),
     )
     currency = parse_str(item["currency"], "tariffs.currency")
     if currency != "RUB":
@@ -1072,6 +1082,9 @@ def _decode_tariff(item: Any) -> TariffRecord:
         valid_to=parse_optional_dt(item["valid_to"], "tariffs.valid_to"),
         price_per_unit=parse_decimal(item["price_per_unit"], "tariffs.price_per_unit"),
         currency="RUB",
+        fixed_monthly_rub=parse_decimal(
+            item.get("fixed_monthly_rub", "0"), "tariffs.fixed_monthly_rub"
+        ),
     )
 
 

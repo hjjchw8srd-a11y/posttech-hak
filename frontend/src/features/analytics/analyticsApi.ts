@@ -31,7 +31,7 @@ export type AnalyticsAnomalyQuery = paths["/analytics/anomalies"]["get"]["parame
 export type AnalyticsRecommendationQuery =
   paths["/analytics/recommendations"]["get"]["parameters"]["query"];
 
-export const DEFAULT_ANALYTICS_MONTH = "2026-10";
+export const DEFAULT_ANALYTICS_MONTH = import.meta.env.VITE_DATASET_VERSION === "2.1" ? "2025-12" : "2026-10";
 export const ANALYTICS_PAGE_LIMIT = 25;
 
 export const QUALITY_LABELS: Readonly<Record<DataQuality, string>> = {

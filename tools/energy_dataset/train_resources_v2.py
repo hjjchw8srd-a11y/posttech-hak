@@ -30,14 +30,14 @@ def read_public(archive, table, columns):
         return pd.read_csv(stream, usecols=columns)
 
 
-def read_resource(training, catalog, resource):
+def read_resource(training, catalog, resource, target=TARGET):
     columns = catalog.loc[catalog.resource.eq(resource), "field"].tolist()
     features = pd.read_csv(training.open(f"{resource}/features.csv"))
     targets = pd.read_csv(training.open(f"{resource}/targets.csv"))
     frame = features[KEY + columns].merge(targets, on=KEY, how="outer", validate="1:1", indicator=True)
     if not frame.pop("_merge").eq("both").all():
         raise ValueError(f"{resource}: features and targets have different keys")
-    if not (np.isfinite(frame[TARGET]).all() and frame[TARGET].ge(0).all()):
+    if not (np.isfinite(frame[target]).all() and frame[target].ge(0).all()):
         raise ValueError(f"{resource}: invalid target")
     frame["month"] = pd.to_datetime(frame.month)
     return frame.sort_values(KEY, ignore_index=True), columns
@@ -160,12 +160,14 @@ def design_matrix(frame, columns):
     return matrix
 
 
-def fit_model(matrix, target, train, validation, weight=None):
+def fit_model(matrix, target, train, validation, weight=None, parameters=None):
     params = dict(
         objective="regression_l1", n_estimators=650, learning_rate=0.04, num_leaves=31,
         min_child_samples=40, random_state=SEED, deterministic=True, force_col_wise=True,
         verbosity=-1, n_jobs=4,
     )
+    if parameters:
+        params.update(parameters)
     model = lgb.LGBMRegressor(**params)
     model.fit(
         matrix.loc[train], target.loc[train], eval_set=[(matrix.loc[validation], target.loc[validation])],

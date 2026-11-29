@@ -1,6 +1,7 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { BenefitCalculator } from "../analytics/BenefitCalculator";
@@ -15,6 +16,8 @@ import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
   canWriteBranches,
+  canDeleteBranch,
+  archiveBranch,
   canWriteCustomValues,
   canWriteEquipment,
   archiveEquipment,
@@ -53,6 +56,7 @@ import {
   DynamicCustomFieldsSection,
 } from "./DynamicCustomFieldsSection";
 import "./feature-layout.css";
+import { DeleteBranchDialog } from "./DeleteBranchDialog";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
 
 type DetailTab = "passport" | "equipment" | "resources" | "maintenance" | "analytics";
@@ -108,6 +112,9 @@ function branchToDraft(
 export function BranchDetailPage() {
   const { branchId = "" } = useParams<{ branchId: string }>();
   const client = useApiClient();
+  const navigate = useNavigate();
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, handleSessionExpired } = useAuth();
@@ -253,6 +260,26 @@ export function BranchDetailPage() {
       queryKey: scopedQueryKey(scope, "branch-custom-values", { branchId }),
     });
   }, [branchId, queryClient, scope]);
+
+  const branchDeleteMutation = useMutation({
+    mutationFn: () => archiveBranch(client, branchId, branchEtag),
+    onSuccess: async () => {
+      setIsDeleteOpen(false);
+      setIsDeleted(true);
+      await queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "branch-detail", { branchId }), refetchType: "none" });
+      await invalidateAnalyticsQueries(queryClient, scope);
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === scope.userId
+        && query.queryKey[1] === scope.scopeRevision
+        && ["branches", "meters", "readings", "tariffs", "visitors", "tasks"].includes(String(query.queryKey[2])) });
+    },
+  });
+
+  useEffect(() => {
+    if (!isDeleted) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => navigate("/branches", { replace: true, state: { branchDeleted: true } }), reduced ? 0 : 140);
+    return () => window.clearTimeout(timer);
+  }, [isDeleted, navigate]);
 
   const branchPatchMutation = useMutation({
     mutationFn: (payload: BranchPatchSchema) =>
@@ -540,7 +567,7 @@ export function BranchDetailPage() {
   );
 
   return (
-    <div>
+    <div className={isDeleted ? "branch-detail branch-deleted" : "branch-detail"} inert={isDeleted}>
       <div className="feature-header">
         <div>
           <Link to="/branches" className="table-link">
@@ -555,8 +582,20 @@ export function BranchDetailPage() {
             {branchData.address}
           </p>
         </div>
-        <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
+        <div className="button-row">
+          <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
+          {canDeleteBranch(user.role_code, user.id, branchData) ? <button type="button" className="danger-button"
+            disabled={isDeleted || branchDeleteMutation.isPending}
+            onClick={() => { branchDeleteMutation.reset(); setIsDeleteOpen(true); }}>Удалить ОПС</button> : null}
+        </div>
       </div>
+
+      {isDeleteOpen && canDeleteBranch(user.role_code, user.id, branchData) ? <DeleteBranchDialog
+        postalCode={branchData.postal_code} pending={branchDeleteMutation.isPending}
+        error={branchDeleteMutation.error ? (branchDeleteMutation.error instanceof ApiClientError ? branchDeleteMutation.error.message : "Не удалось удалить ОПС. Попробуйте ещё раз.") : null}
+        stale={branchDeleteMutation.error instanceof ApiClientError && branchDeleteMutation.error.kind === "precondition"}
+        onCancel={() => setIsDeleteOpen(false)} onConfirm={() => { if (!branchDeleteMutation.isPending) branchDeleteMutation.mutate(); }}
+        onReload={() => { void branchQuery.refetch().then(result => { if (!result.isError) branchDeleteMutation.reset(); }); }} /> : null}
 
       <div className="tab-row" role="tablist" aria-label="Разделы карточки отделения">
         {(
@@ -670,7 +709,7 @@ export function BranchDetailPage() {
                     <label htmlFor="edit-region" className="field-label">
                       Регион
                     </label>
-                    <select
+                    <SelectField
                       id="edit-region"
                       className="field-select"
                       value={branchDraft.region_id}
@@ -687,14 +726,14 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
                     <label htmlFor="edit-settlement" className="field-label">
                       Населённый пункт
                     </label>
-                    <select
+                    <SelectField
                       id="edit-settlement"
                       className="field-select"
                       value={branchDraft.settlement_id}
@@ -711,14 +750,14 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
                     <label htmlFor="edit-branch-type" className="field-label">
                       Тип отделения
                     </label>
-                    <select
+                    <SelectField
                       id="edit-branch-type"
                       className="field-select"
                       value={branchDraft.branch_type_id}
@@ -734,7 +773,7 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
@@ -824,7 +863,7 @@ export function BranchDetailPage() {
                     <label htmlFor="edit-heating" className="field-label">
                       Отопление
                     </label>
-                    <select
+                    <SelectField
                       id="edit-heating"
                       className="field-select"
                       value={branchDraft.heating_kind}
@@ -838,7 +877,7 @@ export function BranchDetailPage() {
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </div>
 
@@ -1037,7 +1076,7 @@ export function BranchDetailPage() {
                     <label htmlFor="new-eq-type" className="field-label">
                       Тип оборудования *
                     </label>
-                    <select
+                    <SelectField
                       id="new-eq-type"
                       className="field-select"
                       value={newEquipmentTypeId}
@@ -1051,7 +1090,7 @@ export function BranchDetailPage() {
                           {eqType.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                   <div className="field-group">
                     <label htmlFor="new-eq-serial" className="field-label">

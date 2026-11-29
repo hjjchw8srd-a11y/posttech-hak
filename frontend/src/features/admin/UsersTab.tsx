@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -192,7 +193,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                 <label htmlFor="user-branch" className="field-label">
                   Отделение *
                 </label>
-                <select
+                <SelectField
                   id="user-branch"
                   className="field-select"
                   value={draft.branchId}
@@ -207,7 +208,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                       {branch.postal_code} · {branch.address}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div className="field-group">
                 <span className="field-label">Состояние</span>

@@ -325,6 +325,7 @@ class BranchRecord:
     photo_ids: tuple[UUID, ...]
     network_id: UUID | None = None
     dataset_code: str | None = None
+    created_by_user_id: UUID | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))

@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -171,7 +172,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
             <label htmlFor="cf-entity-filter" className="field-label">
               Тип объекта
             </label>
-            <select
+            <SelectField
               id="cf-entity-filter"
               className="field-select"
               value={entityFilter}
@@ -183,7 +184,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
               <option value="branch">Отделение</option>
               <option value="equipment">Оборудование</option>
               <option value="task">Регламентная работа</option>
-            </select>
+            </SelectField>
           </div>
           <button
             type="button"
@@ -207,7 +208,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
                 <label htmlFor="cf-entity-type" className="field-label">
                   Сущность *
                 </label>
-                <select
+                <SelectField
                   id="cf-entity-type"
                   className="field-select"
                   value={draft.entity_type}
@@ -219,7 +220,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
                   <option value="branch">Отделение</option>
                   <option value="equipment">Оборудование</option>
                   <option value="task">Регламентная работа</option>
-                </select>
+                </SelectField>
               </div>
               <div className="field-group">
                 <label htmlFor="cf-key" className="field-label">
@@ -254,7 +255,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
                 <label htmlFor="cf-type" className="field-label">
                   Тип значения *
                 </label>
-                <select
+                <SelectField
                   id="cf-type"
                   className="field-select"
                   value={draft.value_type}
@@ -267,7 +268,7 @@ export function CustomFieldsTab({ scope }: CustomFieldsTabProps) {
                   <option value="number">Число</option>
                   <option value="date">Дата</option>
                   <option value="boolean">Да / Нет</option>
-                </select>
+                </SelectField>
               </div>
               <div className="field-group">
                 <span className="field-label">Параметры</span>

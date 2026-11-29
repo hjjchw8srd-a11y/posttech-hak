@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -402,7 +403,7 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-region" className="field-label">
               Регион
             </label>
-            <select
+            <SelectField
               id="analytics-region"
               className="field-select"
               value={regionParam}
@@ -421,14 +422,14 @@ export function AnalyticsPage() {
                   {region.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-settlement" className="field-label">
               Населённый пункт
             </label>
-            <select
+            <SelectField
               id="analytics-settlement"
               className="field-select"
               value={validSettlementParam}
@@ -447,14 +448,14 @@ export function AnalyticsPage() {
                   {settlement.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-branch" className="field-label">
               Отделение
             </label>
-            <select
+            <SelectField
               id="analytics-branch"
               className="field-select"
               value={validBranchParam}
@@ -468,14 +469,14 @@ export function AnalyticsPage() {
                   {branch.postal_code} · {branch.address}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-resource" className="field-label">
               Ресурс
             </label>
-            <select
+            <SelectField
               id="analytics-resource"
               className="field-select"
               value={resourceParam}
@@ -489,7 +490,7 @@ export function AnalyticsPage() {
                   {rt.name} ({rt.unit_label})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
@@ -512,7 +513,7 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-sort" className="field-label">
               Сортировка
             </label>
-            <select
+            <SelectField
               id="analytics-sort"
               className="field-select"
               value={sortParam}
@@ -536,7 +537,7 @@ export function AnalyticsPage() {
                   <option value="potential_saving_rub">Потенциал экономии (по возрастанию)</option>
                 </>
               )}
-            </select>
+            </SelectField>
           </div>
         </div>
       </section>

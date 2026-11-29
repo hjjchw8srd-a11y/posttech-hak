@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -442,7 +443,7 @@ export function ReportsPage() {
               <label htmlFor="export-dataset" className="field-label">
                 Набор данных *
               </label>
-              <select
+              <SelectField
                 id="export-dataset"
                 className="field-select"
                 value={dataset}
@@ -464,14 +465,14 @@ export function ReportsPage() {
                     {EXPORT_DATASET_LABELS[key]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
 
             <div className="field-group">
               <label htmlFor="export-format" className="field-label">
                 Формат файла *
               </label>
-              <select
+              <SelectField
                 id="export-format"
                 className="field-select"
                 value={format}
@@ -484,7 +485,7 @@ export function ReportsPage() {
                     {EXPORT_FORMAT_LABELS[key]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
 
             {dataset === "consumption" || dataset === "readings" || dataset === "leaderboard" ? (
@@ -510,7 +511,7 @@ export function ReportsPage() {
                   <label htmlFor="export-level" className="field-label">
                     Уровень рейтинга *
                   </label>
-                  <select
+                  <SelectField
                     id="export-level"
                     className="field-select"
                     value={levelParam}
@@ -547,14 +548,14 @@ export function ReportsPage() {
                         {LEADERBOARD_LEVEL_LABELS[key]}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
 
                 <div className="field-group">
                   <label htmlFor="export-metric" className="field-label">
                     Метрика рейтинга *
                   </label>
-                  <select
+                  <SelectField
                     id="export-metric"
                     className="field-select"
                     value={metricParam}
@@ -567,14 +568,14 @@ export function ReportsPage() {
                         {LEADERBOARD_METRIC_LABELS[key]}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
 
                 <div className="field-group">
                   <label htmlFor="export-cohort-branch" className="field-label">
                     Эталон группы *
                   </label>
-                  <select
+                  <SelectField
                     id="export-cohort-branch"
                     className="field-select"
                     value={effectiveCohortBranchId}
@@ -587,14 +588,14 @@ export function ReportsPage() {
                         {b.postal_code} · {b.area_m2} м²
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
 
                 <div className="field-group">
                   <label htmlFor="export-direction" className="field-label">
                     Направление *
                   </label>
-                  <select
+                  <SelectField
                     id="export-direction"
                     className="field-select"
                     value={directionParam}
@@ -609,7 +610,7 @@ export function ReportsPage() {
                         </option>
                       ),
                     )}
-                  </select>
+                  </SelectField>
                 </div>
               </>
             ) : null}
@@ -620,7 +621,7 @@ export function ReportsPage() {
                   <label htmlFor="export-region" className="field-label">
                     Регион
                   </label>
-                  <select
+                  <SelectField
                     id="export-region"
                     className="field-select"
                     value={effectiveRegionId}
@@ -639,7 +640,7 @@ export function ReportsPage() {
                         {region.name}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
 
                 {dataset !== "leaderboard" || levelParam === "city" ? (
@@ -647,7 +648,7 @@ export function ReportsPage() {
                     <label htmlFor="export-settlement" className="field-label">
                       Населённый пункт
                     </label>
-                    <select
+                    <SelectField
                       id="export-settlement"
                       className="field-select"
                       value={validSettlementId}
@@ -666,7 +667,7 @@ export function ReportsPage() {
                           {settlement.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                 ) : null}
               </>
@@ -677,7 +678,7 @@ export function ReportsPage() {
                 <label htmlFor="export-branch" className="field-label">
                   Отделение
                 </label>
-                <select
+                <SelectField
                   id="export-branch"
                   className="field-select"
                   value={validBranchId}
@@ -694,7 +695,7 @@ export function ReportsPage() {
                       {branch.postal_code} · {branch.address}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             ) : null}
 
@@ -703,7 +704,7 @@ export function ReportsPage() {
                 <label htmlFor="export-resource" className="field-label">
                   Ресурс{dataset === "leaderboard" ? " *" : ""}
                 </label>
-                <select
+                <SelectField
                   id="export-resource"
                   className="field-select"
                   value={effectiveResourceId}
@@ -720,7 +721,7 @@ export function ReportsPage() {
                       {rt.name} ({rt.unit_label})
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             ) : null}
 
@@ -729,7 +730,7 @@ export function ReportsPage() {
                 <label htmlFor="export-meter" className="field-label">
                   Прибор учёта
                 </label>
-                <select
+                <SelectField
                   id="export-meter"
                   className="field-select"
                   value={validMeterId}
@@ -743,7 +744,7 @@ export function ReportsPage() {
                       {meter.serial_number ?? "Б/Н"} ({meter.id.slice(0, 8)})
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             ) : null}
 
@@ -752,7 +753,7 @@ export function ReportsPage() {
                 <label htmlFor="export-task-status" className="field-label">
                   Статус работ
                 </label>
-                <select
+                <SelectField
                   id="export-task-status"
                   className="field-select"
                   value={statusParam}
@@ -768,7 +769,7 @@ export function ReportsPage() {
                       </option>
                     ),
                   )}
-                </select>
+                </SelectField>
               </div>
             ) : null}
 

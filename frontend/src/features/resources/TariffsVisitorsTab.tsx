@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -377,7 +378,7 @@ export function TariffsVisitorsTab({
                     <label htmlFor="tariff-resource" className="field-label">
                       Ресурс *
                     </label>
-                    <select
+                    <SelectField
                       id="tariff-resource"
                       className="field-select"
                       value={tariffResourceId}
@@ -393,7 +394,7 @@ export function TariffsVisitorsTab({
                             {rt.name} ({rt.unit_label})
                           </option>
                         ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </>
               ) : null}

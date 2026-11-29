@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
@@ -179,10 +180,10 @@ export function ReceiptPanel({ branchId, scope, resources }: {
           </label>
           <label className="field-label">
             Ресурс квитанции
-            <select className="field-input" value={resource?.id ?? ""}
+            <SelectField className="field-input" value={resource?.id ?? ""}
               onChange={(event) => { setResourceId(event.target.value); setUpload(undefined); }}>
               {publishedResources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
+            </SelectField>
           </label>
           <label className="field-label">
             Загрузить CSV

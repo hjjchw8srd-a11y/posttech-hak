@@ -1,3 +1,4 @@
+import { chooseOption } from "../shared/chooseOption";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -147,9 +148,9 @@ describe("Управление сотрудниками своей сети", ()
     expect(await screen.findByRole("heading", { name: "Управление сетью" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Добавить сотрудника" }));
     await user.type(screen.getByLabelText("Имя пользователя *"), "Новый сотрудник");
-    await screen.findByRole("option", { name: /^170100 / });
+    await waitFor(() => expect(branchPages).toEqual([0, 100]));
     expect(branchPages).toEqual([0, 100]);
-    await user.selectOptions(screen.getByLabelText("Отделение *"), "branch-100");
+    await chooseOption(user, screen.getByLabelText("Отделение *"), "branch-100");
     await user.click(screen.getByRole("button", { name: "Создать пользователя" }));
     await waitFor(() => expect(requests).toEqual([{
       display_name: "Новый сотрудник",

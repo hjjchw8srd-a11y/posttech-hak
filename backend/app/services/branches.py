@@ -9,11 +9,13 @@ from app.domain.access import (
     resolve_scoped_branch_ids,
 )
 from app.domain.access_scope import build_access_scope
+from app.domain.branch_ownership import branch_creator_id
 from app.domain.common import (
     BranchRecord,
     ConflictError,
     CustomFieldEntityType,
     EquipmentRecord,
+    ForbiddenError,
     NotFoundError,
     ReadSnapshot,
     RoleCode,
@@ -183,7 +185,9 @@ class BranchesService:
             limit=limit,
             offset=offset,
             revision=snapshot.revision,
-            to_dto=BranchDTO.from_record,
+            to_dto=lambda record: BranchDTO.from_record(
+                record, created_by_user_id=branch_creator_id(snapshot, record)
+            ),
         )
 
     def get_branch(self, auth: AuthenticatedContext, branch_id: UUID) -> BranchDTO:
@@ -199,7 +203,9 @@ class BranchesService:
         )
         if branch is None:
             raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
-        return BranchDTO.from_record(branch)
+        return BranchDTO.from_record(
+            branch, created_by_user_id=branch_creator_id(auth.snapshot, branch)
+        )
 
     def create_branch(
         self,
@@ -220,8 +226,12 @@ class BranchesService:
             )
             if existing_idemp is not None:
                 dto = BranchDTO.model_validate(dict(existing_idemp.response))
-                if tx.branches.get(dto.id, auth.scope, include_archived=True) is None:
+                record = tx.branches.get(dto.id, auth.scope, include_archived=True)
+                if record is None:
                     raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
+                dto = dto.model_copy(
+                    update={"created_by_user_id": branch_creator_id(tx.snapshot(), record)}
+                )
                 return MutationOutcome(dto=dto, version=dto.version, replayed=True)
 
             snap = tx.snapshot()
@@ -287,6 +297,7 @@ class BranchesService:
                 heating_kind=payload.heating_kind,
                 photo_ids=(),
                 network_id=auth.scope.network_id,
+                created_by_user_id=auth.user.id,
             )
             tx.branches.add(record, auth.scope)
             tx_scope = (
@@ -481,6 +492,7 @@ class BranchesService:
             before_dict = BranchDTO.from_record(existing).model_dump(mode="json")
             candidate = replace(
                 existing,
+                created_by_user_id=branch_creator_id(snap, existing),
                 postal_code=new_postal_code,
                 settlement_id=new_settlement_id,
                 branch_type_id=new_branch_type_id,
@@ -569,10 +581,14 @@ class BranchesService:
             existing = tx.branches.get(branch_id, auth.scope, include_archived=True)
             if existing is None or not auth.scope.allows_branch_id(branch_id):
                 raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
+            snap = tx.snapshot()
+            if branch_creator_id(snap, existing) != auth.user.id:
+                raise ForbiddenError(
+                    "BRANCH_DELETE_NOT_CREATOR", "Удалить можно только ОПС, которое вы добавили."
+                )
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия отделения устарела.")
 
-            snap = tx.snapshot()
             if any(
                 meter.branch_id == branch_id
                 and meter.archived_at is None

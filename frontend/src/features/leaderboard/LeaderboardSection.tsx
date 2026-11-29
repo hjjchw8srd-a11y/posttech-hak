@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -358,7 +359,7 @@ export function LeaderboardSection({
           <label htmlFor={`lb-resource-${mode}`} className="field-label">
             Ресурс
           </label>
-          <select
+          <SelectField
             id={`lb-resource-${mode}`}
             className="field-select"
             value={effectiveResourceId}
@@ -375,14 +376,14 @@ export function LeaderboardSection({
                 {rt.name} ({rt.unit_label})
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <div className="field-group">
           <label htmlFor={`lb-metric-${mode}`} className="field-label">
             Метрика сравнения
           </label>
-          <select
+          <SelectField
             id={`lb-metric-${mode}`}
             className="field-select"
             value={effectiveMetric}
@@ -398,7 +399,7 @@ export function LeaderboardSection({
                 {LEADERBOARD_METRIC_LABELS[metricKey]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
 
@@ -408,7 +409,7 @@ export function LeaderboardSection({
             <label htmlFor={`lb-region-${mode}`} className="field-label">
               Регион
             </label>
-            <select
+            <SelectField
               id={`lb-region-${mode}`}
               className="field-select"
               value={effectiveRegionId}
@@ -426,7 +427,7 @@ export function LeaderboardSection({
                   {region.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         ) : null}
 
@@ -435,7 +436,7 @@ export function LeaderboardSection({
             <label htmlFor={`lb-settlement-${mode}`} className="field-label">
               Населённый пункт
             </label>
-            <select
+            <SelectField
               id={`lb-settlement-${mode}`}
               className="field-select"
               value={validSettlementId}
@@ -453,7 +454,7 @@ export function LeaderboardSection({
                   {settlement.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         ) : null}
 
@@ -485,7 +486,7 @@ export function LeaderboardSection({
           <label htmlFor={`lb-cohort-${mode}`} className="field-label">
             Эталон группы (отделение)
           </label>
-          <select
+          <SelectField
             id={`lb-cohort-${mode}`}
             className="field-select"
             value={effectiveCohortBranchId}
@@ -498,12 +499,12 @@ export function LeaderboardSection({
                 {branch.postal_code} · {branch.area_m2} м²
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>        <div className="field-group">
           <label htmlFor={`lb-direction-${mode}`} className="field-label">
             Направление
           </label>
-          <select
+          <SelectField
             id={`lb-direction-${mode}`}
             className="field-select"
             value={filters.direction}
@@ -519,7 +520,7 @@ export function LeaderboardSection({
                 {LEADERBOARD_DIRECTION_LABELS[dirKey]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
           </div>
         </details>

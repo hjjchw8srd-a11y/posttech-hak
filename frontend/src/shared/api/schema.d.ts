@@ -1357,6 +1357,7 @@ export interface components {
             photo_ids: string[];
             /** Dataset Code */
             dataset_code?: string | null;
+            readonly created_by_user_id?: string | null;
         };
         BranchCreate: {
             postal_code: string;

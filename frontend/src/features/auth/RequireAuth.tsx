@@ -44,7 +44,7 @@ export function RequireSection({ section, children }: RequireSectionProps) {
     return (
       <ForbiddenState
         title="Недостаточно прав для раздела"
-        message="Этот раздел доступен только администратору системы."
+        message="Этот раздел доступен владельцу сети ОПС."
       />
     );
   }

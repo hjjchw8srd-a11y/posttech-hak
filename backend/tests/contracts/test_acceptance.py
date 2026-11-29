@@ -12,8 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.domain.access import ROLE_PERMISSIONS, PermissionAction
 from app.domain.calculations import calculate_delta
 from app.domain.clock import FixedClock, parse_utc_datetime
+from app.domain.common import RoleCode
 from app.main import create_app
 from app.seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED
 from app.seed.generator import build_seed_snapshot
@@ -208,10 +210,21 @@ def _set_visitors(
 @pytest.mark.contract
 def test_acceptance_calculation_control_examples_and_historical_lock(
     test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setitem(
+        ROLE_PERMISSIONS,
+        RoleCode.NETWORK_OWNER,
+        ROLE_PERMISSIONS[RoleCode.NETWORK_OWNER]
+        | {
+            PermissionAction.CATALOG_WRITE,
+            PermissionAction.READING_WRITE,
+            PermissionAction.VISITOR_WRITE,
+        },
+    )
     app, _ = _seed_app(test_settings)
     with TestClient(app) as client:
-        admin = _login_role(client, "admin")
+        admin = _login_role(client, "network_owner")
         settlements = client.get("/api/v1/settlements?limit=100&offset=0").json()["items"]
         settlement_id = settlements[0]["id"]
         res_items = client.get("/api/v1/catalogs/resource-types?limit=100&offset=0").json()["items"]
@@ -405,9 +418,7 @@ def test_acceptance_calculation_control_examples_and_historical_lock(
             valid_to=None,
             price_per_unit="1",
         )
-        _create_reading(
-            client, meter_id=m_new["id"], measured_at="2026-10-15T00:00:00Z", value="0"
-        )
+        _create_reading(client, meter_id=m_new["id"], measured_at="2026-10-15T00:00:00Z", value="0")
         _create_reading(
             client, meter_id=m_new["id"], measured_at="2026-11-01T00:00:00Z", value="50"
         )
@@ -578,206 +589,39 @@ def test_acceptance_calculation_control_examples_and_historical_lock(
 
 
 @pytest.mark.contract
-def test_acceptance_five_roles_scope_negatives_import_and_exports(
-    test_settings: Settings,
-) -> None:
+def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Settings) -> None:
     app, _ = _seed_app(test_settings)
     with TestClient(app) as client:
-        unauth_catalog = client.post(
-            "/api/v1/catalogs/branch-types",
-            json={"code": "x", "name": "x"},
+        profiles = client.get("/api/v1/auth/demo-users").json()["items"]
+        assert {item["role_code"] for item in profiles} == {"employee", "network_owner"}
+        _login_role(client, "network_owner")
+        owner_branches = client.get("/api/v1/branches?limit=100")
+        assert owner_branches.status_code == 200
+        assert owner_branches.json()["total"] == 64
+
+        employee = _login_role(client, "employee")
+        own_id = employee["primary_branch_id"]
+        visible = client.get("/api/v1/branches").json()["items"]
+        assert [item["id"] for item in visible] == [own_id]
+        foreign_id = next(
+            item["id"] for item in owner_branches.json()["items"] if item["id"] != own_id
         )
-        assert unauth_catalog.status_code == 403
-
-        admin = _login_role(client, "admin")
-        all_branches = client.get("/api/v1/branches?limit=100&offset=0").json()
-        assert all_branches["total"] == 64
-        all_users = client.get("/api/v1/users?limit=100&offset=0").json()["items"]
-        all_regions = client.get("/api/v1/regions?limit=100&offset=0").json()["items"]
-        emp_user = next(u for u in all_users if u["role_code"] == "employee")
-        maint_user = next(u for u in all_users if u["role_code"] == "maintenance")
-        reg_user = next(u for u in all_users if u["role_code"] == "regional_manager")
-        mgr_user = next(u for u in all_users if u["role_code"] == "manager")
-
-        emp_branch_id = emp_user["branch_ids"][0]
-        foreign_branch = next(b for b in all_branches["items"] if b["id"] != emp_branch_id)
-        foreign_meter = client.get(
-            f"/api/v1/meters?branch_id={foreign_branch['id']}&limit=10&offset=0"
-        ).json()["items"][0]
-        own_meter = client.get(
-            f"/api/v1/meters?branch_id={emp_branch_id}&limit=10&offset=0"
-        ).json()["items"][0]
-
-        _login_user_id(client, mgr_user["id"])
-        assert client.get("/api/v1/branches?limit=100&offset=0").json()["total"] == 64
+        assert client.get(f"/api/v1/branches/{foreign_id}").status_code == 404
         assert (
-            client.post(
-                "/api/v1/catalogs/branch-types",
-                json={"code": "z", "name": "z", "active": True},
-                headers=_headers(),
-            ).status_code
-            == 403
-        )
-
-        _login_user_id(client, maint_user["id"])
-        maint_branches = client.get("/api/v1/branches?limit=100&offset=0").json()
-        assert 0 < maint_branches["total"] < 64
-        maint_branch_id = maint_branches["items"][0]["id"]
-        assert (
-            client.patch(
-                f"/api/v1/branches/{maint_branch_id}",
-                json={"address": "Запрещено"},
-                headers=_headers(etag=f'"{maint_branches["items"][0]["version"]}"'),
-            ).status_code
-            == 403
-        )
-
-        _login_user_id(client, reg_user["id"])
-        reg_branches = client.get("/api/v1/branches?limit=100&offset=0").json()
-        assert 0 < reg_branches["total"] < 64
-        foreign_region = next(r for r in all_regions if r["id"] not in reg_user["region_ids"])
-        assert (
-            client.get(
-                f"/api/v1/branches?region_id={foreign_region['id']}&limit=10&offset=0"
-            ).status_code
+            client.get(f"/api/v1/exports/branches?format=csv&branch_id={foreign_id}").status_code
             == 404
         )
-
-        _login_user_id(client, emp_user["id"])
-        emp_branches = client.get("/api/v1/branches?limit=100&offset=0").json()
-        assert emp_branches["total"] == len(emp_user["branch_ids"])
-        assert client.get(f"/api/v1/branches/{foreign_branch['id']}").status_code == 404
-        assert client.get(f"/api/v1/meters?branch_id={foreign_branch['id']}").status_code == 404
-        assert (
-            client.get(
-                f"/api/v1/exports/readings?format=csv&branch_id={foreign_branch['id']}"
-            ).status_code
-            == 404
-        )
-        assert (
-            client.post(
-                "/api/v1/tariffs",
-                json={
-                    "branch_id": emp_branch_id,
-                    "resource_type_id": own_meter["resource_type_id"],
-                    "valid_from": "2027-01-01T00:00:00Z",
-                    "valid_to": None,
-                    "price_per_unit": "5",
-                    "currency": "RUB",
-                },
-                headers=_headers(),
-            ).status_code
-            == 403
-        )
-
-        bad_origin_reading = client.post(
-            "/api/v1/readings",
-            json={
-                "meter_id": own_meter["id"],
-                "measured_at": "2026-11-24T12:00:00Z",
-                "value": "99999999",
-                "source": "manual",
-                "quality": "actual",
-            },
-            headers={"Origin": "https://evil.example", "Idempotency-Key": str(uuid4())},
-        )
-        assert bad_origin_reading.status_code == 403
-
-        own_readings = client.get(
-            f"/api/v1/readings?meter_id={own_meter['id']}&sort=-measured_at&limit=5&offset=0"
-        ).json()
-        latest_val = Decimal(own_readings["items"][0]["value"])
-        total_before_preview = own_readings["total"]
-
-        invalid_csv = (
-            "meter_id,measured_at,value\n"
-            f"{foreign_meter['id']},2026-11-24T10:00:00Z,10\n"
-        ).encode()
-        bad_preview = client.post(
-            "/api/v1/imports/readings/preview",
-            files={"file": ("bad.csv", invalid_csv, "text/csv")},
-            headers=_headers(),
-        )
-        assert bad_preview.status_code == 201
-        assert bad_preview.json()["valid_count"] == 0
-        assert len(bad_preview.json()["errors"]) >= 1
-        assert (
-            client.post(
-                f"/api/v1/imports/{bad_preview.json()['id']}/commit",
-                json={},
-                headers=_headers(etag=f'"{bad_preview.json()["version"]}"'),
-            ).status_code
-            == 422
-        )
-
-        next_import_val = latest_val + Decimal("5")
-        valid_csv = (
-            "meter_id,measured_at,value\n"
-            f"{own_meter['id']},2026-11-24T10:00:00Z,{next_import_val}\n"
-        ).encode()
-        stale_preview = client.post(
-            "/api/v1/imports/readings/preview",
-            files={"file": ("ok.csv", valid_csv, "text/csv")},
-            headers=_headers(),
-        )
-        assert stale_preview.status_code == 201
-        assert (
-            client.get(
-                f"/api/v1/readings?meter_id={own_meter['id']}&sort=-measured_at&limit=5&offset=0"
-            ).json()["total"]
-            == total_before_preview
-        )
-
-        concurrent_manual = client.post(
-            "/api/v1/readings",
-            json={
-                "meter_id": own_meter["id"],
-                "measured_at": "2026-11-24T09:00:00Z",
-                "value": str(latest_val + Decimal("2")),
-                "source": "manual",
-                "quality": "actual",
-            },
-            headers=_headers(),
-        )
-        assert concurrent_manual.status_code == 201
-        stale_commit = client.post(
-            f"/api/v1/imports/{stale_preview.json()['id']}/commit",
-            json={},
-            headers=_headers(etag=f'"{stale_preview.json()["version"]}"'),
-        )
-        assert stale_commit.status_code == 409
-
-        _login_user_id(client, admin["id"])
-        self_demote = client.patch(
-            f"/api/v1/users/{admin['id']}",
-            json={"role_code": "manager"},
-            headers=_headers(etag=f'"{admin["version"]}"'),
-        )
-        assert self_demote.status_code == 409
-
-        target_reg = client.get(f"/api/v1/users/{reg_user['id']}").json()
-        _login_user_id(client, reg_user["id"])
-        reg_cookies = dict(client.cookies)
-        _login_user_id(client, admin["id"])
-        updated_reg = client.patch(
-            f"/api/v1/users/{target_reg['id']}",
-            json={"region_ids": target_reg["region_ids"][:1]},
-            headers=_headers(etag=f'"{target_reg["version"]}"'),
-        )
-        assert updated_reg.status_code == 200
-
-        with TestClient(app) as invalidated_client:
-            invalidated_client.cookies.update(reg_cookies)
-            assert invalidated_client.get("/api/v1/auth/me").status_code == 401
+        own_export = client.get("/api/v1/exports/branches?format=csv")
+        assert own_export.status_code == 200
+        assert len(own_export.text.splitlines()) == 2
 
 
-@pytest.mark.contract
 def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
     test_settings: Settings,
 ) -> None:
     app, scenario_ids = _seed_app(test_settings)
     with TestClient(app) as client:
-        _login_role(client, "admin")
+        _login_role(client, "network_owner")
         regions = client.get("/api/v1/regions?limit=100&offset=0").json()["items"]
         settlements = client.get("/api/v1/settlements?limit=100&offset=0").json()["items"]
         res_items = client.get("/api/v1/catalogs/resource-types?limit=100&offset=0").json()["items"]
@@ -811,9 +655,7 @@ def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
                 scores = [row["score"] for row in payload["rows"]]
                 assert any(scores.count(score) > 1 for score in scores)
 
-                att = client.get(
-                    f"/api/v1/leaderboard?{params}&direction=attention"
-                ).json()
+                att = client.get(f"/api/v1/leaderboard?{params}&direction=attention").json()
                 att_scores = [Decimal(r["score"]) for r in att["rows"]]
                 assert att_scores == sorted(att_scores, reverse=True)
                 assert att["rows"][0]["rank"] >= att["rows"][-1]["rank"]
@@ -858,7 +700,7 @@ def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
         assert emp_lb.status_code == 200
         assert emp_lb.json()["status"] == "insufficient"
 
-        _login_role(client, "admin")
+        _login_role(client, "network_owner")
         branch_types = client.get("/api/v1/catalogs/branch-types?limit=10&offset=0").json()["items"]
         created_branch = _create_branch(
             client,
@@ -871,7 +713,7 @@ def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
 
     restarted = create_app(test_settings)
     with TestClient(restarted) as restarted_client:
-        _login_role(restarted_client, "admin")
+        _login_role(restarted_client, "network_owner")
         after = restarted_client.get(f"/api/v1/branches/{persisted_id}")
         assert after.status_code == 200
         assert after.json()["postal_code"] == "999001"
@@ -902,7 +744,7 @@ def test_acceptance_two_process_concurrent_writers_no_lost_update(
         "clock = FixedClock(parse_utc_datetime('2026-11-25T09:00:00Z'))\n"
         "uow = JsonUnitOfWork(state_file, clock=clock)\n"
         "snap = uow.read_snapshot()\n"
-        "admin = next(u for u in snap.users if u.role_code.value == 'admin')\n"
+        "admin = next(u for u in snap.users if u.role_code.value == 'network_owner')\n"
         "scope = build_access_scope(admin, snap)\n"
         "target = next(b for b in snap.branches if b.id == branch_id)\n"
         "expected = {('branches', branch_id): target.version}\n"

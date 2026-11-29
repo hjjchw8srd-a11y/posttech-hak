@@ -384,9 +384,7 @@ def _compare_constraints(
         )
         is_serialized_dt_output = not is_request and spec_format in ("date", "date-time")
         if not is_binary_upload and not is_serialized_dt_output:
-            errors.append(
-                f"{location}: format mismatch {spec_format!r} != {runtime_format!r}"
-            )
+            errors.append(f"{location}: format mismatch {spec_format!r} != {runtime_format!r}")
     elif is_request and spec_format is None and runtime_format is not None:
         errors.append(f"{location}: unexpected request format {runtime_format!r}")
 
@@ -401,9 +399,7 @@ def _compare_constraints(
         )
         is_postal_out = not is_request and field_name == "postal_code"
         if not is_if_match and not is_serialized_decimal_out and not is_postal_out:
-            errors.append(
-                f"{location}: pattern mismatch {spec_pattern!r} != {runtime_pattern!r}"
-            )
+            errors.append(f"{location}: pattern mismatch {spec_pattern!r} != {runtime_pattern!r}")
     elif (
         is_request
         and spec_pattern is None
@@ -558,8 +554,7 @@ def _compare_schemas(
         runtime_props = runtime_schema.get("properties", {})
         if set(spec_props) != set(runtime_props):
             errors.append(
-                f"{location}: properties mismatch "
-                f"{sorted(spec_props)} != {sorted(runtime_props)}"
+                f"{location}: properties mismatch {sorted(spec_props)} != {sorted(runtime_props)}"
             )
         for prop in sorted(set(spec_props) & set(runtime_props)):
             errors.extend(
@@ -598,17 +593,13 @@ def _assert_openapi_schema_parity(
 ) -> None:
     expected_paths = {
         f"/api/v1{path}": {
-            method.lower(): op
-            for method, op in methods.items()
-            if method.lower() in HTTP_METHODS
+            method.lower(): op for method, op in methods.items() if method.lower() in HTTP_METHODS
         }
         for path, methods in spec["paths"].items()
     }
     runtime_paths = {
         path: {
-            method.lower(): op
-            for method, op in methods.items()
-            if method.lower() in HTTP_METHODS
+            method.lower(): op for method, op in methods.items() if method.lower() in HTTP_METHODS
         }
         for path, methods in runtime["paths"].items()
     }
@@ -628,9 +619,7 @@ def _assert_openapi_schema_parity(
                     f"{expected_op.get('operationId')} != {actual_op.get('operationId')}"
                 )
 
-            expected_params = {
-                (p["name"], p["in"]): p for p in expected_op.get("parameters", [])
-            }
+            expected_params = {(p["name"], p["in"]): p for p in expected_op.get("parameters", [])}
             actual_params = {
                 (p["name"], p["in"]): p
                 for p in actual_op.get("parameters", [])
@@ -644,13 +633,10 @@ def _assert_openapi_schema_parity(
             for param_key in sorted(set(expected_params) & set(actual_params)):
                 exp_p = expected_params[param_key]
                 act_p = actual_params[param_key]
-                if (
-                    param_key != ("If-Match", "header")
-                    and bool(act_p.get("required", False)) != bool(exp_p.get("required", False))
-                ):
-                    all_errors.append(
-                        f"{method_upper} {path} param {param_key}: required mismatch"
-                    )
+                if param_key != ("If-Match", "header") and bool(
+                    act_p.get("required", False)
+                ) != bool(exp_p.get("required", False)):
+                    all_errors.append(f"{method_upper} {path} param {param_key}: required mismatch")
                 all_errors.extend(
                     _compare_schemas(
                         _semantic_schema(spec, exp_p.get("schema", {})),
@@ -898,7 +884,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert demo_users.status_code == 200
         _assert_schema(spec, "DemoUsers", demo_users.json())
         manager_entry = next(
-            item for item in demo_users.json()["items"] if item["role_code"] == "manager"
+            item for item in demo_users.json()["items"] if item["role_code"] == "network_owner"
         )
         employee_entry = next(
             item for item in demo_users.json()["items"] if item["role_code"] == "employee"
@@ -1045,7 +1031,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
             json={"branch_id": first_branch_id, "month": "2026-13", "visitors": -1},
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
-        assert bad_visitors.status_code == 422
+        assert bad_visitors.status_code == 403
         _assert_schema(spec, "Error", bad_visitors.json())
 
         oversized_address_branch = client.post(
@@ -1103,9 +1089,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert oversized_equipment.status_code == 422
         _assert_schema(spec, "Error", oversized_equipment.json())
 
-        maintenance_types = client.get(
-            "/api/v1/catalogs/maintenance-types?limit=1&offset=0"
-        ).json()
+        maintenance_types = client.get("/api/v1/catalogs/maintenance-types?limit=1&offset=0").json()
         oversized_task = client.post(
             "/api/v1/tasks",
             json={
@@ -1156,7 +1140,12 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert not_found.status_code == 404
         _assert_schema(spec, "Error", not_found.json())
 
-        meters = client.get(f"/api/v1/meters?branch_id={first_branch_id}&limit=10&offset=0")
+        employee = next(
+            item for item in demo_users.json()["items"] if item["role_code"] == "employee"
+        )
+        employee_profile = client.get(f"/api/v1/users/{employee['id']}").json()
+        employee_branch_id = employee_profile["primary_branch_id"]
+        meters = client.get(f"/api/v1/meters?branch_id={employee_branch_id}&limit=10&offset=0")
         assert meters.status_code == 200
         _assert_schema(spec, "MeterList", meters.json())
         target_meter = next(m for m in meters.json()["items"] if m["retired_at"] is None)
@@ -1169,17 +1158,24 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         latest_reading = existing_readings.json()["items"][0]
         next_value = str(Decimal(latest_reading["value"]) + Decimal("15.5"))
 
-        create_reading = client.post(
-            "/api/v1/readings",
-            json={
-                "meter_id": target_meter["id"],
-                "measured_at": "2026-11-24T12:00:00Z",
-                "value": next_value,
-                "source": "manual",
-                "quality": "actual",
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
+        with TestClient(app) as employee_client:
+            employee_login = employee_client.post(
+                "/api/v1/auth/demo-session",
+                json={"user_id": employee["id"]},
+                headers={"Origin": ALLOWED_ORIGIN},
+            )
+            assert employee_login.status_code == 200
+            create_reading = employee_client.post(
+                "/api/v1/readings",
+                json={
+                    "meter_id": target_meter["id"],
+                    "measured_at": "2026-11-24T12:00:00Z",
+                    "value": next_value,
+                    "source": "manual",
+                    "quality": "actual",
+                },
+                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+            )
         assert create_reading.status_code == 201
         assert create_reading.headers["ETag"] == '"1"'
         created_reading_payload = create_reading.json()

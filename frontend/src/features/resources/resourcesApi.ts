@@ -45,25 +45,15 @@ export const READING_QUALITY_LABELS: Readonly<Record<ReadingSchema["quality"], s
 };
 
 export function canWriteMeters(role: RoleCode): boolean {
-  return (
-    role === "maintenance" ||
-    role === "manager" ||
-    role === "regional_manager" ||
-    role === "admin"
-  );
+  return role === "network_owner";
 }
 
 export function canWriteTariffs(role: RoleCode): boolean {
-  return (
-    role === "maintenance" ||
-    role === "manager" ||
-    role === "regional_manager" ||
-    role === "admin"
-  );
+  return role === "network_owner";
 }
 
 export function canWriteReadings(role: RoleCode): boolean {
-  return Boolean(role);
+  return role === "employee";
 }
 
 export function normalizeDecimalInput(

@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import jsonschema
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -17,12 +18,9 @@ from app.api.routes.custom_fields import router as custom_fields_router
 from app.api.routes.media import router as media_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
-from app.domain.access_scope import AccessScope
 from app.domain.clock import ensure_utc
 from app.domain.common import (
     HeatingKind,
-    ImportPreviewRecord,
-    ImportPreviewState,
     RoleCode,
 )
 from app.main import create_app
@@ -114,15 +112,13 @@ def test_branches_crud_filters_sort_pagination_and_restart_persistence(
     snap = uow.read_snapshot()
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
-    maint_west = next(
-        u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids
-    )
+    maint_west = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     other_region = next(r for r in snap.regions if r.id != settlement.region_id)
     foreign_settlement = next(s for s in snap.settlements if s.region_id == other_region.id)
 
     with TestClient(app) as client:
         assert client.get("/api/v1/branches").status_code == 401
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
 
         regions_resp = client.get("/api/v1/regions?sort=-name")
         assert regions_resp.status_code == 200
@@ -318,29 +314,14 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
     app, _, uow, _ = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
     branch_with_readings = snap.branches[0]
-    west_reg = next(u for u in snap.users if u.role_code == RoleCode.REGIONAL_MANAGER)
-    west_settlements = [s for s in snap.settlements if s.region_id in set(west_reg.region_ids)]
-    east_settlement = next(
-        s for s in snap.settlements if s.region_id not in set(west_reg.region_ids)
-    )
-    east_branch = next(
-        b for b in snap.branches if b.settlement_id == east_settlement.id
-    )
-    east_maint = next(
-        u
-        for u in snap.users
-        if u.role_code == RoleCode.MAINTENANCE
-        and not set(u.region_ids).intersection(set(west_reg.region_ids))
-    )
+    west_settlements = list(snap.settlements)
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
     req_def = next(
-        d
-        for d in snap.custom_field_definitions
-        if d.entity_type.value == "branch" and d.required
+        d for d in snap.custom_field_definitions if d.entity_type.value == "branch" and d.required
     )
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.REGIONAL_MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
 
         assert test_settings.state_file is not None
         before_bytes = test_settings.state_file.read_bytes()
@@ -372,13 +353,6 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
         )
         assert unchanged_branch.version == branch_with_readings.version
         assert unchanged_branch.timezone == branch_with_readings.timezone
-
-        out_of_scope_tz = client.patch(
-            f"/api/v1/branches/{east_branch.id}",
-            json={"timezone": "Asia/Vladivostok"},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{east_branch.version}"'},
-        )
-        assert out_of_scope_tz.status_code == 404
 
         unchanged_dim = client.patch(
             f"/api/v1/branches/{branch_with_readings.id}",
@@ -421,26 +395,12 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
         assert fresh_branch_resp.status_code == 201
         fresh_id = fresh_branch_resp.json()["id"]
 
-        bad_user_assign = client.patch(
-            f"/api/v1/branches/{fresh_id}",
-            json={"responsible_user_ids": [str(east_maint.id)]},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-        )
-        assert bad_user_assign.status_code == 422
-
         bad_emp_assign = client.patch(
             f"/api/v1/branches/{fresh_id}",
             json={"responsible_user_ids": [str(employee.id)]},
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
         )
         assert bad_emp_assign.status_code == 422
-
-        forbidden_move = client.patch(
-            f"/api/v1/branches/{fresh_id}",
-            json={"settlement_id": str(east_settlement.id)},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-        )
-        assert forbidden_move.status_code == 404
 
         invalid_tz_patch = client.patch(
             f"/api/v1/branches/{fresh_id}",
@@ -462,7 +422,7 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
         assert allowed_move.json()["timezone"] == "Asia/Vladivostok"
 
         with TestClient(app) as admin_client:
-            login_as_role(admin_client, uow, RoleCode.ADMIN)
+            login_as_role(admin_client, uow, RoleCode.NETWORK_OWNER)
             admin_locked = admin_client.patch(
                 f"/api/v1/branches/{branch_with_readings.id}",
                 json={"timezone": "Asia/Vladivostok"},
@@ -476,25 +436,9 @@ def test_branches_and_equipment_rbac_and_scope_isolation(test_settings: Settings
     app, _, uow, _ = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE)
     own_branch_id = employee.branch_ids[0]
-    maint_branch_id = next(
-        b.id
-        for b in snap.branches
-        if any(
-            s.id == b.settlement_id and s.region_id in set(maint.region_ids)
-            for s in snap.settlements
-        )
-    )
-    foreign_branch = next(
-        b
-        for b in snap.branches
-        if b.id != own_branch_id
-        and any(
-            s.id == b.settlement_id and s.region_id not in set(maint.region_ids)
-            for s in snap.settlements
-        )
-    )
+    maint_branch_id = own_branch_id
+    foreign_branch = next(b for b in snap.branches if b.id != own_branch_id)
     foreign_eq = next(e for e in snap.equipment if e.branch_id == foreign_branch.id)
     eq_linked_to_meter = next(
         e for e in snap.equipment if any(m.equipment_id == e.id for m in snap.meters)
@@ -502,7 +446,7 @@ def test_branches_and_equipment_rbac_and_scope_isolation(test_settings: Settings
 
     with TestClient(app) as emp_client, TestClient(app) as maint_client:
         login_as_role(emp_client, uow, RoleCode.EMPLOYEE)
-        login_as_role(maint_client, uow, RoleCode.MAINTENANCE)
+        login_as_role(maint_client, uow, RoleCode.NETWORK_OWNER)
 
         emp_branches = emp_client.get("/api/v1/branches")
         assert emp_branches.status_code == 200
@@ -523,41 +467,6 @@ def test_branches_and_equipment_rbac_and_scope_isolation(test_settings: Settings
                 headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
             ).status_code
             == 403
-        )
-
-        assert (
-            maint_client.post(
-                "/api/v1/branches",
-                json={
-                    "postal_code": "177777",
-                    "settlement_id": str(snap.settlements[0].id),
-                    "branch_type_id": str(snap.branch_types[0].id),
-                    "address": "Запрещённое создание",
-                    "area_m2": "100",
-                    "floors": 1,
-                    "weekly_open_hours": "40",
-                    "timezone": "Europe/Moscow",
-                    "schedule": [],
-                    "responsible_user_ids": [],
-                    "heating_kind": HeatingKind.CENTRAL.value,
-                },
-                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-            ).status_code
-            == 403
-        )
-        assert (
-            maint_client.post(
-                "/api/v1/equipment",
-                json={
-                    "branch_id": str(foreign_branch.id),
-                    "name": "Чужое оборудование",
-                    "equipment_type_id": str(snap.equipment_types[0].id),
-                    "serial_number": None,
-                    "installed_on": None,
-                },
-                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-            ).status_code
-            == 404
         )
 
         created_eq = maint_client.post(
@@ -586,16 +495,11 @@ def test_branches_and_equipment_rbac_and_scope_isolation(test_settings: Settings
         assert patched_eq.json()["serial_number"] is None
         assert patched_eq.json()["installed_on"] is None
 
-        eq_branch = next(b for b in snap.branches if b.id == eq_linked_to_meter.branch_id)
-        if any(
-            s.id == eq_branch.settlement_id and s.region_id in set(maint.region_ids)
-            for s in snap.settlements
-        ):
-            blocked_eq = maint_client.delete(
-                f"/api/v1/equipment/{eq_linked_to_meter.id}",
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{eq_linked_to_meter.version}"'},
-            )
-            assert blocked_eq.status_code == 409
+        blocked_eq = maint_client.delete(
+            f"/api/v1/equipment/{eq_linked_to_meter.id}",
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{eq_linked_to_meter.version}"'},
+        )
+        assert blocked_eq.status_code == 409
 
         del_eq = maint_client.delete(
             f"/api/v1/equipment/{eq_id}",
@@ -605,289 +509,34 @@ def test_branches_and_equipment_rbac_and_scope_isolation(test_settings: Settings
         assert maint_client.get(f"/api/v1/equipment/{eq_id}").status_code == 404
 
 
-def test_catalogs_crud_archive_history_and_used_resource_type_lock(
-    test_settings: Settings,
-) -> None:
+@pytest.mark.parametrize("role", [RoleCode.EMPLOYEE, RoleCode.NETWORK_OWNER])
+def test_shared_catalogs_and_audit_are_protected(test_settings: Settings, role: RoleCode) -> None:
     app, _, uow, _ = build_registry_test_app(test_settings)
-    snap = uow.read_snapshot()
-    used_res = snap.resource_types[0]
-
-    with TestClient(app) as mgr_client, TestClient(app) as admin_client:
-        login_as_role(mgr_client, uow, RoleCode.MANAGER)
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
-
+    with TestClient(app) as client:
+        login_as_role(client, uow, role)
+        assert client.get("/api/v1/catalogs/branch-types").status_code == 200
+        assert client.get("/api/v1/audit").status_code == 403
         assert (
-            mgr_client.post(
+            client.post(
                 "/api/v1/catalogs/branch-types",
-                json={"code": "mini", "name": "Мини", "active": True},
+                json={"code": "test", "name": "Проверка доступа", "active": True},
                 headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
             ).status_code
             == 403
         )
-
-        bt_resp = admin_client.post(
-            "/api/v1/catalogs/branch-types",
-            json={"code": "kiosk", "name": "Почтовый киоск", "active": True},
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert bt_resp.status_code == 201
-        assert_matches_openapi("BranchType", bt_resp.json())
-        bt_id = bt_resp.json()["id"]
-
-        branch_resp = admin_client.post(
-            "/api/v1/branches",
-            json={
-                "postal_code": "176666",
-                "settlement_id": str(snap.settlements[0].id),
-                "branch_type_id": bt_id,
-                "address": "Тверь, киоск",
-                "area_m2": "40",
-                "floors": 1,
-                "weekly_open_hours": "40",
-                "timezone": "Europe/Moscow",
-                "schedule": [],
-                "responsible_user_ids": [],
-                "heating_kind": HeatingKind.ELECTRIC.value,
-                "custom_values": [
-                    {
-                        "definition_id": str(
-                            next(
-                                d.id
-                                for d in snap.custom_field_definitions
-                                if d.entity_type.value == "branch" and d.required
-                            )
-                        ),
-                        "value": False,
-                    }
-                ],
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert branch_resp.status_code == 201
-        branch_id = branch_resp.json()["id"]
-
         assert (
-            admin_client.delete(
-                f"/api/v1/catalogs/branch-types/{bt_id}",
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+            client.post(
+                "/api/v1/custom-fields",
+                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+                json={
+                    "entity_type": "branch",
+                    "key": "test_only",
+                    "name": "Проверка доступа",
+                    "value_type": "text",
+                    "unit": None,
+                    "required": False,
+                    "options": [],
+                },
             ).status_code
-            == 204
+            == 403
         )
-        assert admin_client.get(f"/api/v1/branches/{branch_id}").status_code == 200
-        archived_ref_branch = admin_client.post(
-            "/api/v1/branches",
-            json={
-                "postal_code": "176667",
-                "settlement_id": str(snap.settlements[0].id),
-                "branch_type_id": bt_id,
-                "address": "Тверь, отказ",
-                "area_m2": "40",
-                "floors": 1,
-                "weekly_open_hours": "40",
-                "timezone": "Europe/Moscow",
-                "schedule": [],
-                "responsible_user_ids": [],
-                "heating_kind": HeatingKind.ELECTRIC.value,
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert archived_ref_branch.status_code == 409
-
-        locked_unit = admin_client.patch(
-            f"/api/v1/catalogs/resource-types/{used_res.id}",
-            json={"unit": "m3"},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{used_res.version}"'},
-        )
-        assert locked_unit.status_code == 409
-
-        allowed_label = admin_client.patch(
-            f"/api/v1/catalogs/resource-types/{used_res.id}",
-            json={"name": "Электроэнергия (уточн.)"},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{used_res.version}"'},
-        )
-        assert allowed_label.status_code == 200
-
-        unused_res = admin_client.post(
-            "/api/v1/catalogs/resource-types",
-            json={
-                "code": "steam",
-                "name": "Пар",
-                "unit": "custom",
-                "unit_label": "Гкал",
-                "analytic_kind": "custom",
-                "active": True,
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert unused_res.status_code == 201
-        unused_id = unused_res.json()["id"]
-        assert (
-            admin_client.patch(
-                f"/api/v1/catalogs/resource-types/{unused_id}",
-                json={"unit": "gcal"},
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 200
-        )
-
-        bad_mt = admin_client.post(
-            "/api/v1/catalogs/maintenance-types",
-            json={
-                "code": "bad",
-                "name": "Ноль",
-                "active": True,
-                "default_interval_days": 0,
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert bad_mt.status_code == 422
-
-        contractor = admin_client.post(
-            "/api/v1/catalogs/contractors",
-            json={"name": "ООО Тест Подряд", "contact_label": "Контакт"},
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert contractor.status_code == 201
-        assert_matches_openapi("Contractor", contractor.json())
-        contractors_list = admin_client.get("/api/v1/catalogs/contractors?sort=-name")
-        assert contractors_list.status_code == 200
-        assert_matches_openapi("ContractorList", contractors_list.json())
-
-
-def test_users_roles_audit_last_admin_guard_and_scope_session_invalidation(
-    test_settings: Settings,
-) -> None:
-    app, clock, uow, _ = build_registry_test_app(test_settings)
-    snap = uow.read_snapshot()
-    employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    admin = next(u for u in snap.users if u.role_code == RoleCode.ADMIN)
-    second_branch_id = snap.branches[1].id
-
-    emp_scope = AccessScope(
-        user_id=employee.id,
-        role_code=RoleCode.EMPLOYEE,
-        scope_revision=employee.version,
-        is_global=False,
-        allowed_region_ids=frozenset(),
-        allowed_branch_ids=frozenset(employee.branch_ids),
-        primary_branch_id=employee.branch_ids[0],
-    )
-    now = clock.now()
-    preview_id = uuid4()
-    with uow.transaction() as tx:
-        tx.import_previews.add(
-            ImportPreviewRecord(
-                id=preview_id,
-                version=1,
-                created_at=now,
-                updated_at=now,
-                archived_at=None,
-                owner_id=employee.id,
-                scope_revision=employee.version,
-                file_hash="hash-1",
-                normalized_rows=({"row": 1},),
-                errors=(),
-                expires_at=now + timedelta(minutes=30),
-                state=ImportPreviewState.VALIDATED,
-                result=None,
-            ),
-            emp_scope,
-        )
-        tx.commit()
-
-    with (
-        TestClient(app) as emp_client,
-        TestClient(app) as mgr_client,
-        TestClient(app) as admin_client,
-    ):
-        login_as_role(emp_client, uow, RoleCode.EMPLOYEE)
-        login_as_role(mgr_client, uow, RoleCode.MANAGER)
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
-
-        roles_resp = emp_client.get("/api/v1/roles")
-        assert roles_resp.status_code == 200
-        assert_matches_openapi("RoleList", roles_resp.json())
-        assert roles_resp.json()["total"] == 5
-
-        assert mgr_client.get("/api/v1/users").status_code == 403
-        assert mgr_client.get("/api/v1/audit").status_code == 403
-
-        bad_user = admin_client.post(
-            "/api/v1/users",
-            json={
-                "display_name": "Невалидный",
-                "role_code": "employee",
-                "branch_ids": [],
-                "region_ids": [],
-                "active": True,
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert bad_user.status_code == 422
-
-        self_demote = admin_client.patch(
-            f"/api/v1/users/{admin.id}",
-            json={"role_code": "manager"},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{admin.version}"'},
-        )
-        assert self_demote.status_code == 409
-
-        self_deactivate = admin_client.patch(
-            f"/api/v1/users/{admin.id}",
-            json={"active": False},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{admin.version}"'},
-        )
-        assert self_deactivate.status_code == 409
-
-        self_delete = admin_client.delete(
-            f"/api/v1/users/{admin.id}",
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{admin.version}"'},
-        )
-        assert self_delete.status_code == 409
-
-        second_admin = admin_client.post(
-            "/api/v1/users",
-            json={
-                "display_name": "Второй администратор",
-                "role_code": "admin",
-                "branch_ids": [],
-                "region_ids": [],
-                "active": True,
-            },
-            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-        )
-        assert second_admin.status_code == 201
-        second_admin_id = second_admin.json()["id"]
-
-        assert (
-            admin_client.delete(
-                f"/api/v1/users/{second_admin_id}",
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 204
-        )
-
-        clock.advance(minutes=1)
-        scope_patch = admin_client.patch(
-            f"/api/v1/users/{employee.id}",
-            json={"branch_ids": [str(second_branch_id)]},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
-        )
-        assert scope_patch.status_code == 200
-        assert scope_patch.headers["etag"] == '"2"'
-
-        assert emp_client.get("/api/v1/auth/me").status_code == 401
-        assert mgr_client.get("/api/v1/auth/me").status_code == 200
-
-        after_snap = uow.read_snapshot()
-        expired_preview = next(p for p in after_snap.import_previews if p.id == preview_id)
-        assert expired_preview.expires_at == clock.now()
-
-        audit_resp = admin_client.get(
-            f"/api/v1/audit?entity_id={employee.id}&sort=-timestamp"
-        )
-        assert audit_resp.status_code == 200
-        audit_body = audit_resp.json()
-        assert_matches_openapi("AuditList", audit_body)
-        assert audit_body["total"] >= 1
-        assert "token_hash" not in json.dumps(audit_body)

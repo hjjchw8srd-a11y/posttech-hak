@@ -48,7 +48,7 @@ class _StubUow:
 def _base_scope() -> AccessScope:
     return AccessScope(
         user_id=uuid4(),
-        role_code=RoleCode.ADMIN,
+        role_code=RoleCode.NETWORK_OWNER,
         scope_revision=1,
         is_global=True,
         allowed_region_ids=frozenset(),
@@ -536,7 +536,7 @@ def test_seed_scenarios_and_report_aggregation_and_service() -> None:
         snap,
         AccessScope(
             user_id=uuid4(),
-            role_code=RoleCode.REGIONAL_MANAGER,
+            role_code=RoleCode.NETWORK_OWNER,
             scope_revision=1,
             is_global=False,
             allowed_region_ids=frozenset({target_region_id}),
@@ -638,7 +638,7 @@ def test_archived_resource_type_preserves_historical_report_and_scope() -> None:
 
     rm_scope = AccessScope(
         user_id=uuid4(),
-        role_code=RoleCode.REGIONAL_MANAGER,
+        role_code=RoleCode.NETWORK_OWNER,
         scope_revision=1,
         is_global=False,
         allowed_region_ids=frozenset({first_region_id}),
@@ -701,9 +701,7 @@ def test_retired_meter_with_archived_resource_keeps_prior_months() -> None:
         branch_id, elec.id, installed_at=mid_oct, replacement_of_id=old_meter.id
     )
     archived_elec = replace(elec, archived_at=NOW, active=False)
-    updated_types = tuple(
-        archived_elec if rt.id == elec.id else rt for rt in snap.resource_types
-    )
+    updated_types = tuple(archived_elec if rt.id == elec.id else rt for rt in snap.resource_types)
     populated = replace(
         snap,
         resource_types=updated_types,

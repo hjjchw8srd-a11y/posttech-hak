@@ -23,10 +23,12 @@ from app.domain.common import (
     IdempotencyRecord,
     ImportPreviewRecord,
     ImportPreviewState,
+    LegacyRoleCode,
     MaintenanceLogRecord,
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    NetworkRecord,
     NotificationKind,
     NotificationRecord,
     ReadingQuality,
@@ -201,9 +203,15 @@ def parse_base_fields(
     )
 
 
-def require_keys(item: dict[str, Any], expected: set[str], collection: str) -> None:
+def require_keys(
+    item: dict[str, Any],
+    expected: set[str],
+    collection: str,
+    *,
+    optional: frozenset[str] = frozenset(),
+) -> None:
     actual = set(item.keys())
-    if actual != expected:
+    if not expected <= actual <= expected | optional:
         raise StorageCorruptedError(
             "STORAGE_CORRUPTED",
             f"Нарушена структура полей в коллекции {collection}.",
@@ -235,6 +243,7 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
         "generated_at": format_utc_datetime(snapshot.generated_at),
         "is_demo": snapshot.is_demo,
         "collections": {
+            "networks": [{"id": str(item.id), "name": item.name} for item in snapshot.networks],
             "roles": [
                 {**serialize_base(item), "code": item.code.value, "name": item.name}
                 for item in snapshot.roles
@@ -244,6 +253,7 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     **serialize_base(item),
                     "display_name": item.display_name,
                     "role_code": item.role_code.value,
+                    "network_id": str(item.network_id) if item.network_id is not None else None,
                     "branch_ids": [str(branch_id) for branch_id in item.branch_ids],
                     "region_ids": [str(region_id) for region_id in item.region_ids],
                     "active": item.active,
@@ -320,6 +330,7 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 {
                     **serialize_base(item),
                     "postal_code": item.postal_code,
+                    "network_id": str(item.network_id) if item.network_id is not None else None,
                     "settlement_id": str(item.settlement_id),
                     "branch_type_id": str(item.branch_type_id),
                     "address": item.address,
@@ -578,16 +589,20 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
     is_demo = parse_bool(payload["is_demo"], "is_demo")
 
     collections = payload["collections"]
-    if not isinstance(collections, dict) or set(collections.keys()) != set(COLLECTION_NAMES):
+    if not isinstance(collections, dict):
         raise StorageCorruptedError(
             "STORAGE_CORRUPTED", "Набор коллекций снимка не соответствует модели данных."
         )
-    for name in COLLECTION_NAMES:
+    require_keys(
+        collections, set(COLLECTION_NAMES), "collections", optional=frozenset({"networks"})
+    )
+    for name in collections:
         if not isinstance(collections[name], list):
             raise StorageCorruptedError(
                 "STORAGE_CORRUPTED", f"Коллекция {name} должна быть массивом."
             )
 
+    networks = tuple(_decode_network(item) for item in collections.get("networks", ()))
     roles = tuple(_decode_role(item) for item in collections["roles"])
     users = tuple(_decode_user(item) for item in collections["users"])
     regions = tuple(_decode_region(item) for item in collections["regions"])
@@ -638,6 +653,7 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         generated_at=generated_at,
         is_demo=is_demo,
         roles=roles,
+        networks=networks,
         users=users,
         regions=regions,
         settlements=settlements,
@@ -665,6 +681,27 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
     )
 
 
+def _decode_network(item: Any) -> NetworkRecord:
+    if not isinstance(item, dict):
+        raise StorageCorruptedError("STORAGE_CORRUPTED", "Запись о сети должна быть объектом.")
+    require_keys(item, {"id", "name"}, "networks")
+    return NetworkRecord(
+        parse_uuid(item["id"], "networks.id"), parse_str(item["name"], "networks.name")
+    )
+
+
+def _parse_stored_role(value: Any, field: str) -> RoleCode | LegacyRoleCode:
+    text = parse_str(value, field)
+    if text in RoleCode:
+        return RoleCode(text)
+    return parse_enum(LegacyRoleCode, text, field)
+
+
+def _parse_network_id(item: dict[str, Any], collection: str) -> UUID | None:
+    raw = item.get("network_id")
+    return parse_uuid(raw, f"{collection}.network_id") if raw is not None else None
+
+
 def _decode_role(item: Any) -> RoleRecord:
     base = parse_base_fields(item, "roles")
     require_keys(
@@ -672,7 +709,7 @@ def _decode_role(item: Any) -> RoleRecord:
     )
     return RoleRecord(
         *base,
-        code=parse_enum(RoleCode, item["code"], "roles.code"),
+        code=_parse_stored_role(item["code"], "roles.code"),
         name=parse_str(item["name"], "roles.name"),
     )
 
@@ -694,6 +731,7 @@ def _decode_user(item: Any) -> UserRecord:
             "active",
         },
         "users",
+        optional=frozenset({"network_id"}),
     )
     raw_branches = item["branch_ids"]
     raw_regions = item["region_ids"]
@@ -702,7 +740,8 @@ def _decode_user(item: Any) -> UserRecord:
     return UserRecord(
         *base,
         display_name=parse_str(item["display_name"], "users.display_name"),
-        role_code=parse_enum(RoleCode, item["role_code"], "users.role_code"),
+        role_code=_parse_stored_role(item["role_code"], "users.role_code"),
+        network_id=_parse_network_id(item, "users"),
         branch_ids=tuple(parse_uuid(bid, "users.branch_ids") for bid in raw_branches),
         region_ids=tuple(parse_uuid(rid, "users.region_ids") for rid in raw_regions),
         active=parse_bool(item["active"], "users.active"),
@@ -865,6 +904,7 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
+        optional=frozenset({"network_id"}),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -891,6 +931,7 @@ def _decode_branch(item: Any) -> BranchRecord:
     return BranchRecord(
         *base,
         postal_code=parse_str(item["postal_code"], "branches.postal_code"),
+        network_id=_parse_network_id(item, "branches"),
         settlement_id=parse_uuid(item["settlement_id"], "branches.settlement_id"),
         branch_type_id=parse_uuid(item["branch_type_id"], "branches.branch_type_id"),
         address=parse_str(item["address"], "branches.address"),

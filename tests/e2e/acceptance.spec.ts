@@ -93,7 +93,7 @@ async function verifyZoomLayout(browser: Browser, urlPath: string): Promise<void
       deviceScaleFactor: zoom.scale,
     });
     const zoomPage = await context.newPage();
-    await loginByRole(zoomPage, "Руководитель сети");
+    await loginByRole(zoomPage, "Владелец сети ОПС");
     await zoomPage.goto(urlPath);
     await expect(zoomPage.locator("h1.page-title")).toBeVisible();
     await expect(zoomPage.locator("table.data-table").first()).toBeVisible({ timeout: 15_000 });
@@ -134,7 +134,7 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login/);
 
-    await loginByRole(page, "Руководитель сети");
+    await loginByRole(page, "Владелец сети ОПС");
     await expect(page.getByText(/Демо/i).first()).toBeVisible();
     await expect(page.locator("h1.page-title")).toBeVisible();
     await expect(page.locator(".chart-canvas-box svg").first()).toBeVisible({ timeout: 25_000 });
@@ -288,20 +288,10 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
 
     await logoutUser(page);
 
-    await loginByRole(page, "Администратор");
+    await loginByRole(page, "Владелец сети ОПС");
     await page.getByRole("link", { name: "Управление" }).click();
-    await expect(page.getByRole("heading", { name: "Управление" })).toBeVisible();
-    await page.getByRole("tab", { name: "Конструктор полей" }).click();
-    await page.getByRole("button", { name: "Добавить поле" }).click();
-    await page.locator("#cf-key").fill("e2e_backup_gen");
-    await page.locator("#cf-label").fill("Резервный генератор E2E");
-    await page.getByRole("button", { name: "Создать поле" }).click();
-    await expect(page.getByText("Резервный генератор E2E")).toBeVisible();
-
-    await page.getByRole("link", { name: "Отделения" }).click();
-    await page.locator("table.data-table tbody tr a").first().click();
-    await expect(page.getByText("Резервный генератор E2E")).toBeVisible();
-
+    await expect(page.getByRole("heading", { name: "Управление сетью" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Добавить сотрудника" })).toBeVisible();
     await page.getByRole("link", { name: "Отделения" }).click();
     await page.getByRole("button", { name: "Добавить отделение" }).click();
     const regionVal = await page.locator("#create-region option").nth(1).getAttribute("value");
@@ -358,7 +348,7 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     const forbiddenAdmin = page.getByRole("main").getByRole("alert");
     await expect(forbiddenAdmin.getByRole("heading", { name: "Недостаточно прав для раздела", exact: true })).toBeVisible();
     await expect(forbiddenAdmin).toContainText("Доступ запрещён · 403");
-    await expect(forbiddenAdmin).toContainText("Этот раздел доступен только администратору системы.");
+    await expect(forbiddenAdmin).toContainText("Этот раздел доступен владельцу сети ОПС.");
 
     await page.getByRole("link", { name: "Ресурсы и показания" }).click();
     await expect(page.getByRole("button", { name: "Добавить прибор" })).toHaveCount(0);

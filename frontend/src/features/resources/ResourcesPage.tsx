@@ -113,20 +113,22 @@ export function ResourcesPage() {
             ["tariffs", "Тарифы"],
             ["visitors", "Посещаемость"],
           ] as const
-        ).map(([tabKey, label]) => (
-          <button
-            key={tabKey}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tabKey}
-            className={activeTab === tabKey ? "tab-button tab-button-active" : "tab-button"}
-            onClick={() => {
-              setActiveTab(tabKey);
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        )
+          .filter(([tabKey]) => tabKey !== "import" || user.role_code === "employee")
+          .map(([tabKey, label]) => (
+            <button
+              key={tabKey}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tabKey}
+              className={activeTab === tabKey ? "tab-button tab-button-active" : "tab-button"}
+              onClick={() => {
+                setActiveTab(tabKey);
+              }}
+            >
+              {label}
+            </button>
+          ))}
       </div>
 
       {branchesQuery.isPending || resourceTypesQuery.isPending || metersQuery.isPending ? (
@@ -163,7 +165,7 @@ export function ResourcesPage() {
             />
           ) : null}
 
-          {activeTab === "import" ? (
+          {activeTab === "import" && user.role_code === "employee" ? (
             <ReadingsImportTab
               scope={scope}
               metersById={metersById}

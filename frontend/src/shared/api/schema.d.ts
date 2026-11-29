@@ -1032,15 +1032,19 @@ export interface components {
             archived_at: string | null;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "manager" | "maintenance" | "regional_manager" | "admin";
+            role_code: "employee" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
+            /** @default null */
+            primary_branch_id: string | null;
+            /** @default null */
+            network_id: string | null;
         };
         UserCreate: {
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "manager" | "maintenance" | "regional_manager" | "admin";
+            role_code: "employee" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
@@ -1048,7 +1052,7 @@ export interface components {
         UserPatch: {
             display_name?: string;
             /** @enum {string} */
-            role_code?: "employee" | "manager" | "maintenance" | "regional_manager" | "admin";
+            role_code?: "employee" | "network_owner";
             branch_ids?: string[];
             region_ids?: string[];
             active?: boolean;
@@ -1830,7 +1834,7 @@ export interface components {
             id: string;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "manager" | "maintenance" | "regional_manager" | "admin";
+            role_code: "employee" | "network_owner";
             scope_label: string;
         };
         DemoUsers: {

@@ -8,10 +8,10 @@ import {
 } from "../../shared/api/client";
 import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
-import { getRoleLabel, ROLE_LABELS, type RoleCode } from "../../shared/lib/roles";
+import { getRoleLabel } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import { fetchAllBranches, fetchRegions } from "../branches/branchesApi";
+import { fetchAllBranches } from "../branches/branchesApi";
 import {
   createUser,
   fetchUsers,
@@ -27,31 +27,15 @@ interface UsersTabProps {
 
 interface UserDraft {
   display_name: string;
-  role_code: RoleCode;
-  region_ids: string[];
-  branch_ids: string[];
+  branchId: string;
   active: boolean;
 }
 
 const EMPTY_USER_DRAFT: UserDraft = {
   display_name: "",
-  role_code: "employee",
-  region_ids: [],
-  branch_ids: [],
+  branchId: "",
   active: true,
 };
-
-function isRegionalRole(role: RoleCode): boolean {
-  return role === "maintenance" || role === "regional_manager";
-}
-
-function isGlobalRole(role: RoleCode): boolean {
-  return role === "manager" || role === "admin";
-}
-
-function toggleId(list: readonly string[], id: string): string[] {
-  return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
-}
 
 export function UsersTab({ scope }: UsersTabProps) {
   const client = useApiClient();
@@ -70,20 +54,11 @@ export function UsersTab({ scope }: UsersTabProps) {
     queryFn: ({ signal }) => fetchUsers(client, signal),
   });
 
-  const regionsQuery = useQuery({
-    queryKey: scopedQueryKey(scope, "regions", { all: true }),
-    queryFn: ({ signal }) => fetchRegions(client, undefined, signal),
-  });
-
   const branchesQuery = useQuery({
     queryKey: scopedQueryKey(scope, "branches", { all: true }),
     queryFn: ({ signal }) => fetchAllBranches(client, signal),
   });
 
-  const regionsById = useMemo(
-    () => new Map((regionsQuery.data?.items ?? []).map((item) => [item.id, item])),
-    [regionsQuery.data?.items],
-  );
   const branchesById = useMemo(
     () => new Map((branchesQuery.data?.items ?? []).map((item) => [item.id, item])),
     [branchesQuery.data?.items],
@@ -128,7 +103,7 @@ export function UsersTab({ scope }: UsersTabProps) {
       if (error instanceof ApiClientError && error.kind === "precondition") {
         setStaleConflict(true);
         setFormError(
-          "Профиль пользователя был изменён другим администратором (412). Черновик сохранён: обновите список.",
+          "Профиль пользователя был изменён в другой сессии (412). Черновик сохранён: обновите список.",
         );
         return;
       }
@@ -147,20 +122,16 @@ export function UsersTab({ scope }: UsersTabProps) {
         setFormError("Укажите отображаемое имя пользователя.");
         return;
       }
-      if (draft.role_code === "employee" && draft.branch_ids.length === 0) {
-        setFormError("Для роли сотрудника выберите хотя бы одно отделение.");
-        return;
-      }
-      if (isRegionalRole(draft.role_code) && draft.region_ids.length === 0) {
-        setFormError("Выберите хотя бы один регион для области доступа.");
+      if (!draft.branchId) {
+        setFormError("Выберите отделение сотрудника.");
         return;
       }
       setFormError(null);
       const normalizedPayload: UserCreateSchema = {
         display_name: draft.display_name.trim(),
-        role_code: draft.role_code,
-        branch_ids: draft.role_code === "employee" ? draft.branch_ids : [],
-        region_ids: isRegionalRole(draft.role_code) ? draft.region_ids : [],
+        role_code: "employee",
+        branch_ids: [draft.branchId],
+        region_ids: [],
         active: draft.active,
       };
       if (editingUser) {
@@ -172,8 +143,7 @@ export function UsersTab({ scope }: UsersTabProps) {
     [createMutation, draft, editingUser, updateMutation],
   );
 
-  const users = usersQuery.data?.items ?? [];
-  const regions = regionsQuery.data?.items ?? [];
+  const users = usersQuery.data?.items.filter((item) => item.role_code === "employee") ?? [];
   const branches = branchesQuery.data?.items ?? [];
 
   return (
@@ -181,9 +151,9 @@ export function UsersTab({ scope }: UsersTabProps) {
       <section className="surface-card">
         <div className="feature-header">
           <div>
-            <h2 className="card-title">Учётные записи и области доступа</h2>
+            <h2 className="card-title">Сотрудники сети</h2>
             <p className="page-subtitle">
-              Изменение роли, области доступа или блокировка пользователя аннулирует его текущие сессии.
+              Смена отделения или блокировка сотрудника аннулирует его текущие сессии.
             </p>
           </div>
           <button
@@ -197,7 +167,7 @@ export function UsersTab({ scope }: UsersTabProps) {
               setIsFormOpen((open) => !open);
             }}
           >
-            {isFormOpen && !editingUser ? "Скрыть форму" : "Добавить пользователя"}
+            {isFormOpen && !editingUser ? "Скрыть форму" : "Добавить сотрудника"}
           </button>
         </div>
 
@@ -219,30 +189,24 @@ export function UsersTab({ scope }: UsersTabProps) {
                 />
               </div>
               <div className="field-group">
-                <label htmlFor="user-role" className="field-label">
-                  Роль *
+                <label htmlFor="user-branch" className="field-label">
+                  Отделение *
                 </label>
                 <select
-                  id="user-role"
+                  id="user-branch"
                   className="field-select"
-                  value={draft.role_code}
+                  value={draft.branchId}
                   onChange={(event) => {
-                    const nextRole = event.target.value as RoleCode;
-                    setDraft((prev) => ({
-                      ...prev,
-                      role_code: nextRole,
-                      region_ids: isRegionalRole(nextRole) ? prev.region_ids : [],
-                      branch_ids: nextRole === "employee" ? prev.branch_ids : [],
-                    }));
+                    const branchId = event.target.value;
+                    setDraft((prev) => ({ ...prev, branchId }));
                   }}
                 >
-                  {(Object.entries(ROLE_LABELS) as Array<[RoleCode, string]>).map(
-                    ([code, label]) => (
-                      <option key={code} value={code}>
-                        {label}
-                      </option>
-                    ),
-                  )}
+                  <option value="">Выберите отделение</option>
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.postal_code} · {branch.address}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field-group">
@@ -261,56 +225,6 @@ export function UsersTab({ scope }: UsersTabProps) {
                 </label>
               </div>
             </div>
-
-            {isGlobalRole(draft.role_code) ? (
-              <p className="page-subtitle">Область доступа: вся сеть отделений.</p>
-            ) : isRegionalRole(draft.role_code) ? (
-              <div className="field-group" style={{ marginBottom: 16 }}>
-                <span className="field-label">Регионы в области доступа *</span>
-                <div className="compact-checkbox-list">
-                  {regions.map((region) => (
-                    <label key={region.id} className="field-checkbox-row">
-                      <input
-                        type="checkbox"
-                        className="field-checkbox"
-                        checked={draft.region_ids.includes(region.id)}
-                        onChange={() => {
-                          setDraft((prev) => ({
-                            ...prev,
-                            region_ids: toggleId(prev.region_ids, region.id),
-                          }));
-                        }}
-                      />
-                      <span>{region.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="field-group" style={{ marginBottom: 16 }}>
-                <span className="field-label">Отделения в области доступа *</span>
-                <div className="compact-checkbox-list">
-                  {branches.map((branch) => (
-                    <label key={branch.id} className="field-checkbox-row">
-                      <input
-                        type="checkbox"
-                        className="field-checkbox"
-                        checked={draft.branch_ids.includes(branch.id)}
-                        onChange={() => {
-                          setDraft((prev) => ({
-                            ...prev,
-                            branch_ids: toggleId(prev.branch_ids, branch.id),
-                          }));
-                        }}
-                      />
-                      <span className="wrap-text">
-                        {branch.postal_code} · {branch.address}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {formError ? (
               <div className="alert-box alert-danger" role="alert">
@@ -387,19 +301,8 @@ export function UsersTab({ scope }: UsersTabProps) {
               </thead>
               <tbody>
                 {users.map((item) => {
-                  let scopeText = "Вся доступная сеть";
-                  if (item.role_code === "employee") {
-                    const labels = item.branch_ids.map((id) => {
-                      const b = branchesById.get(id);
-                      return b ? b.postal_code : "Отделение";
-                    });
-                    scopeText = labels.length > 0 ? labels.join(", ") : "Не задана";
-                  } else if (isRegionalRole(item.role_code)) {
-                    const labels = item.region_ids.map(
-                      (id) => regionsById.get(id)?.name ?? "Регион",
-                    );
-                    scopeText = labels.length > 0 ? labels.join(", ") : "Не задана";
-                  }
+                  const branchId = item.primary_branch_id ?? item.branch_ids[0];
+                  const scopeText = (branchId ? branchesById.get(branchId)?.postal_code : undefined) ?? "Отделение";
                   return (
                     <tr key={item.id}>
                       <td className="wrap-text">{item.display_name}</td>
@@ -418,9 +321,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                             setEditingUser(item);
                             setDraft({
                               display_name: item.display_name,
-                              role_code: item.role_code,
-                              region_ids: [...item.region_ids],
-                              branch_ids: [...item.branch_ids],
+                              branchId: branchId ?? "",
                               active: item.active,
                             });
                             setFormError(null);

@@ -64,7 +64,7 @@ def test_custom_resource_ranks_actual_intensity_without_enabling_anomaly_models(
 def _admin_scope(primary_branch_id: UUID | None = None) -> AccessScope:
     return AccessScope(
         user_id=uuid4(),
-        role_code=RoleCode.ADMIN,
+        role_code=RoleCode.NETWORK_OWNER,
         scope_revision=1,
         is_global=True,
         allowed_region_ids=frozenset(),

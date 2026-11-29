@@ -5,11 +5,12 @@
 | Сущность | Поля сверх общих и связи |
 |---|---|
 | roles | code: employee/manager/maintenance/regional_manager/admin; пять фиксированных security roles |
-| users | display_name, role_code FK roles.code, branch_ids[], region_ids[], active; manager/admin global, другие scope не пустой |
+| users | display_name, role_code:employee/network_owner, active, branch_ids (одно назначенное ОПС у сотрудника), network_id (назначенная сеть у владельца); устаревшие роли в старом снимке допускаются для истории |
 | regions | name, code уникальный, climate_zone (синтетическая категоризация, не официальная климатическая оценка) |
 | settlements | region_id FK, name, code; unique(region_id,code); одинаковые названия допустимы |
 | branch_types | code unique, name, active |
-| branches | postal_code string из 6 цифр unique, settlement_id FK, branch_type_id FK, address, area_m2>0, floors>=1, weekly_open_hours>0<=168, timezone, schedule: [{weekday:1..7,open:HH:mm,close:HH:mm}], responsible_user_ids[], heating_kind:central/gas/electric/other, photo_ids[]; область из settlement.region, не дублировать region_id |
+| networks | id UUID, name; явный справочник сетей, используемый при вычислении области владельца |
+| branches | postal_code string из 6 цифр unique, network_id FK для ОПС сети, settlement_id FK, branch_type_id FK, address, area_m2>0, floors>=1, weekly_open_hours>0<=168, timezone, schedule: [{weekday:1..7,open:HH:mm,close:HH:mm}], responsible_user_ids[], heating_kind:central/gas/electric/other, photo_ids[]; область из settlement.region, не дублировать region_id |
 | equipment | branch_id, name, equipment_type_id FK, serial_number nullable, installed_on nullable |
 | equipment_types | code unique, name, active; редактируемый справочник |
 | resource_types | code unique, name, unit:kwh/gcal/m3/custom, unit_label, analytic_kind:electricity/heat/water/gas/custom, active; unit после использования неизменен |

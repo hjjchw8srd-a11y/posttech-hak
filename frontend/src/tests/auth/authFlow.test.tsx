@@ -24,9 +24,11 @@ const ADMIN_USER: UserPayload = {
   created_at: "2026-11-25T09:00:00Z",
   updated_at: "2026-11-25T09:00:00Z",
   archived_at: null,
-  display_name: "Демо-администратор 01",
-  role_code: "admin",
+  display_name: "Демо-владелец сети ОПС",
+  role_code: "network_owner",
   branch_ids: [],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: [],
   active: true,
 };
@@ -40,6 +42,8 @@ const EMPLOYEE_USER: UserPayload = {
   display_name: "Демо-сотрудник 01",
   role_code: "employee",
   branch_ids: ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"],
+  primary_branch_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  network_id: null,
   region_ids: [],
   active: true,
 };
@@ -203,7 +207,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
 
-    await user.click(await screen.findByRole("radio", { name: /Демо-администратор 01/i }));
+    await user.click(await screen.findByRole("radio", { name: /Демо-владелец сети ОПС/i }));
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
     expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
@@ -527,7 +531,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     await user.click(screen.getByRole("button", { name: "Выйти" }));
 
     expect(await screen.findByText("Хранилище временно занято.")).toBeInTheDocument();
-    expect(screen.getByText("Демо-администратор 01")).toBeInTheDocument();
+    expect(screen.getByText("Демо-владелец сети ОПС")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Отделения" })).toBeInTheDocument();
     expect(
       queryClient
@@ -539,7 +543,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     logoutBehavior = "fail-429";
     await user.click(screen.getByRole("button", { name: "Повторить выход" }));
     expect(await screen.findByText("Слишком много запросов выхода.")).toBeInTheDocument();
-    expect(screen.getByText("Демо-администратор 01")).toBeInTheDocument();
+    expect(screen.getByText("Демо-владелец сети ОПС")).toBeInTheDocument();
 
     logoutBehavior = "succeed-204";
     await user.click(screen.getByRole("button", { name: "Повторить выход" }));

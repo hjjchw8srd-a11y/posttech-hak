@@ -6,7 +6,7 @@ const { chromium } = require("../../frontend/node_modules/playwright");
   try {
     const page = await browser.newPage({ baseURL: process.env.SITE_URL || "http://127.0.0.1:15175" });
     await page.goto("/login");
-    await page.locator("label.demo-user-option").filter({ hasText: "Руководитель сети" }).click();
+    await page.locator("label.demo-user-option").filter({ hasText: "Владелец сети ОПС" }).click();
     await page.getByRole("button", { name: "Войти в систему" }).click();
     await page.getByRole("navigation", { name: "Основная навигация" }).waitFor();
     const errors = [];

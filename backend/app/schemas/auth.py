@@ -41,6 +41,8 @@ class UserDTO(BaseModel):
     branch_ids: list[UUID]
     region_ids: list[UUID]
     active: bool
+    primary_branch_id: UUID | None = None
+    network_id: UUID | None = None
 
     @field_serializer("created_at", "updated_at")
     def serialize_dt(self, value: datetime) -> str:
@@ -60,9 +62,11 @@ class UserDTO(BaseModel):
             archived_at=user.archived_at,
             display_name=user.display_name,
             role_code=user.role_code,
-            branch_ids=list(user.branch_ids),
+            branch_ids=[user.primary_branch_id] if user.primary_branch_id is not None else [],
             region_ids=list(user.region_ids),
             active=user.active,
+            primary_branch_id=user.primary_branch_id,
+            network_id=user.network_id,
         )
 
 

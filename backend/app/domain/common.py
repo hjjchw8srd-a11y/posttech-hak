@@ -53,6 +53,10 @@ class SnapshotQuotaExceededError(DomainError):
 
 class RoleCode(StrEnum):
     EMPLOYEE = "employee"
+    NETWORK_OWNER = "network_owner"
+
+
+class LegacyRoleCode(StrEnum):
     MANAGER = "manager"
     MAINTENANCE = "maintenance"
     REGIONAL_MANAGER = "regional_manager"
@@ -208,7 +212,7 @@ class RoleRecord:
     created_at: datetime
     updated_at: datetime
     archived_at: datetime | None
-    code: RoleCode
+    code: RoleCode | LegacyRoleCode
     name: str
 
 
@@ -220,10 +224,17 @@ class UserRecord:
     updated_at: datetime
     archived_at: datetime | None
     display_name: str
-    role_code: RoleCode
+    role_code: RoleCode | LegacyRoleCode
     branch_ids: tuple[UUID, ...]
     region_ids: tuple[UUID, ...]
     active: bool
+    network_id: UUID | None = None
+
+    @property
+    def primary_branch_id(self) -> UUID | None:
+        if self.role_code == RoleCode.EMPLOYEE and self.branch_ids:
+            return self.branch_ids[0]
+        return None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "branch_ids", tuple(self.branch_ids))
@@ -312,6 +323,7 @@ class BranchRecord:
     responsible_user_ids: tuple[UUID, ...]
     heating_kind: HeatingKind
     photo_ids: tuple[UUID, ...]
+    network_id: UUID | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))
@@ -561,6 +573,12 @@ class IdempotencyRecord:
 
 
 @dataclass(frozen=True)
+class NetworkRecord:
+    id: UUID
+    name: str
+
+
+@dataclass(frozen=True)
 class ReadSnapshot:
     schema_version: int
     revision: int
@@ -593,3 +611,4 @@ class ReadSnapshot:
     import_previews: tuple[ImportPreviewRecord, ...]
     idempotency_records: tuple[IdempotencyRecord, ...]
     media: tuple[MediaRecord, ...]
+    networks: tuple[NetworkRecord, ...] = ()

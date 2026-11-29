@@ -20,7 +20,6 @@ from app.api.routes.imports import router as imports_router
 from app.api.routes.resources import router as resources_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
-from app.domain.access import ALL_AUTHENTICATED_READ, ROLE_PERMISSIONS
 from app.domain.clock import ensure_utc
 from app.domain.common import HeatingKind, RoleCode
 from app.main import create_app
@@ -136,9 +135,7 @@ def _create_clean_branch(
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
     required_def = next(
-        d
-        for d in snap.custom_field_definitions
-        if d.entity_type.value == "branch" and d.required
+        d for d in snap.custom_field_definitions if d.entity_type.value == "branch" and d.required
     )
     resp = client.post(
         "/api/v1/branches",
@@ -193,13 +190,11 @@ def _create_empty_meter(
 
 def test_import_permissions_limits_encoding_and_xlsx_security(
     test_settings: Settings,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app, _clock, uow = build_imports_test_app(test_settings)
     snap = uow.read_snapshot()
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE)
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    monkeypatch.setitem(ROLE_PERMISSIONS, RoleCode.MAINTENANCE, ALL_AUTHENTICATED_READ)
 
     with TestClient(app) as client:
         unauth_prev = _preview_upload(client, filename="readings.csv", content=b"a,b,c\n")
@@ -326,9 +321,10 @@ def test_import_permissions_limits_encoding_and_xlsx_security(
             ]
         )
         bomb_buf = io.BytesIO()
-        with zipfile.ZipFile(io.BytesIO(base_xlsx), "r") as zin, zipfile.ZipFile(
-            bomb_buf, "w", compression=zipfile.ZIP_DEFLATED
-        ) as zout:
+        with (
+            zipfile.ZipFile(io.BytesIO(base_xlsx), "r") as zin,
+            zipfile.ZipFile(bomb_buf, "w", compression=zipfile.ZIP_DEFLATED) as zout,
+        ):
             for item in zin.infolist():
                 zout.writestr(item.filename, zin.read(item.filename))
             zout.writestr("xl/bloat.xml", b"<!--" + b"0" * (21 * 1024 * 1024) + b"-->")
@@ -371,7 +367,6 @@ def test_import_row_validation_no_scope_leak_and_monotonicity(
     app, _clock, uow = build_imports_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    owned_branch_id = employee.branch_ids[0]
     foreign_branch = next(
         b for b in snap.branches if b.archived_at is None and b.id not in employee.branch_ids
     )
@@ -381,13 +376,13 @@ def test_import_row_validation_no_scope_leak_and_monotonicity(
     )
 
     with TestClient(app) as client:
-        admin = next(u for u in snap.users if u.role_code == RoleCode.ADMIN)
-        maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
+        admin = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
+        maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
         login_as_user(client, admin.id)
         clean_branch_id = _create_clean_branch(client, snap, maint.id, "179981")
         patch_emp = client.patch(
             f"/api/v1/users/{employee.id}",
-            json={"branch_ids": [str(owned_branch_id), str(clean_branch_id)]},
+            json={"branch_ids": [str(clean_branch_id)]},
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
         )
         assert patch_emp.status_code == 200
@@ -398,6 +393,7 @@ def test_import_row_validation_no_scope_leak_and_monotonicity(
             installed_at="2026-01-01T00:00:00Z",
             initial_value="50",
         )
+        login_as_user(client, employee.id)
         post_existing = client.post(
             "/api/v1/readings",
             json={
@@ -422,6 +418,7 @@ def test_import_row_validation_no_scope_leak_and_monotonicity(
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
         assert post_final.status_code == 201
+        login_as_user(client, admin.id)
         retire_meter = client.patch(
             f"/api/v1/meters/{meter_id}",
             json={"retired_at": "2026-02-20T00:00:00Z"},
@@ -440,8 +437,8 @@ def test_import_row_validation_no_scope_leak_and_monotonicity(
             f"{meter_id},2025-12-31T23:59:59Z,60",
             f"{meter_id},2026-02-21T00:00:00Z,200",
             f"{meter_id},2026-01-05T10:00:00Z,40",
-            f"{meter_id},2026-01-18T10:00:00,\"125,50\"",
-            f"{meter_id},2026-01-19T10:00:00Z,\"125,50\"",
+            f'{meter_id},2026-01-18T10:00:00,"125,50"',
+            f'{meter_id},2026-01-19T10:00:00Z,"125,50"',
             f"{meter_id},2026-01-20T10:00:00Z,125.1234567",
             f"{foreign_meter.id},2026-01-15T10:00:00Z,200",
             f"{uuid4()},2026-01-15T10:00:00Z,200",
@@ -501,17 +498,21 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
     app, clock, uow = build_imports_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    admin = next(u for u in snap.users if u.role_code == RoleCode.ADMIN)
+    admin = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     branch_id = employee.branch_ids[0]
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
 
-    with TestClient(app) as admin_client, TestClient(app) as client:
-        maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
+    with (
+        TestClient(app) as admin_client,
+        TestClient(app) as client,
+        TestClient(app) as other_employee_client,
+    ):
+        maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
         login_as_user(admin_client, admin.id)
         clean_branch_id = _create_clean_branch(admin_client, snap, maint.id, "179982")
         patch_emp = admin_client.patch(
             f"/api/v1/users/{employee.id}",
-            json={"branch_ids": [str(branch_id), str(clean_branch_id)]},
+            json={"branch_ids": [str(clean_branch_id)]},
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
         )
         assert patch_emp.status_code == 200
@@ -535,6 +536,20 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
             extra_sheet=True,
         )
         prev_key = uuid4()
+        other_employee = admin_client.post(
+            "/api/v1/users",
+            json={
+                "display_name": "Второй тестовый сотрудник",
+                "role_code": "employee",
+                "branch_ids": [str(branch_id)],
+                "region_ids": [],
+                "active": True,
+            },
+            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+        )
+        assert other_employee.status_code == 201
+        login_as_user(other_employee_client, UUID(other_employee.json()["id"]))
+
         prev1 = _preview_upload(
             client,
             filename="valid.xlsx",
@@ -567,7 +582,7 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
         assert prev_conflict.status_code == 409
         assert prev_conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
 
-        foreign_commit = admin_client.post(
+        foreign_commit = other_employee_client.post(
             f"/api/v1/imports/{preview_data['id']}/commit",
             json={},
             headers={
@@ -617,7 +632,7 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
                 "Idempotency-Key": str(commit_key),
             },
         )
-        assert commit_ok.status_code == 200
+        assert commit_ok.status_code == 200, commit_ok.text
         result_body = commit_ok.json()
         assert_matches_openapi("ImportResult", result_body)
         assert result_body["import_id"] == preview_data["id"]
@@ -693,9 +708,7 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
         assert len(snap_after_compat_fail.meter_readings) == len(
             snap_before_compat_fail.meter_readings
         )
-        assert len(snap_after_compat_fail.audit_logs) == len(
-            snap_before_compat_fail.audit_logs
-        )
+        assert len(snap_after_compat_fail.audit_logs) == len(snap_before_compat_fail.audit_logs)
         assert snap_after_compat_fail.import_previews == snap_before_compat_fail.import_previews
 
         commit_replay_later = client.post(

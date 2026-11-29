@@ -34,12 +34,12 @@ describe("Scoped query keys and role access helpers", () => {
   });
 
   it("builds role-based navigation and localized scope summaries", () => {
-    const adminItems = getAccessibleNavItems("admin").map((item) => item.key);
+    const adminItems = getAccessibleNavItems("network_owner").map((item) => item.key);
     const employeeItems = getAccessibleNavItems("employee").map((item) => item.key);
 
     expect(adminItems).toContain("admin");
     expect(employeeItems).not.toContain("admin");
-    expect(getRoleLabel("regional_manager")).toBe("Региональный менеджер");
+    expect(getRoleLabel("network_owner")).toBe("Владелец сети ОПС");
 
     expect(
       formatUserScopeSummary({
@@ -51,10 +51,12 @@ describe("Scoped query keys and role access helpers", () => {
         display_name: "Демо",
         role_code: "employee",
         branch_ids: ["b-1"],
+        primary_branch_id: "b-1",
+        network_id: null,
         region_ids: [],
         active: true,
       }),
-    ).toBe("Отделений в области доступа: 1");
+    ).toBe("Назначенное отделение");
 
     expect(
       formatUserScopeSummary({
@@ -64,12 +66,14 @@ describe("Scoped query keys and role access helpers", () => {
         updated_at: "2026-11-25T09:00:00Z",
         archived_at: null,
         display_name: "Руководитель",
-        role_code: "manager",
+        role_code: "network_owner",
         branch_ids: [],
+        primary_branch_id: null,
+        network_id: "11111111-1111-4111-8111-111111111111",
         region_ids: [],
         active: true,
       }),
-    ).toBe("Вся доступная сеть");
+    ).toBe("Своя сеть ОПС");
   });
 });
 

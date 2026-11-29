@@ -50,7 +50,7 @@ from app.storage.validator import validate_snapshot
 
 
 def _make_global_scope(snapshot) -> AccessScope:
-    admin = next(user for user in snapshot.users if user.role_code.value == "admin")
+    admin = next(user for user in snapshot.users if user.role_code.value == "network_owner")
     return build_access_scope(admin, snapshot)
 
 
@@ -210,7 +210,7 @@ def test_concurrent_writers_race_no_lost_updates_and_stale_conflict(
     backend_dir = str(Path(__file__).resolve().parents[2])
     branch_zero = snapshot.branches[0]
     branch_one = snapshot.branches[1]
-    admin_id = str(next(u.id for u in snapshot.users if u.role_code.value == "admin"))
+    admin_id = str(next(u.id for u in snapshot.users if u.role_code.value == "network_owner"))
 
     stale_race_code = (
         "import sys\n"
@@ -435,21 +435,18 @@ def test_scope_filtering_immutability_and_reporting_contracts(tmp_path: Path) ->
         snapshot.revision = 99
 
     employee = next(u for u in snapshot.users if u.role_code.value == "employee")
-    regional = next(u for u in snapshot.users if u.role_code.value == "regional_manager")
-    manager = next(u for u in snapshot.users if u.role_code.value == "manager")
+    manager = next(u for u in snapshot.users if u.role_code.value == "network_owner")
 
     emp_scope = build_access_scope(employee, snapshot)
-    reg_scope = build_access_scope(regional, snapshot)
     mgr_scope = build_access_scope(manager, snapshot)
 
     assert emp_scope.primary_branch_id == employee.branch_ids[0]
-    assert reg_scope.primary_branch_id is None
-    assert mgr_scope.is_global is True
+    assert mgr_scope.is_global is False
+    assert mgr_scope.network_id == manager.network_id
 
     foreign_branch = next(b for b in snapshot.branches if b.id != emp_scope.primary_branch_id)
     with uow.transaction() as tx:
         assert len(tx.branches.list(emp_scope)) == 1
-        assert len(tx.branches.list(reg_scope)) == 32
         assert len(tx.branches.list(mgr_scope)) == 64
         assert tx.branches.get(foreign_branch.id, emp_scope) is None
         with pytest.raises(NotFoundError):

@@ -21,6 +21,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    NetworkRecord,
     NotFoundError,
     NotificationRecord,
     ReadingRecord,
@@ -76,6 +77,7 @@ class MutableSnapshotState:
     import_previews: list[ImportPreviewRecord]
     idempotency_records: list[IdempotencyRecord]
     media: list[MediaRecord]
+    networks: list[NetworkRecord]
     dirty: bool = field(default=False)
     closed: bool = field(default=False)
 
@@ -96,6 +98,7 @@ class MutableSnapshotState:
             generated_at=snapshot.generated_at,
             is_demo=snapshot.is_demo,
             roles=list(snapshot.roles),
+            networks=list(snapshot.networks),
             users=list(snapshot.users),
             regions=list(snapshot.regions),
             settlements=list(snapshot.settlements),
@@ -131,6 +134,7 @@ class MutableSnapshotState:
             generated_at=self.generated_at,
             is_demo=self.is_demo,
             roles=tuple(self.roles),
+            networks=tuple(self.networks),
             users=tuple(self.users),
             regions=tuple(self.regions),
             settlements=tuple(self.settlements),
@@ -175,20 +179,24 @@ def allow_settlement(
     return scope.allows_region_id(entity.region_id)
 
 
-def allow_user(entity: UserRecord, scope: AccessScope, _state: MutableSnapshotState) -> bool:
-    return scope.role_code == RoleCode.ADMIN or entity.id == scope.user_id
+def allow_user(
+    entity: UserRecord, scope: AccessScope, _state: MutableSnapshotState | None = None
+) -> bool:
+    return (
+        scope.is_global
+        or entity.id == scope.user_id
+        or (
+            scope.network_id is not None
+            and entity.role_code == RoleCode.EMPLOYEE
+            and entity.primary_branch_id in scope.allowed_branch_ids
+        )
+    )
 
 
-def allow_branch(entity: BranchRecord, scope: AccessScope, state: MutableSnapshotState) -> bool:
-    if scope.is_global:
-        return True
-    if scope.allows_branch_id(entity.id):
-        return True
-    settlement = next((s for s in state.settlements if s.id == entity.settlement_id), None)
-    if settlement is None:
-        return False
-    is_regional = scope.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER)
-    return is_regional and scope.allows_region_id(settlement.region_id)
+def allow_branch(entity: BranchRecord, scope: AccessScope, _state: MutableSnapshotState) -> bool:
+    if scope.network_id is not None:
+        return entity.network_id == scope.network_id
+    return scope.allows_branch_id(entity.id)
 
 
 def allow_branch_child(entity: Any, scope: AccessScope, _state: MutableSnapshotState) -> bool:
@@ -222,7 +230,7 @@ def allow_notification(
 
 
 def allow_admin_only(_entity: Any, scope: AccessScope, _state: MutableSnapshotState) -> bool:
-    return scope.role_code == RoleCode.ADMIN
+    return scope.is_global
 
 
 def allow_import_preview(

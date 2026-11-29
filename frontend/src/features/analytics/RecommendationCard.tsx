@@ -26,7 +26,7 @@ export function RecommendationCard({
 }: RecommendationCardProps) {
   const unitLabel = resourceType?.unit_label ?? "";
   const { user } = useAuth();
-  const showTechnical = user?.role_code === "admin" || user?.role_code === "maintenance";
+  const showTechnical = user?.role_code === "network_owner";
 
   return (
     <article className="recommendation-item" aria-label={`Рекомендация ${recommendation.id}`}>

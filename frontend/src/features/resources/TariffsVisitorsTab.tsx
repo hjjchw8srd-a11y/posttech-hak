@@ -666,24 +666,26 @@ export function TariffsVisitorsTab({
         <h2 id="visitors-heading" className="card-title">
           Посещаемость отделений ({visitorTotal})
         </h2>
-        <button
-          type="button"
-          className="action-button"
-          onClick={() => {
-            setEditingVisitor(null);
-            setVisitorBranchId(branchIdFilter || branches[0]?.id || "");
-            setVisitorMonth("2026-11");
-            setVisitorCount("");
-            setVisitorError(null);
-            setVisitorStale(false);
-            setIsVisitorOpen((open) => !open);
-          }}
-        >
-          {isVisitorOpen && !editingVisitor ? "Скрыть форму" : "Добавить посещаемость"}
-        </button>
+        {roleCode === "employee" ? (
+          <button
+            type="button"
+            className="action-button"
+            onClick={() => {
+              setEditingVisitor(null);
+              setVisitorBranchId(branchIdFilter || branches[0]?.id || "");
+              setVisitorMonth("2026-11");
+              setVisitorCount("");
+              setVisitorError(null);
+              setVisitorStale(false);
+              setIsVisitorOpen((open) => !open);
+            }}
+          >
+            {isVisitorOpen && !editingVisitor ? "Скрыть форму" : "Добавить посещаемость"}
+          </button>
+        ) : null}
       </div>
 
-      {isVisitorOpen ? (
+      {isVisitorOpen && roleCode === "employee" ? (
         <form onSubmit={handleVisitorSubmit} noValidate style={{ marginBottom: 16 }}>
           <div className="form-grid">
             {!editingVisitor ? (
@@ -818,7 +820,7 @@ export function TariffsVisitorsTab({
                   <th>Отделение</th>
                   <th>Месяц</th>
                   <th>Посетителей</th>
-                  <th>Действия</th>
+                  {roleCode === "employee" ? <th>Действия</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -829,23 +831,25 @@ export function TariffsVisitorsTab({
                       <td>{branch ? branch.postal_code : "Отделение"}</td>
                       <td>{item.month}</td>
                       <td>{item.visitors}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="secondary-button"
-                          onClick={() => {
-                            setEditingVisitor(item);
-                            setVisitorBranchId(item.branch_id);
-                            setVisitorMonth(item.month);
-                            setVisitorCount(String(item.visitors));
-                            setVisitorError(null);
-                            setVisitorStale(false);
-                            setIsVisitorOpen(true);
-                          }}
-                        >
-                          Изменить
-                        </button>
-                      </td>
+                      {roleCode === "employee" ? (
+                        <td>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => {
+                              setEditingVisitor(item);
+                              setVisitorBranchId(item.branch_id);
+                              setVisitorMonth(item.month);
+                              setVisitorCount(String(item.visitors));
+                              setVisitorError(null);
+                              setVisitorStale(false);
+                              setIsVisitorOpen(true);
+                            }}
+                          >
+                            Изменить
+                          </button>
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}

@@ -187,7 +187,7 @@ export function MaintenancePage() {
     queryKey: scopedQueryKey(scope, "assignable-users"),
     queryFn: ({ signal }) =>
       fetchAssignableUsers(client, user?.role_code ?? "employee", signal),
-    enabled: user?.role_code === "admin",
+    enabled: user?.role_code === "network_owner",
   });
 
   const notificationsQuery = useQuery({

@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from tests.api.test_registry import (
     ALLOWED_ORIGIN,
@@ -9,19 +10,21 @@ from tests.api.test_registry import (
 )
 
 from app.config import Settings
+from app.domain.access import ROLE_PERMISSIONS, PermissionAction
 from app.domain.common import RoleCode
 
 
 def test_custom_field_definitions_and_all_four_types_persist_across_restart(
     test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app, _, uow, _ = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
     branch = snap.branches[0]
 
     with TestClient(app) as mgr_client, TestClient(app) as admin_client:
-        login_as_role(mgr_client, uow, RoleCode.MANAGER)
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
+        login_as_role(mgr_client, uow, RoleCode.NETWORK_OWNER)
+        login_as_role(admin_client, uow, RoleCode.NETWORK_OWNER)
 
         assert (
             mgr_client.post(
@@ -39,6 +42,11 @@ def test_custom_field_definitions_and_all_four_types_persist_across_restart(
             == 403
         )
 
+        monkeypatch.setitem(
+            ROLE_PERMISSIONS,
+            RoleCode.NETWORK_OWNER,
+            ROLE_PERMISSIONS[RoleCode.NETWORK_OWNER] | {PermissionAction.CUSTOM_FIELD_DEF_WRITE},
+        )
         defs_to_create = [
             ("custom_text", "Заметка", "text"),
             ("custom_number", "Потребление базы", "number"),
@@ -132,6 +140,7 @@ def test_custom_field_definitions_and_all_four_types_persist_across_restart(
 
 def test_custom_values_partial_replace_null_delete_and_required_guards(
     test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app, _, uow, scenario_ids = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
@@ -141,7 +150,7 @@ def test_custom_values_partial_replace_null_delete_and_required_guards(
     req_def = next(d for d in snap.custom_field_definitions if d.key == "has_smart_thermostat")
 
     with TestClient(app) as admin_client:
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
+        login_as_role(admin_client, uow, RoleCode.NETWORK_OWNER)
 
         assert admin_client.get(f"/api/v1/branches/{incomplete_branch_id}").status_code == 200
 
@@ -192,6 +201,11 @@ def test_custom_values_partial_replace_null_delete_and_required_guards(
         assert fixed_patch.status_code == 200
         assert fixed_patch.headers["etag"] == '"4"'
 
+        monkeypatch.setitem(
+            ROLE_PERMISSIONS,
+            RoleCode.NETWORK_OWNER,
+            ROLE_PERMISSIONS[RoleCode.NETWORK_OWNER] | {PermissionAction.CUSTOM_FIELD_DEF_WRITE},
+        )
         eq_req = admin_client.post(
             "/api/v1/custom-fields",
             json={
@@ -237,39 +251,15 @@ def test_custom_values_partial_replace_null_delete_and_required_guards(
 
 def test_custom_field_type_lock_foreign_entity_and_archival_history(
     test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app, _, uow, _ = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE)
     own_branch_id = employee.branch_ids[0]
-    maint_branch_id = next(
-        b.id
-        for b in snap.branches
-        if any(
-            s.id == b.settlement_id and s.region_id in set(maint.region_ids)
-            for s in snap.settlements
-        )
-    )
-    maint_eq = next(e for e in snap.equipment if e.branch_id == maint_branch_id)
-    maint_task = next(
-        t
-        for t in snap.maintenance_tasks
-        if any(
-            s.id == next(b for b in snap.branches if b.id == t.branch_id).settlement_id
-            and s.region_id in set(maint.region_ids)
-            for s in snap.settlements
-        )
-    )
-    foreign_eq = next(
-        e
-        for e in snap.equipment
-        if not any(
-            s.id == next(b for b in snap.branches if b.id == e.branch_id).settlement_id
-            and s.region_id in set(maint.region_ids)
-            for s in snap.settlements
-        )
-    )
+    maint_eq = next(e for e in snap.equipment if e.branch_id == own_branch_id)
+    maint_task = next(t for t in snap.maintenance_tasks if t.branch_id == own_branch_id)
+    foreign_eq = next(e for e in snap.equipment if e.branch_id != own_branch_id)
     branch_def = next(d for d in snap.custom_field_definitions if d.key == "building_owner_note")
     eq_def = next(d for d in snap.custom_field_definitions if d.entity_type.value == "equipment")
     task_def = next(d for d in snap.custom_field_definitions if d.entity_type.value == "task")
@@ -280,8 +270,8 @@ def test_custom_field_type_lock_foreign_entity_and_archival_history(
         TestClient(app) as admin_client,
     ):
         login_as_role(emp_client, uow, RoleCode.EMPLOYEE)
-        login_as_role(maint_client, uow, RoleCode.MAINTENANCE)
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
+        login_as_role(maint_client, uow, RoleCode.NETWORK_OWNER)
+        login_as_role(admin_client, uow, RoleCode.NETWORK_OWNER)
 
         assert (
             emp_client.put(
@@ -291,22 +281,7 @@ def test_custom_field_type_lock_foreign_entity_and_archival_history(
             ).status_code
             == 403
         )
-        assert (
-            maint_client.put(
-                f"/api/v1/branches/{maint_branch_id}/custom-values",
-                json={"values": [{"definition_id": str(branch_def.id), "value": "Запрещено"}]},
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 403
-        )
-        assert (
-            maint_client.put(
-                f"/api/v1/equipment/{foreign_eq.id}/custom-values",
-                json={"values": [{"definition_id": str(eq_def.id), "value": "5"}]},
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 404
-        )
+        assert emp_client.get(f"/api/v1/equipment/{foreign_eq.id}/custom-values").status_code == 404
         assert (
             maint_client.put(
                 f"/api/v1/equipment/{maint_eq.id}/custom-values",
@@ -350,6 +325,11 @@ def test_custom_field_type_lock_foreign_entity_and_archival_history(
         assert_matches_openapi("Task", task_put.json())
         assert maint_client.get(f"/api/v1/tasks/{maint_task.id}/custom-values").status_code == 200
 
+        monkeypatch.setitem(
+            ROLE_PERMISSIONS,
+            RoleCode.NETWORK_OWNER,
+            ROLE_PERMISSIONS[RoleCode.NETWORK_OWNER] | {PermissionAction.CUSTOM_FIELD_DEF_WRITE},
+        )
         locked_type = admin_client.patch(
             f"/api/v1/custom-fields/{eq_def.id}",
             json={"value_type": "text"},

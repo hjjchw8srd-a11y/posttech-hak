@@ -79,6 +79,16 @@ class AuthenticatedContext:
     snapshot: ReadSnapshot
 
 
+def can_sign_in(user: UserRecord, snapshot: ReadSnapshot) -> bool:
+    if not user.active or user.archived_at is not None:
+        return False
+    if user.role_code == RoleCode.NETWORK_OWNER:
+        return any(item.id == user.network_id for item in snapshot.networks)
+    return user.role_code == RoleCode.EMPLOYEE and any(
+        item.id == user.primary_branch_id and item.archived_at is None for item in snapshot.branches
+    )
+
+
 class AuthService:
     def __init__(
         self,
@@ -104,7 +114,7 @@ class AuthService:
         return [
             (user, build_scope_label(user, snapshot))
             for user in snapshot.users
-            if user.active and user.archived_at is None
+            if can_sign_in(user, snapshot)
         ]
 
     def create_demo_session(
@@ -130,11 +140,7 @@ class AuthService:
         with self._uow.transaction() as tx:
             snap = tx.snapshot()
             user = next(
-                (
-                    item
-                    for item in snap.users
-                    if item.id == user_id and item.active and item.archived_at is None
-                ),
+                (item for item in snap.users if item.id == user_id and can_sign_in(item, snap)),
                 None,
             )
             if user is None:
@@ -142,7 +148,7 @@ class AuthService:
 
             system_scope = AccessScope(
                 user_id=user.id,
-                role_code=RoleCode.ADMIN,
+                role_code=None,
                 scope_revision=user.version,
                 is_global=True,
                 allowed_region_ids=frozenset(),
@@ -213,7 +219,7 @@ class AuthService:
             raise UnauthorizedError("UNAUTHORIZED", "Сессия недействительна или истекла.")
 
         user = next((item for item in snapshot.users if item.id == session.user_id), None)
-        if user is None or user.archived_at is not None or not user.active:
+        if user is None or not can_sign_in(user, snapshot):
             raise UnauthorizedError("UNAUTHORIZED", "Учётная запись пользователя недоступна.")
 
         scope = build_access_scope(user, snapshot)
@@ -243,12 +249,12 @@ class AuthService:
                 raise UnauthorizedError("UNAUTHORIZED", "Сессия недействительна или истекла.")
 
             user = next((item for item in snap.users if item.id == session.user_id), None)
-            if user is None or user.archived_at is not None or not user.active:
+            if user is None or not can_sign_in(user, snap):
                 raise UnauthorizedError("UNAUTHORIZED", "Учётная запись пользователя недоступна.")
 
             system_scope = AccessScope(
                 user_id=user.id,
-                role_code=RoleCode.ADMIN,
+                role_code=None,
                 scope_revision=user.version,
                 is_global=True,
                 allowed_region_ids=frozenset(),

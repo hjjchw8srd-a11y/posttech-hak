@@ -105,23 +105,13 @@ def test_tasks_crud_filters_calendar_custom_values_and_restart(
     app, clock, uow, _ = build_maintenance_test_app(test_settings)
     snap = uow.read_snapshot()
     settlement_region = {s.id: s.region_id for s in snap.settlements}
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
-    branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] in maint.region_ids
-    )
-    other_in_scope_region = next(
-        rid for rid in maint.region_ids if rid != settlement_region[branch.settlement_id]
-    )
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
+    employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
+    branch = next(b for b in snap.branches if b.id != employee.primary_branch_id)
     other_in_scope_settlement = next(
-        s for s in snap.settlements if s.region_id == other_in_scope_region
-    )
-    other_region = next(r for r in snap.regions if r.id not in maint.region_ids)
-    foreign_settlement = next(s for s in snap.settlements if s.region_id == other_region.id)
-    foreign_maint = next(
-        u
-        for u in snap.users
-        if u.role_code == RoleCode.MAINTENANCE
-        and settlement_region[branch.settlement_id] not in u.region_ids
+        item
+        for item in snap.settlements
+        if item.region_id != settlement_region[branch.settlement_id]
     )
     mt = next(m for m in snap.maintenance_types if m.active and m.archived_at is None)
     contractor = next(c for c in snap.contractors if c.archived_at is None)
@@ -141,9 +131,7 @@ def test_tasks_crud_filters_calendar_custom_values_and_restart(
         assert bad_sort.status_code == 422
         assert_matches_openapi("Error", bad_sort.json())
 
-        bad_range = client.get(
-            "/api/v1/tasks?from=2026-12-01T00:00:00Z&to=2026-11-01T00:00:00Z"
-        )
+        bad_range = client.get("/api/v1/tasks?from=2026-12-01T00:00:00Z&to=2026-11-01T00:00:00Z")
         assert bad_range.status_code == 422
 
         incompat = client.get(
@@ -152,9 +140,7 @@ def test_tasks_crud_filters_calendar_custom_values_and_restart(
         )
         assert incompat.status_code == 422
         assert incompat.json()["error"]["code"] == "INCOMPATIBLE_GEOGRAPHY"
-        assert (
-            client.get(f"/api/v1/tasks?settlement_id={foreign_settlement.id}").status_code == 404
-        )
+        assert client.get(f"/api/v1/tasks?settlement_id={uuid4()}").status_code == 404
 
         base_payload = {
             "branch_id": str(branch.id),
@@ -184,7 +170,7 @@ def test_tasks_crud_filters_calendar_custom_values_and_restart(
 
         bad_assignee = client.post(
             "/api/v1/tasks",
-            json={**base_payload, "assigned_user_id": str(foreign_maint.id)},
+            json={**base_payload, "assigned_user_id": str(employee.id)},
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
         assert bad_assignee.status_code == 422
@@ -234,8 +220,7 @@ def test_tasks_crud_filters_calendar_custom_values_and_restart(
         assert [item["id"] for item in calendar_list.json()["items"]] == [task_id]
 
         half_open_excl = client.get(
-            f"/api/v1/tasks?branch_id={branch.id}"
-            "&from=2026-11-30T00:00:00Z&to=2026-12-01T22:00:00Z"
+            f"/api/v1/tasks?branch_id={branch.id}&from=2026-11-30T00:00:00Z&to=2026-12-01T22:00:00Z"
         )
         assert half_open_excl.status_code == 200
         assert all(item["id"] != task_id for item in half_open_excl.json()["items"])
@@ -329,11 +314,8 @@ def test_complete_task_idempotency_logs_and_recurrence_lifecycle(
 ) -> None:
     app, clock, uow, _ = build_maintenance_test_app(test_settings)
     snap = uow.read_snapshot()
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
-    settlement_region = {s.id: s.region_id for s in snap.settlements}
-    branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] in maint.region_ids
-    )
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
+    branch = next(b for b in snap.branches if b.network_id == maint.network_id)
     mt = next(m for m in snap.maintenance_types if m.active and m.archived_at is None)
     task_cf_def = next(
         d
@@ -472,16 +454,11 @@ def test_notifications_clock_overdue_dedupe_read_and_closure(
 ) -> None:
     app, clock, uow, scenario_ids = build_maintenance_test_app(test_settings)
     snap = uow.read_snapshot()
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
-    settlement_region = {s.id: s.region_id for s in snap.settlements}
-    branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] in maint.region_ids
-    )
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
+    branch = next(b for b in snap.branches if b.network_id == maint.network_id)
     mt = next(m for m in snap.maintenance_types if m.active and m.archived_at is None)
     overdue_verif_id = scenario_ids["overdue_verification"]
-    completed_seed_task = next(
-        t for t in snap.maintenance_tasks if t.status.value == "completed"
-    )
+    completed_seed_task = next(t for t in snap.maintenance_tasks if t.status.value == "completed")
 
     with TestClient(app) as client:
         login_as_user(client, maint.id)
@@ -527,17 +504,12 @@ def test_notifications_clock_overdue_dedupe_read_and_closure(
         assert_matches_openapi("NotificationList", first_notif.json())
         items_1 = first_notif.json()["items"]
         assert any(
-            item["task_id"] == overdue_verif_id and item["kind"] == "overdue"
-            for item in items_1
+            item["task_id"] == overdue_verif_id and item["kind"] == "overdue" for item in items_1
         )
         assert all(item["task_id"] != tracked_task_id for item in items_1)
         assert all(item["task_id"] != cancelled_past_id for item in items_1)
         assert all(item["task_id"] != str(completed_seed_task.id) for item in items_1)
-        allowed_branches = {
-            b.id
-            for b in snap.branches
-            if settlement_region[b.settlement_id] in maint.region_ids
-        }
+        allowed_branches = {b.id for b in snap.branches if b.network_id == maint.network_id}
         task_branch = {t.id: t.branch_id for t in snap.maintenance_tasks}
         for item in items_1:
             if UUID(item["task_id"]) in task_branch:
@@ -552,9 +524,7 @@ def test_notifications_clock_overdue_dedupe_read_and_closure(
         at_due_window = client.get("/api/v1/notifications?limit=100")
         assert at_due_window.status_code == 200
         due_notifs = [
-            item
-            for item in at_due_window.json()["items"]
-            if item["task_id"] == tracked_task_id
+            item for item in at_due_window.json()["items"] if item["task_id"] == tracked_task_id
         ]
         assert len(due_notifs) == 1
         assert due_notifs[0]["kind"] == "due"
@@ -620,33 +590,19 @@ def test_notifications_clock_overdue_dedupe_read_and_closure(
         assert all(item["read_at"] is not None for item in tracked_after)
 
 
-def test_rbac_employee_assigned_only_foreign_scope_and_archived_catalog(
+def test_rbac_employee_assigned_only_foreign_scope_and_catalog_write_denial(
     test_settings: Settings,
 ) -> None:
     app, _, uow, _ = build_maintenance_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE and u.branch_ids)
     own_branch_id = employee.branch_ids[0]
-    settlement_region = {s.id: s.region_id for s in snap.settlements}
-    own_branch = next(b for b in snap.branches if b.id == own_branch_id)
-    own_region_id = settlement_region[own_branch.settlement_id]
-    reg_mgr = next(
-        u
-        for u in snap.users
-        if u.role_code == RoleCode.REGIONAL_MANAGER and own_region_id in u.region_ids
-    )
-    maint_in_scope = next(
-        u
-        for u in snap.users
-        if u.role_code == RoleCode.MAINTENANCE and own_region_id in u.region_ids
-    )
-    foreign_branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] not in reg_mgr.region_ids
-    )
+    maint_in_scope = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
+    foreign_branch = next(b for b in snap.branches if b.id != own_branch_id)
     mt = next(m for m in snap.maintenance_types if m.active and m.archived_at is None)
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         emp_task_resp = client.post(
             "/api/v1/tasks",
             json={
@@ -690,7 +646,7 @@ def test_rbac_employee_assigned_only_foreign_scope_and_archived_catalog(
                 "maintenance_type_id": str(mt.id),
                 "title": "Задача в чужом регионе",
                 "assigned_user_id": str(
-                    next(u.id for u in snap.users if u.role_code == RoleCode.MANAGER)
+                    next(u.id for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
                 ),
                 "contractor_id": None,
                 "due_at": "2026-11-28T11:00:00Z",
@@ -705,9 +661,7 @@ def test_rbac_employee_assigned_only_foreign_scope_and_archived_catalog(
 
         login_as_user(client, maint_in_scope.id)
         maint_notifs = client.get("/api/v1/notifications?limit=100").json()["items"]
-        maint_notif_id = next(
-            i["id"] for i in maint_notifs if i["task_id"] == other_own_task_id
-        )
+        maint_notif_id = next(i["id"] for i in maint_notifs if i["task_id"] == other_own_task_id)
 
         login_as_user(client, employee.id)
         assert (
@@ -827,33 +781,14 @@ def test_rbac_employee_assigned_only_foreign_scope_and_archived_catalog(
         assert other_filled_logs.status_code == 200
         assert other_filled_logs.json()["total"] == 1
 
-        login_as_role(client, uow, RoleCode.ADMIN)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         assert (
             client.delete(
                 f"/api/v1/catalogs/maintenance-types/{mt.id}",
                 headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{mt.version}"'},
             ).status_code
-            == 204
+            == 403
         )
-        assert (
-            client.post(
-                "/api/v1/tasks",
-                json={
-                    "branch_id": str(own_branch_id),
-                    "maintenance_type_id": str(mt.id),
-                    "title": "Архивный тип работ",
-                    "assigned_user_id": str(employee.id),
-                    "contractor_id": None,
-                    "due_at": "2026-12-05T09:00:00Z",
-                    "status": "planned",
-                    "recurrence_days": None,
-                    "custom_values": [],
-                },
-                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-            ).status_code
-            == 409
-        )
-
         login_as_user(client, employee.id)
         emp_complete = client.post(
             f"/api/v1/tasks/{emp_task_id}/complete",
@@ -870,17 +805,3 @@ def test_rbac_employee_assigned_only_foreign_scope_and_archived_catalog(
         )
         assert emp_complete.status_code == 200
         assert client.get(f"/api/v1/tasks/{emp_task_id}/logs").json()["total"] == 1
-
-        login_as_user(client, reg_mgr.id)
-        assert client.get(f"/api/v1/tasks/{foreign_task_id}").status_code == 404
-        assert (
-            client.patch(
-                f"/api/v1/tasks/{foreign_task_id}",
-                json={"title": "Чужой"},
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 404
-        )
-        assert (
-            client.get(f"/api/v1/tasks/{foreign_task_id}/logs").status_code == 404
-        )

@@ -104,8 +104,10 @@ const MANAGER_USER: UserPayload = {
   updated_at: "2026-10-01T00:00:00Z",
   archived_at: null,
   display_name: "Руководитель сети",
-  role_code: "manager",
+  role_code: "network_owner",
   branch_ids: [BRANCH_1.id],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: [],
   active: true,
 };

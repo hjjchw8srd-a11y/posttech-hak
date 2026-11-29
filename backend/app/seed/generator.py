@@ -21,6 +21,7 @@ from app.domain.common import (
     MaintenanceLogRecord,
     MaintenanceTypeRecord,
     MeterRecord,
+    NetworkRecord,
     ReadingQuality,
     ReadingRecord,
     ReadingSource,
@@ -101,10 +102,7 @@ def build_seed_snapshot(
         )
         for code, name in (
             (RoleCode.EMPLOYEE, "Сотрудник отделения"),
-            (RoleCode.MANAGER, "Руководитель сети"),
-            (RoleCode.MAINTENANCE, "Служба эксплуатации"),
-            (RoleCode.REGIONAL_MANAGER, "Региональный менеджер"),
-            (RoleCode.ADMIN, "Администратор"),
+            (RoleCode.NETWORK_OWNER, "Владелец сети ОПС"),
         )
     )
 
@@ -368,74 +366,24 @@ def build_seed_snapshot(
         region_ids=(),
         active=True,
     )
-    demo_manager = UserRecord(
-        id=deterministic_uuid("user", "demo-manager-01"),
+    demo_network = NetworkRecord(
+        id=deterministic_uuid("network", "demo-postal-network"),
+        name="Демонстрационная сеть ОПС",
+    )
+    demo_owner = UserRecord(
+        id=deterministic_uuid("user", "demo-network-owner-01"),
         version=1,
         created_at=clock_now,
         updated_at=clock_now,
         archived_at=None,
-        display_name="Демо-руководитель 01",
-        role_code=RoleCode.MANAGER,
+        display_name="Демо-владелец сети ОПС",
+        role_code=RoleCode.NETWORK_OWNER,
         branch_ids=(),
         region_ids=(),
         active=True,
+        network_id=demo_network.id,
     )
-    demo_maint_west = UserRecord(
-        id=deterministic_uuid("user", "demo-maintenance-01"),
-        version=1,
-        created_at=clock_now,
-        updated_at=clock_now,
-        archived_at=None,
-        display_name="Демо-эксплуатация 01",
-        role_code=RoleCode.MAINTENANCE,
-        branch_ids=(),
-        region_ids=(region_by_code["tver"].id, region_by_code["pskov"].id),
-        active=True,
-    )
-    demo_maint_east = UserRecord(
-        id=deterministic_uuid("user", "demo-maintenance-02"),
-        version=1,
-        created_at=clock_now,
-        updated_at=clock_now,
-        archived_at=None,
-        display_name="Демо-эксплуатация 02",
-        role_code=RoleCode.MAINTENANCE,
-        branch_ids=(),
-        region_ids=(region_by_code["smolensk"].id, region_by_code["yaroslavl"].id),
-        active=True,
-    )
-    demo_regional = UserRecord(
-        id=deterministic_uuid("user", "demo-regional-01"),
-        version=1,
-        created_at=clock_now,
-        updated_at=clock_now,
-        archived_at=None,
-        display_name="Демо-регменеджер 01",
-        role_code=RoleCode.REGIONAL_MANAGER,
-        branch_ids=(),
-        region_ids=(region_by_code["tver"].id, region_by_code["pskov"].id),
-        active=True,
-    )
-    demo_admin = UserRecord(
-        id=deterministic_uuid("user", "demo-admin-01"),
-        version=1,
-        created_at=clock_now,
-        updated_at=clock_now,
-        archived_at=None,
-        display_name="Демо-администратор 01",
-        role_code=RoleCode.ADMIN,
-        branch_ids=(),
-        region_ids=(),
-        active=True,
-    )
-    users = (
-        demo_employee,
-        demo_manager,
-        demo_maint_west,
-        demo_maint_east,
-        demo_regional,
-        demo_admin,
-    )
+    users = (demo_employee, demo_owner)
 
     region_base_zip = {code: base_zip for code, _, base_zip in region_specs}
     region_seq = {code: 0 for code, _, _ in region_specs}
@@ -445,7 +393,7 @@ def build_seed_snapshot(
 
     for reg_code, city_code, city_name in settlement_specs:
         settlement = settlement_by_code[city_code]
-        responsible = demo_maint_west.id if reg_code in ("tver", "pskov") else demo_maint_east.id
+        responsible = demo_owner.id
         for local_idx in range(8):
             region_seq[reg_code] += 1
             postal_code = str(region_base_zip[reg_code] + region_seq[reg_code])
@@ -516,6 +464,7 @@ def build_seed_snapshot(
                     schedule=schedule,
                     responsible_user_ids=resp_ids,
                     heating_kind=heating_kind,
+                    network_id=demo_network.id,
                     photo_ids=(),
                 )
             )
@@ -1076,7 +1025,7 @@ def build_seed_snapshot(
             branch_id=tver_primary_branch_id,
             maintenance_type_id=maint_by_code["meter_verification"].id,
             title="Поверка счётчика электроэнергии (просрочена)",
-            assigned_user_id=demo_maint_west.id,
+            assigned_user_id=demo_employee.id,
             contractor_id=contractors[0].id,
             due_at=clock_now - timedelta(days=4),
             status=TaskStatus.PLANNED,
@@ -1099,7 +1048,7 @@ def build_seed_snapshot(
             branch_id=pskov_branch_0,
             maintenance_type_id=maint_by_code["inspection"].id,
             title="Осмотр теплового узла (просрочена)",
-            assigned_user_id=demo_maint_west.id,
+            assigned_user_id=demo_owner.id,
             contractor_id=contractors[1].id,
             due_at=clock_now - timedelta(days=2),
             status=TaskStatus.IN_PROGRESS,
@@ -1110,11 +1059,7 @@ def build_seed_snapshot(
     )
 
     for idx, branch in enumerate(branches[:12]):
-        assigned = (
-            demo_maint_west.id
-            if branch_meta[branch.id][0] in ("tver-city", "rzhev", "pskov-city", "ostrov")
-            else demo_maint_east.id
-        )
+        assigned = demo_owner.id
         planned_id = deterministic_uuid("task", f"planned:{branch.id}")
         due_future = clock_now + timedelta(days=3 + idx)
         tasks_list.append(
@@ -1194,6 +1139,7 @@ def build_seed_snapshot(
         generated_at=clock_now,
         is_demo=True,
         roles=roles,
+        networks=(demo_network,),
         users=users,
         regions=regions,
         settlements=settlements,

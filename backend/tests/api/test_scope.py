@@ -206,8 +206,10 @@ def login_as_role(
             ],
         ),
         (
-            RoleCode.MAINTENANCE,
+            RoleCode.NETWORK_OWNER,
             [
+                PermissionAction.BRANCH_WRITE,
+                PermissionAction.PHOTO_WRITE,
                 PermissionAction.EQUIPMENT_WRITE,
                 PermissionAction.METER_WRITE,
                 PermissionAction.TARIFF_WRITE,
@@ -215,67 +217,21 @@ def login_as_role(
                 PermissionAction.TASK_COMPLETE,
                 PermissionAction.LOG_APPEND,
                 PermissionAction.CUSTOM_VALUE_WRITE,
-            ],
-            [
-                PermissionAction.BRANCH_WRITE,
-                PermissionAction.PHOTO_WRITE,
-                PermissionAction.CATALOG_WRITE,
-                PermissionAction.CUSTOM_FIELD_DEF_WRITE,
                 PermissionAction.USER_ADMIN_READ,
                 PermissionAction.USER_ADMIN_WRITE,
-                PermissionAction.AUDIT_READ,
-            ],
-        ),
-        (
-            RoleCode.REGIONAL_MANAGER,
-            [
-                PermissionAction.BRANCH_WRITE,
-                PermissionAction.PHOTO_WRITE,
-                PermissionAction.EQUIPMENT_WRITE,
-                PermissionAction.METER_WRITE,
-                PermissionAction.TARIFF_WRITE,
-                PermissionAction.TASK_WRITE,
-                PermissionAction.CUSTOM_VALUE_WRITE,
             ],
             [
+                PermissionAction.READING_WRITE,
+                PermissionAction.VISITOR_WRITE,
+                PermissionAction.IMPORT_WRITE,
                 PermissionAction.CATALOG_WRITE,
                 PermissionAction.CUSTOM_FIELD_DEF_WRITE,
-                PermissionAction.USER_ADMIN_READ,
-                PermissionAction.USER_ADMIN_WRITE,
                 PermissionAction.AUDIT_READ,
             ],
-        ),
-        (
-            RoleCode.MANAGER,
-            [
-                PermissionAction.BRANCH_WRITE,
-                PermissionAction.TARIFF_WRITE,
-                PermissionAction.ANALYTICS_READ,
-                PermissionAction.EXPORT_READ,
-            ],
-            [
-                PermissionAction.CATALOG_WRITE,
-                PermissionAction.CUSTOM_FIELD_DEF_WRITE,
-                PermissionAction.USER_ADMIN_READ,
-                PermissionAction.USER_ADMIN_WRITE,
-                PermissionAction.AUDIT_READ,
-            ],
-        ),
-        (
-            RoleCode.ADMIN,
-            [
-                PermissionAction.CATALOG_WRITE,
-                PermissionAction.CUSTOM_FIELD_DEF_WRITE,
-                PermissionAction.USER_ADMIN_READ,
-                PermissionAction.USER_ADMIN_WRITE,
-                PermissionAction.AUDIT_READ,
-                PermissionAction.BRANCH_WRITE,
-            ],
-            [],
         ),
     ],
 )
-def test_role_permission_matrix_across_all_five_roles(
+def test_role_permission_matrix_for_two_active_roles(
     test_settings: Settings,
     role_code: RoleCode,
     expected_allowed: list[PermissionAction],
@@ -305,17 +261,11 @@ def test_task_completion_and_custom_value_guards(test_settings: Settings) -> Non
     app, _, uow = build_scope_test_app(test_settings)
     snapshot = uow.read_snapshot()
     employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
-    maintenance = next(item for item in snapshot.users if item.role_code == RoleCode.MAINTENANCE)
-    other_user = next(item for item in snapshot.users if item.role_code == RoleCode.MANAGER)
+    other_user = next(item for item in snapshot.users if item.role_code == RoleCode.NETWORK_OWNER)
 
     in_scope_branch_id = employee.branch_ids[0]
     out_of_scope_branch_id = next(
-        item.id
-        for item in snapshot.branches
-        if item.settlement_id not in {
-            s.id for s in snapshot.settlements if s.region_id in set(maintenance.region_ids)
-        }
-        and item.id != in_scope_branch_id
+        item.id for item in snapshot.branches if item.id != in_scope_branch_id
     )
 
     sample_task = snapshot.maintenance_tasks[0]
@@ -388,43 +338,24 @@ def test_task_completion_and_custom_value_guards(test_settings: Settings) -> Non
     with pytest.raises(NotFoundError):
         authorize_branch_access(employee_scope, out_of_scope_branch_id)
 
-    maint_in_scope_branch = next(
-        item.id
-        for item in snapshot.branches
-        if any(
-            s.id == item.settlement_id and s.region_id in set(maintenance.region_ids)
-            for s in snapshot.settlements
-        )
-    )
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.MAINTENANCE, index=0)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        for entity_type in ("branch", "equipment", "task"):
+            assert (
+                client.post(
+                    f"/api/v1/test-scope/custom-values/{entity_type}/{in_scope_branch_id}",
+                    headers={"Origin": ALLOWED_ORIGIN},
+                ).status_code
+                == 200
+            )
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
         assert (
             client.post(
-                f"/api/v1/test-scope/custom-values/equipment/{maint_in_scope_branch}",
+                f"/api/v1/test-scope/custom-values/equipment/{in_scope_branch_id}",
                 headers={"Origin": ALLOWED_ORIGIN},
             ).status_code
-            == 200
+            == 403
         )
-        assert (
-            client.post(
-                f"/api/v1/test-scope/custom-values/task/{maint_in_scope_branch}",
-                headers={"Origin": ALLOWED_ORIGIN},
-            ).status_code
-            == 200
-        )
-        branch_custom_resp = client.post(
-            f"/api/v1/test-scope/custom-values/branch/{maint_in_scope_branch}",
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert branch_custom_resp.status_code == 403
-        assert_matches_error_schema(branch_custom_resp.json())
-
-        out_of_scope_custom = client.post(
-            f"/api/v1/test-scope/custom-values/equipment/{out_of_scope_branch_id}",
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert out_of_scope_custom.status_code == 404
-        assert_matches_error_schema(out_of_scope_custom.json())
 
 
 def test_geography_scope_isolation_prevents_network_leaks_and_distinguishes_404_vs_422(
@@ -432,21 +363,17 @@ def test_geography_scope_isolation_prevents_network_leaks_and_distinguishes_404_
 ) -> None:
     app, _, uow = build_scope_test_app(test_settings)
     snapshot = uow.read_snapshot()
-    reg_manager = next(
-        item for item in snapshot.users if item.role_code == RoleCode.REGIONAL_MANAGER
-    )
-    allowed_regions = list(reg_manager.region_ids)
-    assert len(allowed_regions) >= 2
-    region_a, region_b = allowed_regions[0], allowed_regions[1]
-    settlement_in_b = next(item for item in snapshot.settlements if item.region_id == region_b)
-    branch_in_a = next(
+    employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
+    branch = next(item for item in snapshot.branches if item.id == employee.primary_branch_id)
+    settlement = next(item for item in snapshot.settlements if item.id == branch.settlement_id)
+    region_a = settlement.region_id
+    settlement_in_b = next(
         item
-        for item in snapshot.branches
-        if any(s.id == item.settlement_id and s.region_id == region_a for s in snapshot.settlements)
+        for item in snapshot.settlements
+        if item.region_id == region_a and item.id != settlement.id
     )
-    forbidden_region = next(
-        item for item in snapshot.regions if item.id not in set(allowed_regions)
-    )
+    branch_in_a = branch
+    forbidden_region = next(item for item in snapshot.regions if item.id != region_a)
     forbidden_settlement = next(
         item for item in snapshot.settlements if item.region_id == forbidden_region.id
     )
@@ -455,7 +382,7 @@ def test_geography_scope_isolation_prevents_network_leaks_and_distinguishes_404_
     )
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.REGIONAL_MANAGER)
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
         list_resp = client.get("/api/v1/test-scope/branches")
         assert list_resp.status_code == 200
         body = list_resp.json()
@@ -477,10 +404,9 @@ def test_geography_scope_isolation_prevents_network_leaks_and_distinguishes_404_
         assert_matches_error_schema(out_branch.json())
 
         mismatch_region_settlement = client.get(
-            f"/api/v1/test-scope/branches?region_id={region_a}&settlement_id={settlement_in_b.id}"
+            f"/api/v1/test-scope/branches?region_id={region_a}&settlement_id={forbidden_settlement.id}"
         )
-        assert mismatch_region_settlement.status_code == 422
-        assert mismatch_region_settlement.json()["error"]["code"] == "INCOMPATIBLE_GEOGRAPHY"
+        assert mismatch_region_settlement.status_code == 404
         assert_matches_error_schema(mismatch_region_settlement.json())
 
         mismatch_branch_settlement = client.get(
@@ -497,7 +423,7 @@ def test_actor_anti_spoofing_internal_collection_isolation_and_write_rate_limit(
     app, clock, uow = build_scope_test_app(test_settings)
     snapshot = uow.read_snapshot()
     employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
-    manager = next(item for item in snapshot.users if item.role_code == RoleCode.MANAGER)
+    manager = next(item for item in snapshot.users if item.role_code == RoleCode.NETWORK_OWNER)
 
     employee_scope = AccessScope(
         user_id=employee.id,
@@ -514,7 +440,7 @@ def test_actor_anti_spoofing_internal_collection_isolation_and_write_rate_limit(
 
     with TestClient(app) as client_one, TestClient(app) as client_two:
         login_as_role(client_one, uow, RoleCode.EMPLOYEE)
-        login_as_role(client_two, uow, RoleCode.MANAGER)
+        login_as_role(client_two, uow, RoleCode.NETWORK_OWNER)
 
         spoof_resp = client_one.post(
             f"/api/v1/test-scope/actions/{PermissionAction.READING_WRITE.value}"

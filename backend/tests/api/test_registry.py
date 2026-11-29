@@ -107,6 +107,138 @@ def login_as_role(
     return target.id
 
 
+def test_responsibility_assignment_preserves_permissions_and_audits(
+    test_settings: Settings,
+) -> None:
+    from app.domain.access_scope import build_access_scope
+
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    before = uow.read_snapshot()
+    employee = next(user for user in before.users if user.role_code == RoleCode.EMPLOYEE)
+    branch_id = employee.branch_ids[0]
+    original_scope = build_access_scope(employee, before)
+    with TestClient(app) as client:
+        manager_id = login_as_role(client, uow, RoleCode.MANAGER)
+        path = f"/api/v1/branches/{branch_id}"
+        options = client.get(path + "/responsible-users")
+        assert options.status_code == 200
+        assert str(employee.id) in {row["id"] for row in options.json()["candidates"]}
+        branch = client.get(path).json()
+        cleared = client.patch(
+            path,
+            json={"responsible_user_ids": []},
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "If-Match": f'"{branch["version"]}"',
+            },
+        )
+        assert cleared.status_code == 200
+        version = cleared.json()["version"]
+        changed = client.patch(
+            path,
+            json={"responsible_user_ids": [str(employee.id)]},
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "If-Match": f'"{version}"',
+            },
+        )
+        assert changed.status_code == 200
+        assert changed.json()["responsible_user_ids"] == [str(employee.id)]
+        stale = client.patch(
+            path,
+            json={"responsible_user_ids": []},
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "If-Match": f'"{version}"',
+            },
+        )
+        assert stale.status_code == 412
+        after = uow.read_snapshot()
+        assert after.users == before.users
+        assert build_access_scope(employee, after) == original_scope
+        audit = next(row for row in reversed(after.audit_logs) if row.action == "branch.update")
+        assert audit.actor_id == manager_id
+        assert list(audit.before["responsible_user_ids"]) == []
+        assert list(audit.after["responsible_user_ids"]) == [str(employee.id)]
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
+        view = client.get(path + "/responsible-users").json()
+        assert view["candidates"] == []
+        assert view["current"][0]["display_name"] == employee.display_name
+        assert (
+            client.patch(
+                path,
+                json={"responsible_user_ids": []},
+                headers={
+                    "Origin": ALLOWED_ORIGIN,
+                    "If-Match": changed.headers["ETag"],
+                },
+            ).status_code
+            == 403
+        )
+        outside = next(item.id for item in before.branches if item.id not in employee.branch_ids)
+        assert client.get(f"/api/v1/branches/{outside}/responsible-users").status_code == 404
+    assert JsonUnitOfWork(test_settings.state_file).read_snapshot().users == before.users
+
+
+def test_responsibility_rejects_ineligible_inactive_and_multiple_users(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    snapshot = uow.read_snapshot()
+    employee = next(user for user in snapshot.users if user.role_code == RoleCode.EMPLOYEE)
+    outside = next(branch for branch in snapshot.branches if branch.id not in employee.branch_ids)
+    with TestClient(app) as client:
+        admin = login_as_role(client, uow, RoleCode.ADMIN)
+        path = f"/api/v1/branches/{outside.id}"
+        branch = client.get(path).json()
+        options = client.get(path + "/responsible-users").json()
+        assert str(employee.id) not in {row["id"] for row in options["candidates"]}
+        for ids in [[str(employee.id)], [str(uuid4())], [str(admin), str(employee.id)]]:
+            response = client.patch(
+                path,
+                json={"responsible_user_ids": ids},
+                headers={
+                    "Origin": ALLOWED_ORIGIN,
+                    "If-Match": f'"{branch["version"]}"',
+                },
+            )
+            assert response.status_code == 422
+        disabled = client.patch(
+            f"/api/v1/users/{employee.id}",
+            json={"active": False},
+            headers={
+                "Origin": ALLOWED_ORIGIN,
+                "If-Match": f'"{employee.version}"',
+            },
+        )
+        assert disabled.status_code == 200
+        own_path = f"/api/v1/branches/{employee.branch_ids[0]}"
+        own = client.get(own_path).json()
+        assert str(employee.id) not in {
+            row["id"] for row in client.get(own_path + "/responsible-users").json()["candidates"]
+        }
+        assert (
+            client.patch(
+                own_path,
+                json={"responsible_user_ids": [str(employee.id)]},
+                headers={
+                    "Origin": ALLOWED_ORIGIN,
+                    "If-Match": f'"{own["version"]}"',
+                },
+            ).status_code
+            == 422
+        )
+        regional_id = login_as_role(client, uow, RoleCode.REGIONAL_MANAGER)
+        regional = next(user for user in snapshot.users if user.id == regional_id)
+        settlements = {item.id: item for item in snapshot.settlements}
+        foreign = next(
+            b
+            for b in snapshot.branches
+            if settlements[b.settlement_id].region_id not in regional.region_ids
+        )
+        assert client.get(f"/api/v1/branches/{foreign.id}/responsible-users").status_code == 404
+
+
 def test_branches_crud_filters_sort_pagination_and_restart_persistence(
     test_settings: Settings,
 ) -> None:
@@ -114,9 +246,7 @@ def test_branches_crud_filters_sort_pagination_and_restart_persistence(
     snap = uow.read_snapshot()
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
-    maint_west = next(
-        u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids
-    )
+    maint_west = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
     other_region = next(r for r in snap.regions if r.id != settlement.region_id)
     foreign_settlement = next(s for s in snap.settlements if s.region_id == other_region.id)
 
@@ -323,9 +453,7 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
     east_settlement = next(
         s for s in snap.settlements if s.region_id not in set(west_reg.region_ids)
     )
-    east_branch = next(
-        b for b in snap.branches if b.settlement_id == east_settlement.id
-    )
+    east_branch = next(b for b in snap.branches if b.settlement_id == east_settlement.id)
     east_maint = next(
         u
         for u in snap.users
@@ -334,9 +462,7 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
     )
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
     req_def = next(
-        d
-        for d in snap.custom_field_definitions
-        if d.entity_type.value == "branch" and d.required
+        d for d in snap.custom_field_definitions if d.entity_type.value == "branch" and d.required
     )
 
     with TestClient(app) as client:
@@ -883,9 +1009,7 @@ def test_users_roles_audit_last_admin_guard_and_scope_session_invalidation(
         expired_preview = next(p for p in after_snap.import_previews if p.id == preview_id)
         assert expired_preview.expires_at == clock.now()
 
-        audit_resp = admin_client.get(
-            f"/api/v1/audit?entity_id={employee.id}&sort=-timestamp"
-        )
+        audit_resp = admin_client.get(f"/api/v1/audit?entity_id={employee.id}&sort=-timestamp")
         assert audit_resp.status_code == 200
         audit_body = audit_resp.json()
         assert_matches_openapi("AuditList", audit_body)

@@ -24,7 +24,9 @@ import type {
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(
+  http.get("/api/v1/branches/:id/responsible-users", () => HttpResponse.json({ current: [], candidates: [] })),
+);
 
 function enforceLimit100(request: Request) {
   const url = new URL(request.url);

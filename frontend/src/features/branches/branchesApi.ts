@@ -311,6 +311,18 @@ export function updateEquipment(
   });
 }
 
+export function archiveEquipment(
+  client: ApiClient,
+  equipmentId: string,
+  version: number,
+): Promise<void> {
+  return client.request<void>({
+    method: "DELETE",
+    path: `/equipment/${equipmentId}`,
+    ifMatch: version,
+  });
+}
+
 export function fetchCustomFieldDefinitions(
   client: ApiClient,
   entityType?: CustomFieldEntityType,
@@ -490,14 +502,17 @@ export async function uploadBranchPhoto(params: {
   });
 }
 
-export function deleteBranchPhoto(
+export async function deleteBranchPhoto(
   client: ApiClient,
   photoId: string,
-  etag: string | number,
 ): Promise<void> {
+  const photo = await client.request<MediaSchema>({
+    method: "GET",
+    path: `/photos/${photoId}/metadata`,
+  });
   return client.request<void>({
     method: "DELETE",
     path: `/photos/${photoId}`,
-    ifMatch: etag,
+    ifMatch: photo.version,
   });
 }

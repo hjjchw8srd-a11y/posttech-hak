@@ -175,6 +175,17 @@ class SettlementListDTO(StrictDTO):
     revision: int = Field(ge=0)
 
 
+class ResponsibleUserDTO(StrictDTO):
+    id: UUID
+    display_name: str
+    active: bool
+
+
+class BranchResponsibilityDTO(StrictDTO):
+    current: list[ResponsibleUserDTO]
+    candidates: list[ResponsibleUserDTO]
+
+
 class BranchDTO(BaseEntityDTO):
     postal_code: str
     settlement_id: UUID

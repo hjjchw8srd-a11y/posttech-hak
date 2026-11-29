@@ -8,6 +8,7 @@ from app.domain.access import (
     authorize_role_action,
     resolve_scoped_branch_ids,
 )
+from app.domain.access_scope import build_access_scope
 from app.domain.common import (
     BranchRecord,
     ConflictError,
@@ -26,10 +27,12 @@ from app.schemas.branches import (
     BranchCreateDTO,
     BranchDTO,
     BranchPatchDTO,
+    BranchResponsibilityDTO,
     EquipmentCreateDTO,
     EquipmentDTO,
     EquipmentPatchDTO,
     RegionDTO,
+    ResponsibleUserDTO,
     SettlementDTO,
 )
 from app.services.auth import AuthenticatedContext
@@ -152,9 +155,7 @@ class BranchesService:
             include_archived=False,
         )
         items = [
-            item
-            for item in snapshot.branches
-            if item.archived_at is None and item.id in scoped_ids
+            item for item in snapshot.branches if item.archived_at is None and item.id in scoped_ids
         ]
         return apply_search_sort_paginate(
             items,
@@ -445,6 +446,8 @@ class BranchesService:
                     payload.responsible_user_ids or [],
                     branch_id=branch_id,
                     region_id=new_settlement.region_id,
+                    allow_multiple=tuple(dict.fromkeys(payload.responsible_user_ids or []))
+                    == existing.responsible_user_ids,
                 )
                 if "responsible_user_ids" in fields_set
                 else self._validate_responsible_users(
@@ -453,6 +456,7 @@ class BranchesService:
                     list(existing.responsible_user_ids),
                     branch_id=branch_id,
                     region_id=new_settlement.region_id,
+                    allow_multiple=True,
                 )
             )
             new_schedule = (
@@ -513,6 +517,32 @@ class BranchesService:
             )
             tx.commit()
             return MutationOutcome(dto=dto, version=updated.version)
+
+    def get_responsibility(
+        self, auth: AuthenticatedContext, branch_id: UUID
+    ) -> BranchResponsibilityDTO:
+        branch = self.get_branch(auth, branch_id)
+        users = {user.id: user for user in auth.snapshot.users}
+        current = [
+            ResponsibleUserDTO(
+                id=user.id,
+                display_name=user.display_name,
+                active=user.active and user.archived_at is None,
+            )
+            for uid in branch.responsible_user_ids
+            if (user := users.get(uid)) is not None
+        ]
+        candidates = []
+        if auth.user.role_code in (RoleCode.ADMIN, RoleCode.MANAGER, RoleCode.REGIONAL_MANAGER):
+            candidates = [
+                ResponsibleUserDTO(id=user.id, display_name=user.display_name, active=True)
+                for user in users.values()
+                if user.active
+                and user.archived_at is None
+                and build_access_scope(user, auth.snapshot).allows_branch_id(branch_id)
+            ]
+        candidates.sort(key=lambda user: (user.display_name.casefold(), str(user.id)))
+        return BranchResponsibilityDTO(current=current, candidates=candidates)
 
     def archive_branch(
         self,
@@ -788,9 +818,7 @@ class BranchesService:
                 ),
                 updated_at=now,
             )
-            updated = tx.equipment.update(
-                candidate, auth.scope, expected_version=expected_version
-            )
+            updated = tx.equipment.update(candidate, auth.scope, expected_version=expected_version)
             if "custom_values" in fields_set and payload.custom_values is not None:
                 apply_custom_values_in_tx(
                     tx,
@@ -893,8 +921,13 @@ class BranchesService:
         *,
         branch_id: UUID,
         region_id: UUID,
+        allow_multiple: bool = False,
     ) -> tuple[UUID, ...]:
         deduped = tuple(dict.fromkeys(user_ids))
+        if len(deduped) > 1 and not allow_multiple:
+            raise ValidationDomainError(
+                "MULTIPLE_RESPONSIBLE_USERS", "У отделения может быть только один ответственный."
+            )
         users_by_id = {user.id: user for user in snapshot.users}
         for uid in deduped:
             user = users_by_id.get(uid)

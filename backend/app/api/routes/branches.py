@@ -17,6 +17,7 @@ from app.schemas.branches import (
     BranchDTO,
     BranchListDTO,
     BranchPatchDTO,
+    BranchResponsibilityDTO,
     EquipmentCreateDTO,
     EquipmentDTO,
     EquipmentListDTO,
@@ -181,6 +182,22 @@ def get_branch(
     dto = service.get_branch(auth, id)
     response.headers["ETag"] = f'"{dto.version}"'
     return dto
+
+
+@router.get(
+    "/branches/{id}/responsible-users",
+    response_model=BranchResponsibilityDTO,
+    operation_id="getBranchResponsibility",
+    summary="Ответственный и доступные кандидаты отделения",
+)
+def get_branch_responsibility(
+    id: UUID,
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))
+    ],
+    service: Annotated[BranchesService, Depends(get_branches_service)],
+) -> BranchResponsibilityDTO:
+    return service.get_responsibility(auth, id)
 
 
 @router.patch(

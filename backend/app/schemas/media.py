@@ -9,10 +9,10 @@ from app.schemas.custom_fields import BaseEntityDTO, StrictDTO
 
 class MediaDTO(BaseEntityDTO):
     branch_id: UUID
-    filename: str
+    filename: str = Field(max_length=2000)
     mime: Literal["image/jpeg"]
     size: int = Field(ge=0)
-    sha256: str
+    sha256: str = Field(max_length=2000)
 
     @classmethod
     def from_record(cls, record: MediaRecord) -> "MediaDTO":

@@ -98,6 +98,26 @@ def test_photo_upload_reencode_exif_removal_private_get_and_restart(
 
         branch_after = restarted_client.get(f"/api/v1/branches/{branch_id}").json()
         assert photo_id in branch_after["photo_ids"]
+        metadata = restarted_client.get(f"/api/v1/photos/{photo_id}/metadata")
+        assert metadata.status_code == 200
+        assert_matches_openapi("Media", metadata.json())
+        assert metadata.json()["version"] == 1
+        assert metadata.headers["etag"] == '"1"'
+        assert metadata.headers["cache-control"] == "private, no-store"
+        assert branch_after["version"] != metadata.json()["version"]
+        assert restarted_client.delete(
+            f"/api/v1/photos/{photo_id}",
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{branch_after["version"]}"'},
+        ).status_code == 412
+        assert restarted_client.delete(
+            f"/api/v1/photos/{photo_id}",
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": metadata.headers["etag"]},
+        ).status_code == 204
+        assert restarted_client.get(f"/api/v1/photos/{photo_id}/metadata").status_code == 404
+        assert restarted_client.get(f"/api/v1/photos/{photo_id}").status_code == 404
+        assert photo_id not in restarted_client.get(
+            f"/api/v1/branches/{branch_id}"
+        ).json()["photo_ids"]
 
 
 def test_photo_limits_invalid_types_and_max_count(test_settings: Settings) -> None:
@@ -266,6 +286,10 @@ def test_photo_rbac_and_scope_isolation_404(test_settings: Settings) -> None:
             == 403
         )
         assert reg_client.get(f"/api/v1/photos/{foreign_photo}").status_code == 404
+        assert anon_client.get(f"/api/v1/photos/{own_photo}/metadata").status_code == 401
+        assert emp_client.get(f"/api/v1/photos/{own_photo}/metadata").status_code == 200
+        assert emp_client.get(f"/api/v1/photos/{foreign_photo}/metadata").status_code == 404
+        assert reg_client.get(f"/api/v1/photos/{foreign_photo}/metadata").status_code == 404
         assert (
             reg_client.post(
                 f"/api/v1/branches/{foreign_branch_id}/photos",

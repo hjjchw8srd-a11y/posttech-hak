@@ -17,6 +17,7 @@ import {
   canWriteBranches,
   canWriteCustomValues,
   canWriteEquipment,
+  archiveEquipment,
   createEquipment,
   deleteBranchPhoto,
   fetchBranchCustomValues,
@@ -52,6 +53,7 @@ import {
   DynamicCustomFieldsSection,
 } from "./DynamicCustomFieldsSection";
 import "./feature-layout.css";
+import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
 
 type DetailTab = "passport" | "resources" | "maintenance" | "analytics";
 
@@ -133,6 +135,8 @@ export function BranchDetailPage() {
   const [equipmentEditDraft, setEquipmentEditDraft] = useState<EquipmentEditDraft | null>(null);
   const [equipmentEditError, setEquipmentEditError] = useState<string | null>(null);
   const [equipmentStaleConflict, setEquipmentStaleConflict] = useState(false);
+  const [equipmentToDelete, setEquipmentToDelete] = useState<EquipmentSchema | null>(null);
+  const [equipmentDeleteError, setEquipmentDeleteError] = useState<string | null>(null);
 
   const scope = useMemo(
     () => ({
@@ -344,17 +348,51 @@ export function BranchDetailPage() {
   });
 
   const photoDeleteMutation = useMutation({
-    mutationFn: (photoId: string) => deleteBranchPhoto(client, photoId, branchEtag),
+    mutationFn: (photoId: string) => deleteBranchPhoto(client, photoId),
     onSuccess: async () => {
       setPhotoError(null);
       await invalidateBranchQueries();
     },
-    onError: (error) => {
+    onError: async (error) => {
       setPhotoError(
         error instanceof ApiClientError
           ? error.message
           : "Не удалось удалить фотографию.",
       );
+      if (error instanceof ApiClientError && [404, 412].includes(error.status)) {
+        await invalidateBranchQueries();
+      }
+    },
+  });
+
+  const deleteEquipmentMutation = useMutation({
+    mutationFn: (equipment: EquipmentSchema) =>
+      archiveEquipment(client, equipment.id, equipment.version),
+    onSuccess: async (_, equipment) => {
+      setEquipmentToDelete(null);
+      setEquipmentDeleteError(null);
+      if (selectedEquipment?.id === equipment.id) {
+        setSelectedEquipment(null);
+        setEquipmentEditDraft(null);
+        setEquipmentEditError(null);
+        setEquipmentStaleConflict(false);
+      }
+      await queryClient.invalidateQueries({
+        queryKey: scopedQueryKey(scope, "branch-equipment", { branchId }),
+      });
+    },
+    onError: async (error) => {
+      setEquipmentDeleteError(
+        error instanceof ApiClientError && error.status === 412
+          ? "Оборудование изменено другим пользователем. Список обновлён: выберите оборудование и подтвердите удаление ещё раз."
+          : error instanceof ApiClientError ? error.message : "Не удалось удалить оборудование.",
+      );
+      setEquipmentToDelete(null);
+      if (error instanceof ApiClientError && [404, 412].includes(error.status)) {
+        await queryClient.invalidateQueries({
+          queryKey: scopedQueryKey(scope, "branch-equipment", { branchId }),
+        });
+      }
     },
   });
 
@@ -849,6 +887,8 @@ export function BranchDetailPage() {
             onReload={invalidateBranchQueries}
           />
 
+          <BranchResponsibilityPanel branchId={branchId} version={branchData.version} scope={scope} canEdit={canEditBranch} />
+
           <section className="surface-card" aria-labelledby="photos-heading">
             <h2 id="photos-heading" className="card-title">
               Фотографии объекта ({branchData.photo_ids.length})
@@ -1121,6 +1161,20 @@ export function BranchDetailPage() {
                             >
                               {isSelected ? "Свернуть" : "Карточка / параметры"}
                             </button>
+                            {canEditEquipment ? (
+                              <button
+                                type="button"
+                                className="danger-button"
+                                disabled={deleteEquipmentMutation.isPending}
+                                onClick={() => {
+                                  setEquipmentDeleteError(null);
+                                  setEquipmentToDelete(item);
+                                }}
+                                aria-label={`Удалить оборудование: ${item.name}`}
+                              >
+                                Удалить
+                              </button>
+                            ) : null}
                           </td>
                         </tr>
                       );
@@ -1129,6 +1183,28 @@ export function BranchDetailPage() {
                 </table>
               </div>
             )}
+            {equipmentDeleteError ? <p role="alert">{equipmentDeleteError}</p> : null}
+            {equipmentToDelete && canEditEquipment ? (
+              <div role="group" aria-label="Подтверждение удаления оборудования">
+                <p>Удалить «{equipmentToDelete.name}»? Оборудование будет архивировано, история сохранится.</p>
+                <button
+                  type="button"
+                  className="danger-button"
+                  disabled={deleteEquipmentMutation.isPending}
+                  onClick={() => deleteEquipmentMutation.mutate(equipmentToDelete)}
+                >
+                  {deleteEquipmentMutation.isPending ? "Удаление…" : "Подтвердить удаление"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={deleteEquipmentMutation.isPending}
+                  onClick={() => setEquipmentToDelete(null)}
+                >
+                  Отмена
+                </button>
+              </div>
+            ) : null}
           </section>
 
           {selectedEquipment && equipmentEditDraft ? (

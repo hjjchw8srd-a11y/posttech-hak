@@ -430,6 +430,10 @@ function setupCommonHandlers(
       branches = [created, ...branches];
       return HttpResponse.json(created, { status: 201, headers: { ETag: '"1"' } });
     }),
+    http.get("/api/v1/branches/:id/responsible-users", () => HttpResponse.json({
+      current: [], candidates: activeUser.role_code === "employee" || activeUser.role_code === "maintenance"
+        ? [] : [{ id: activeUser.id, display_name: activeUser.display_name, active: true }],
+    })),
     http.get("/api/v1/branches/:id", ({ params }) => {
       const found = branches.find((b) => b.id === params.id);
       if (!found) {
@@ -569,6 +573,52 @@ function setupCommonHandlers(
 }
 
 describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
+  it.each([false, true])("assigns and clears responsibility with a current version, stale first: %s", async (staleFirst) => {
+    setupCommonHandlers(REG_MANAGER_USER);
+    let branch = { ...BRANCH_1, responsible_user_ids: [] as string[] };
+    const assignments: { ids: string[]; etag: string | null }[] = [];
+    let rejected = false;
+    server.use(
+      http.get("/api/v1/branches/:id", () => HttpResponse.json(branch, { headers: { ETag: `"${branch.version}"` } })),
+      http.get("/api/v1/branches/:id/responsible-users", () => HttpResponse.json({
+        current: branch.responsible_user_ids.length ? [{ id: REG_MANAGER_USER.id, display_name: REG_MANAGER_USER.display_name, active: true }] : [],
+        candidates: [{ id: REG_MANAGER_USER.id, display_name: REG_MANAGER_USER.display_name, active: true }],
+      })),
+      http.patch("/api/v1/branches/:id", async ({ request }) => {
+        const body = await request.json() as { responsible_user_ids: string[] };
+        if (staleFirst && !rejected) {
+          rejected = true;
+          branch = { ...branch, version: branch.version + 1 };
+          return HttpResponse.json({ error: { code: "STALE_VERSION", message: "Версия отделения устарела.", details: [], request_id: "00000000-0000-4000-8000-000000000412" } }, { status: 412 });
+        }
+        assignments.push({ ids: body.responsible_user_ids, etag: request.headers.get("If-Match") });
+        branch = { ...branch, responsible_user_ids: body.responsible_user_ids, version: branch.version + 1 };
+        return HttpResponse.json(branch, { headers: { ETag: `"${branch.version}"` } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    const panel = await screen.findByRole("region", { name: "Ответственный за отделение" });
+    await user.click(await within(panel).findByRole("button", { name: "Назначить / изменить ответственного" }));
+    await user.selectOptions(within(panel).getByLabelText("Ответственный"), REG_MANAGER_USER.id);
+    await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
+    if (staleFirst) {
+      expect(await within(panel).findByRole("alert")).toHaveTextContent("Версия отделения устарела");
+      expect(within(panel).getByRole("button", { name: "Сохранить ответственного" })).toBeDisabled();
+      await user.click(within(panel).getByRole("button", { name: "Обновить версию карточки" }));
+      await waitFor(() => expect(within(panel).getByRole("button", { name: "Сохранить ответственного" })).toBeEnabled());
+      expect(within(panel).getByLabelText("Ответственный")).toHaveValue(REG_MANAGER_USER.id);
+      await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
+    }
+    expect(await within(panel).findByRole("status")).toHaveTextContent("Права доступа не изменены");
+    expect(assignments[0]).toEqual({ ids: [REG_MANAGER_USER.id], etag: `"${BRANCH_1.version + Number(staleFirst)}"` });
+    expect(within(panel).getByText(REG_MANAGER_USER.display_name)).toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "Назначить / изменить ответственного" }));
+    await user.selectOptions(within(panel).getByLabelText("Ответственный"), "");
+    await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
+    await waitFor(() => expect(assignments[1]).toEqual({ ids: [], etag: `"${BRANCH_1.version + Number(staleFirst) + 1}"` }));
+  });
+
   it("filters branches with dependent region/settlement selects showing names, validates required custom_values, and submits custom_values atomically on create", async () => {
     const state = setupCommonHandlers(REG_MANAGER_USER);
     const user = userEvent.setup();
@@ -741,6 +791,9 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
         seenDeleteIfMatch.push(request.headers.get("if-match") ?? "");
         return new HttpResponse(null, { status: 204 });
       }),
+      http.get("/api/v1/photos/:id/metadata", ({ params }) =>
+        HttpResponse.json({ id: params.id, version: 1 }),
+      ),
     );
 
     const user = userEvent.setup();
@@ -761,8 +814,59 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Удалить фото" }));
     await waitFor(() => {
-      expect(seenDeleteIfMatch).toEqual(['"2"']);
+      expect(seenDeleteIfMatch).toEqual(['"1"']);
     });
+  });
+
+  it.each([204, 409, 412])("deletes equipment with confirmation and handles status %s", async (status) => {
+    setupCommonHandlers(REG_MANAGER_USER);
+    let items = [EQUIPMENT_1];
+    const seenVersions: Array<string | null> = [];
+    server.use(
+      http.get("/api/v1/equipment", () => HttpResponse.json({
+        items, total: items.length, limit: 100, offset: 0, revision: 1,
+      })),
+      http.delete("/api/v1/equipment/:id", ({ request }) => {
+        seenVersions.push(request.headers.get("if-match"));
+        if (status === 204 || seenVersions.length > 1) {
+          items = [];
+          return new HttpResponse(null, { status: 204 });
+        }
+        if (status === 412) items = [{ ...EQUIPMENT_1, version: EQUIPMENT_1.version + 1 }];
+        return HttpResponse.json({ error: {
+          code: status === 409 ? "EQUIPMENT_IN_USE" : "STALE_VERSION",
+          message: status === 409 ? "Оборудование связано с действующим прибором учёта." : "Версия устарела.",
+          details: [], request_id: "00000000-0000-4000-8000-000000000071",
+        } }, { status });
+      }),
+    );
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    const openDelete = () => screen.getByRole("button", { name: `Удалить оборудование: ${EQUIPMENT_1.name}` });
+    await screen.findByRole("button", { name: `Удалить оборудование: ${EQUIPMENT_1.name}` });
+    await user.click(openDelete());
+    await user.click(screen.getByRole("button", { name: /^Отмена$/ }));
+    expect(seenVersions).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Карточка / параметры" }));
+    await screen.findByRole("heading", { name: `Редактирование оборудования: ${EQUIPMENT_1.name}` });
+    await user.click(openDelete());
+    await user.click(screen.getByRole("button", { name: "Подтвердить удаление" }));
+    await waitFor(() => expect(seenVersions).toEqual([`"${EQUIPMENT_1.version}"`]));
+    if (status === 409) {
+      expect(await screen.findByRole("alert")).toHaveTextContent("действующим прибором учёта");
+      expect(openDelete()).toBeVisible();
+      return;
+    }
+    if (status === 412) {
+      expect(await screen.findByRole("alert")).toHaveTextContent("изменено другим пользователем");
+      await user.click(openDelete());
+      await user.click(screen.getByRole("button", { name: "Подтвердить удаление" }));
+      await waitFor(() => expect(seenVersions).toEqual([
+        `"${EQUIPMENT_1.version}"`, `"${EQUIPMENT_1.version + 1}"`,
+      ]));
+    }
+    await waitFor(() => expect(screen.queryByRole("button", { name: `Удалить оборудование: ${EQUIPMENT_1.name}` })).not.toBeInTheDocument());
+    expect(screen.queryByRole("heading", { name: `Редактирование оборудования: ${EQUIPMENT_1.name}` })).not.toBeInTheDocument();
   });
 
   it("enforces role permissions for employee (read-only) and maintenance (equipment values yes, branch edit no)", async () => {
@@ -770,6 +874,12 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     renderBranchesApp(["/branches"]);
     expect(await screen.findByRole("link", { name: "170000" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Добавить отделение" })).not.toBeInTheDocument();
+
+    cleanup();
+    setupCommonHandlers(EMPLOYEE_USER);
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await screen.findByRole("button", { name: "Карточка / параметры" });
+    expect(screen.queryByRole("button", { name: /Удалить оборудование:/ })).not.toBeInTheDocument();
 
     cleanup();
     const state = setupCommonHandlers(MAINTENANCE_USER);

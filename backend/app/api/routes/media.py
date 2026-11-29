@@ -88,6 +88,24 @@ def get_photo(
     )
 
 
+@router.get(
+    "/photos/{id}/metadata",
+    response_model=MediaDTO,
+    operation_id="getPhotoMetadata",
+    summary="Получить метаданные фотографии отделения",
+)
+def get_photo_metadata(
+    id: UUID,
+    response: Response,
+    auth: Annotated[AuthenticatedContext, Depends(require_permission(PermissionAction.PHOTO_READ))],
+    service: Annotated[MediaService, Depends(get_media_service)],
+) -> MediaDTO:
+    media = service.get_photo_metadata(auth, id)
+    response.headers["ETag"] = f'"{media.version}"'
+    response.headers["Cache-Control"] = "private, no-store"
+    return media
+
+
 @router.delete(
     "/photos/{id}",
     status_code=204,

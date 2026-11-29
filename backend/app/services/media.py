@@ -248,7 +248,7 @@ class MediaService:
                         written_path.unlink()
             raise
 
-    def get_photo_bytes(self, auth: AuthenticatedContext, photo_id: UUID) -> bytes:
+    def get_photo_metadata(self, auth: AuthenticatedContext, photo_id: UUID) -> MediaDTO:
         authorize_role_action(auth.scope, PermissionAction.PHOTO_READ)
         media = next(
             (
@@ -270,7 +270,10 @@ class MediaService:
         )
         if branch is None:
             raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
+        return MediaDTO.from_record(media)
 
+    def get_photo_bytes(self, auth: AuthenticatedContext, photo_id: UUID) -> bytes:
+        media = self.get_photo_metadata(auth, photo_id)
         resolved_dir = self._media_dir.resolve()
         file_path = (resolved_dir / media.filename).resolve()
         if not file_path.is_relative_to(resolved_dir) or not file_path.is_file():

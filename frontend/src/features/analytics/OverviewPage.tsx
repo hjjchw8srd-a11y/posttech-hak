@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useMemo, useState, useRef, useEffect, type ReactNode } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
@@ -7,6 +7,7 @@ import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatUserScopeSummary } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import {
@@ -27,6 +28,7 @@ import {
   fetchDashboard,
   fetchRecommendations,
   formatCurrencyValue,
+  formatMetricOrMissing,
   formatReasonLabel,
   isValidIsoMonth,
   QUALITY_LABELS,
@@ -74,6 +76,15 @@ export function OverviewPage() {
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
   const resourceParam = searchParams.get("resource_id") ?? "";
+  const filtersRef = useRef<HTMLDetailsElement>(null);
+  const [filterDraft, setFilterDraft] = useState({ region_id: regionParam, settlement_id: settlementParam, branch_id: branchParam });
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (filtersRef.current?.open && !filtersRef.current.contains(event.target as Node)) filtersRef.current.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
 
   const scope = useMemo(
     () => ({
@@ -287,6 +298,14 @@ export function OverviewPage() {
     return null;
   }
 
+  const settlementLookup = new Map(settlements.map(item => [item.id, item]));
+  const regionLookup = new Map(regions.map(item => [item.id, item]));
+  const draftSettlements = settlements.filter(item => !filterDraft.region_id || item.region_id === filterDraft.region_id);
+  const draftBranches = branches.filter(item => {
+    const settlement = settlementLookup.get(item.settlement_id);
+    return (!filterDraft.region_id || settlement?.region_id === filterDraft.region_id)
+      && (!filterDraft.settlement_id || item.settlement_id === filterDraft.settlement_id);
+  });
   const dashboard = dashboardQuery.data;
   const topRecommendation = topRecommendationQuery.data?.items[0] ?? null;
   const extraFilterCount = [regionParam, validSettlementParam, validBranchParam].filter(Boolean).length;
@@ -351,77 +370,40 @@ export function OverviewPage() {
               ))}
             </select>
           </div>
-          <details className="filter-disclosure">
+          <details className="filter-disclosure" ref={filtersRef}
+            onToggle={event => { if (event.currentTarget.open) setFilterDraft({ region_id: regionParam, settlement_id: validSettlementParam, branch_id: validBranchParam }); }}
+            onKeyDown={event => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
             <summary className="secondary-button"><SlidersHorizontal size={16} aria-hidden="true" /> Фильтры{extraFilterCount ? ` · ${extraFilterCount}` : ""}</summary>
             <div className="filter-grid filter-disclosure-panel">
-                        <div className="field-group">
-            <label htmlFor="overview-region" className="field-label">
-              Регион
-            </label>
-            <select
-              id="overview-region"
-              className="field-select"
-              value={regionParam}
-              onChange={(event) => {
-                updateFilters({
-                  region_id: event.target.value || null,
-                  settlement_id: null,
-                  branch_id: null,
-                });
-              }}
-            >
-              <option value="">Вся доступная область</option>
-              {regions.map((region) => (
-                <option key={region.id} value={region.id}>
-                  {region.name}
-                </option>
-              ))}
-            </select>
-          </div>
-                        <div className="field-group">
-            <label htmlFor="overview-settlement" className="field-label">
-              Населённый пункт
-            </label>
-            <select
-              id="overview-settlement"
-              className="field-select"
-              value={validSettlementParam}
-              disabled={!regionParam}
-              onChange={(event) => {
-                updateFilters({
-                  settlement_id: event.target.value || null,
-                  branch_id: null,
-                });
-              }}
-            >
-              <option value="">Все населённые пункты</option>
-              {filteredSettlements.map((settlement) => (
-                <option key={settlement.id} value={settlement.id}>
-                  {settlement.name}
-                </option>
-              ))}
-            </select>
-          </div>
-                        <div className="field-group">
-            <label htmlFor="overview-branch" className="field-label">
-              Отделение
-            </label>
-            <select
-              id="overview-branch"
-              className="field-select"
-              value={validBranchParam}
-              onChange={(event) => {
-                updateFilters({ branch_id: event.target.value || null });
-              }}
-            >
-              <option value="">Все доступные отделения</option>
-              {filteredBranches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.postal_code} · {branch.address}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="field-group">
+                <label htmlFor="overview-region" className="field-label">Регион</label>
+                <SearchableSelect id="overview-region" value={filterDraft.region_id}
+                  options={[{ value: "", label: "Вся доступная область" }, ...regions.map(item => ({ value: item.id, label: item.name }))]}
+                  onChange={value => setFilterDraft({ region_id: value, settlement_id: "", branch_id: "" })} />
+              </div>
+              <div className="field-group">
+                <label htmlFor="overview-settlement" className="field-label">Населённый пункт</label>
+                <SearchableSelect id="overview-settlement" value={filterDraft.settlement_id}
+                  options={[{ value: "", label: "Все населённые пункты" }, ...draftSettlements.map(item => ({ value: item.id, label: item.name, searchText: regionLookup.get(item.region_id)?.name }))]}
+                  onChange={value => setFilterDraft(previous => ({ ...previous, settlement_id: value, branch_id: "" }))} />
+              </div>
+              <div className="field-group">
+                <label htmlFor="overview-branch" className="field-label">Отделение</label>
+                <SearchableSelect id="overview-branch" value={filterDraft.branch_id}
+                  options={[{ value: "", label: "Все доступные отделения" }, ...draftBranches.map(item => ({ value: item.id, label: `${item.postal_code} · ${item.address}`, searchText: settlementLookup.get(item.settlement_id)?.name }))]}
+                  onChange={value => setFilterDraft(previous => ({ ...previous, branch_id: value }))} />
+              </div>
+              <div className="filter-panel-actions">
+                <button type="button" className="secondary-button" onClick={() => {
+                  setFilterDraft({ region_id: "", settlement_id: "", branch_id: "" });
+                  updateFilters({ region_id: null, settlement_id: null, branch_id: null });
+                  if (filtersRef.current) filtersRef.current.open = false;
+                }}>Сбросить</button>
+                <button type="button" className="action-button" onClick={() => {
+                  updateFilters({ region_id: filterDraft.region_id || null, settlement_id: filterDraft.settlement_id || null, branch_id: filterDraft.branch_id || null });
+                  if (filtersRef.current) filtersRef.current.open = false;
+                }}>Применить</button>
+              </div>
             </div>
           </details>
         </section>
@@ -533,7 +515,7 @@ export function OverviewPage() {
                     <ChevronDown size={15} className="resource-cost-chevron" aria-hidden="true" />
                   </summary>
                   <div className="resource-cost-detail">
-                    <p className="meta-note">Потребление: {part.quantity !== null ? `${part.quantity} ${UNIT_LABELS[part.unit]}` : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    <p className="meta-note">Потребление: {part.quantity !== null ? formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit]) : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
                     {part.cost_rub === null ? <>
                       <p className="meta-note">Показана только подтверждённая сумма. Для полного итога проверьте показания и тарифы.</p>
                       <Link to={`/analytics?${new URLSearchParams({ month: monthParam, resource_id: part.resource_id, tab: "consumption" })}`} className="text-action" aria-label={`Проверить данные: ${part.name}`}>Проверить данные →</Link>

@@ -218,3 +218,32 @@ html, body, .app-frame, .login-shell { background: var(--color-bg); color: var(-
   .app-frame .app-nav-link { min-height: 46px; }
   .app-frame .secondary-button, .app-frame .action-button, .app-frame .danger-button, .app-frame .tab-button, .text-action { min-height: 44px; }
 }
+
+.searchable-select { position: relative; min-width: 0; }
+.searchable-select .field-input { padding-right: 30px; }
+.searchable-select-chevron { position: absolute; right: 10px; top: 14px; pointer-events: none; color: #637086; }
+.searchable-select-popup { position: absolute; left: 0; top: calc(100% + 5px); z-index: 30; min-width: 0; width: 100%; max-width: 100%; border: 1px solid #b7c8dd; border-radius: 12px; background: #fff; box-shadow: 0 10px 28px #19263d20; overflow: hidden; }
+.searchable-select-popup [role="listbox"] { max-height: 260px; overflow-y: auto; }
+.search-option { padding: 10px 12px; cursor: pointer; font-size: 13px; overflow-wrap: anywhere; }
+.search-option:hover, .search-option-active { background: #edf4ff; color: #0055bb; }
+.search-option[aria-selected="true"] { font-weight: 600; }
+.searchable-select-popup p { padding: 10px 12px; margin: 0; font-size: 12px; color: #637086; }
+.filter-panel-actions, .app-frame .registry-filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-border); }
+@media (max-width: 640px) {
+  .searchable-select-popup { width: 100%; max-width: 100%; }
+  .filter-panel-actions > button, .registry-filter-actions > button { flex: 1; }
+}
+.app-frame .button-row > button { margin-block: 0; align-self: center; }
+.app-frame .registry-filter-actions > button, .app-frame .filter-panel-actions > button { height: 44px; min-height: 44px; line-height: 20px; }
+.list-search { margin-bottom: 18px; }
+.page-jump { display: flex; align-items: center; gap: 8px; }
+.page-jump label { font-size: 12px; color: var(--color-muted); }
+.app-frame .page-jump input { width: 88px; min-width: 0; }
+.pagination-controls { justify-content: flex-end; }
+@media (max-width: 640px) {
+  .pagination-bar, .pagination-controls { width: 100%; }
+  .pagination-controls { justify-content: space-between; }
+  .page-jump { width: 100%; order: 1; justify-content: center; }
+}
+.app-frame .action-button { margin-top: 0; }
+.app-frame form > .action-button { margin-top: 12px; }

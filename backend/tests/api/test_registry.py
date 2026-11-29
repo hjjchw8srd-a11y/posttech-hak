@@ -544,6 +544,60 @@ def test_shared_catalogs_and_audit_are_protected(test_settings: Settings, role: 
         )
 
 
+def test_equipment_presets_extend_old_snapshots_without_changing_records(
+    test_settings: Settings,
+) -> None:
+    from app.seed.equipment_types import EQUIPMENT_TYPE_PRESETS, ensure_equipment_types
+
+    _, clock, uow, _ = build_registry_test_app(test_settings, seed_initial=False)
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
+    legacy = replace(snapshot, equipment_types=snapshot.equipment_types[:4])
+    uow.write_initial_snapshot(legacy)
+    ensure_equipment_types(uow, clock.now())
+    expanded = uow.read_snapshot()
+    assert {item.code for item in expanded.equipment_types} == {
+        code for code, _ in EQUIPMENT_TYPE_PRESETS
+    }
+    assert expanded.users == legacy.users
+    assert expanded.branches == legacy.branches
+    assert expanded.equipment == legacy.equipment
+    assert expanded.meter_readings == legacy.meter_readings
+    assert expanded.equipment_types[:4] == legacy.equipment_types
+    ensure_equipment_types(uow, clock.now())
+    assert uow.read_snapshot() == expanded
+
+
+def test_branch_search_matches_region_city_and_street_without_scope_leaks(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    snapshot = uow.read_snapshot()
+    employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
+    branch = next(item for item in snapshot.branches if item.id == employee.primary_branch_id)
+    city = next(item for item in snapshot.settlements if item.id == branch.settlement_id)
+    region = next(item for item in snapshot.regions if item.id == city.region_id)
+    other_city = next(item for item in snapshot.settlements if item.region_id != region.id)
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        found = client.get("/api/v1/branches", params={"q": region.name, "limit": 100})
+        assert found.status_code == 200
+        expected = {
+            str(item.id)
+            for item in snapshot.branches
+            if any(
+                s.id == item.settlement_id and s.region_id == region.id
+                for s in snapshot.settlements
+            )
+        }
+        assert {item["id"] for item in found.json()["items"]} == expected
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
+        for query in (city.name, region.name, "Демонстрационная"):
+            response = client.get("/api/v1/branches", params={"q": query})
+            assert response.status_code == 200
+            assert [item["id"] for item in response.json()["items"]] == [str(branch.id)]
+        assert client.get("/api/v1/branches", params={"q": other_city.name}).json()["items"] == []
+
+
 def test_responsibility_assignment_preserves_permissions_and_audits(
     test_settings: Settings,
 ) -> None:
@@ -628,15 +682,19 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
     foreign_branch = next(b for b in snapshot.branches if b.id != employee.primary_branch_id)
     other_network = NetworkRecord(uuid4(), "Вторая тестовая сеть")
     other_owner = replace(owner, id=uuid4(), network_id=other_network.id)
-    uow.write_initial_snapshot(replace(
-        snapshot,
-        users=(*snapshot.users, other_owner),
-        networks=(*snapshot.networks, other_network),
-        branches=tuple(
-            replace(b, network_id=other_network.id, responsible_user_ids=(other_owner.id,))
-            if b.id == foreign_branch.id else b for b in snapshot.branches
-        ),
-    ))
+    uow.write_initial_snapshot(
+        replace(
+            snapshot,
+            users=(*snapshot.users, other_owner),
+            networks=(*snapshot.networks, other_network),
+            branches=tuple(
+                replace(b, network_id=other_network.id, responsible_user_ids=(other_owner.id,))
+                if b.id == foreign_branch.id
+                else b
+                for b in snapshot.branches
+            ),
+        )
+    )
     before = uow.read_snapshot()
     with TestClient(app) as own_client, TestClient(app) as other_client:
         login_as_role(own_client, uow, RoleCode.NETWORK_OWNER)
@@ -647,11 +705,13 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
         assert other_client.get(own_path + "/responsible-users").status_code == 404
         options = own_client.get(own_path + "/responsible-users").json()
         assert {row["id"] for row in options["candidates"]} == {
-            str(employee.id), str(owner.id),
+            str(employee.id),
+            str(owner.id),
         }
         branch = own_client.get(own_path).json()
         forbidden = own_client.patch(
-            own_path, json={"responsible_user_ids": [str(other_owner.id)]},
+            own_path,
+            json={"responsible_user_ids": [str(other_owner.id)]},
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{branch["version"]}"'},
         )
         assert forbidden.status_code == 422
@@ -662,12 +722,16 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
         assert photo.status_code == 201
-        photo_path = f'/api/v1/photos/{photo.json()["id"]}'
+        photo_path = f"/api/v1/photos/{photo.json()['id']}"
         assert own_client.get(photo_path + "/metadata").status_code == 404
         assert own_client.get(photo_path).status_code == 404
-        assert own_client.delete(
-            photo_path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-        ).status_code == 404
+        assert (
+            own_client.delete(
+                photo_path,
+                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+            ).status_code
+            == 404
+        )
         assert other_client.get(photo_path + "/metadata").status_code == 200
 
 

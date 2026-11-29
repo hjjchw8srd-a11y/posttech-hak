@@ -49,6 +49,7 @@ from app.seed.config import (
     SEED_VERSION,
     deterministic_uuid,
 )
+from app.seed.equipment_types import EQUIPMENT_TYPE_PRESETS
 from app.storage.codec import encode_snapshot_bytes
 
 
@@ -197,12 +198,7 @@ def build_seed_snapshot(
             name=name,
             active=True,
         )
-        for code, name in (
-            ("lighting", "Осветительная установка"),
-            ("meter_panel", "Вводно-распределительный щит"),
-            ("boiler", "Котёл отопления"),
-            ("pump", "Циркуляционный насос"),
-        )
+        for code, name in EQUIPMENT_TYPE_PRESETS
     )
     eq_type_by_code = {item.code: item for item in equipment_types}
 

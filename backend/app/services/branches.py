@@ -165,10 +165,18 @@ class BranchesService:
         items = [
             item for item in snapshot.branches if item.archived_at is None and item.id in scoped_ids
         ]
+        settlements_by_id = {item.id: item for item in snapshot.settlements}
+        regions_by_id = {item.id: item for item in snapshot.regions}
         return apply_search_sort_paginate(
             items,
             q=q,
-            search_values_fn=lambda item: (item.dataset_code or "", item.postal_code, item.address),
+            search_values_fn=lambda item: (
+                item.dataset_code or "",
+                item.postal_code,
+                item.address,
+                settlements_by_id[item.settlement_id].name,
+                regions_by_id[settlements_by_id[item.settlement_id].region_id].name,
+            ),
             sort=sort,
             sort_whitelist=BRANCH_SORT_WHITELIST,
             default_sort="postal_code",

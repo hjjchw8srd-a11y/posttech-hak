@@ -121,7 +121,10 @@ export function formatMetricOrMissing(value: string | null, suffix = ""): string
   if (value === null) {
     return "Нет данных";
   }
-  return suffix ? `${value} ${suffix}` : value;
+  const number = Number(value);
+  if (!value.trim() || !Number.isFinite(number)) return "Нет данных";
+  const formatted = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(number);
+  return suffix ? `${formatted} ${suffix}` : formatted;
 }
 
 export function fetchDashboard(

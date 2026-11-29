@@ -332,7 +332,7 @@ describe("FE-04 LeaderboardPage", () => {
     );
 
     const fullScoreCell = within(rows[1]!).getByTitle("14.123456789");
-    expect(fullScoreCell).toHaveTextContent("14.123456…");
+    expect(fullScoreCell).toHaveTextContent("14,12");
     expect(within(rows[1]!).getByText("—")).toBeInTheDocument();
     expect(within(rows[2]!).getByText("+2")).toBeInTheDocument();
     expect(screen.getByText(/Методология рейтинга \(v1\)/)).toBeInTheDocument();

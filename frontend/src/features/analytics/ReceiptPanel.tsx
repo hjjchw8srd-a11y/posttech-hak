@@ -108,7 +108,7 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, onSa
             {forecast.data.missing_months?.length ? ` Пропущенные месяцы: ${forecast.data.missing_months.join(", ")}.` : ""}
           </p>
         ) : <p>
-          {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 }).format(Number(forecast.data.quantity))} {resource.unit_label}
+          {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Number(forecast.data.quantity))} {resource.unit_label}
           {" · "}
           {forecast.data.cost_rub == null ? "Стоимость появится при наличии тарифа на весь месяц." : formatCurrencyValue(forecast.data.cost_rub)}
         </p>}

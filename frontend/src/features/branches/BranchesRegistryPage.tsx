@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useSearchParams, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { ApiClientError, createMutationAttempt } from "../../shared/api/client";
 import { invalidateAnalyticsQueries, scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
+import { Pagination } from "../../shared/ui/Pagination";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
   canWriteBranches,
@@ -66,6 +68,8 @@ function buildEmptyBranchDraft(defaultTimezone = "Europe/Moscow"): CreateBranchD
 
 export function BranchesRegistryPage() {
   const client = useApiClient();
+  const navigate = useNavigate();
+  const addEquipmentAfterCreate = useRef(false);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -211,12 +215,13 @@ export function BranchesRegistryPage() {
   const createMutation = useMutation({
     mutationFn: (payload: BranchCreateSchema) =>
       createBranch(client, payload, attemptRef.current.key),
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       await invalidateAnalyticsQueries(queryClient, scope);
       attemptRef.current.reset();
       setCreateError(null);
       setCustomFieldErrors({});
       setIsCreateOpen(false);
+      if (addEquipmentAfterCreate.current) navigate(`/branches/${created.id}?tab=equipment&add_equipment=1`);
       setDraft(buildEmptyBranchDraft());
       setCustomDraft({});
       void queryClient.invalidateQueries({
@@ -253,6 +258,7 @@ export function BranchesRegistryPage() {
   const handleCreateSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      addEquipmentAfterCreate.current = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "with_equipment";
       const nextErrors: Partial<Record<keyof CreateBranchDraft, string>> = {};
       if (!draft.region_id) {
         nextErrors.region_id = "Выберите регион.";
@@ -602,6 +608,9 @@ export function BranchesRegistryPage() {
               >
                 {createMutation.isPending ? "Сохранение…" : "Создать отделение"}
               </button>
+              <button type="submit" name="with_equipment" className="secondary-button" disabled={createMutation.isPending}>
+                Создать и добавить оборудование
+              </button>
               <button
                 type="button"
                 className="secondary-button"
@@ -620,13 +629,13 @@ export function BranchesRegistryPage() {
         <form onSubmit={handleSearchSubmit} className="filter-grid">
           <div className="field-group">
             <label htmlFor="filter-q" className="field-label">
-              Поиск (индекс или адрес)
+              Поиск по индексу, городу, области или улице
             </label>
             <input
               id="filter-q"
               className="field-input"
               value={searchInput}
-              placeholder="Например, 170000 или Ленина"
+              placeholder="Например, Москва, область или Ленина"
               onChange={(event) => {
                 setSearchInput(event.target.value);
               }}
@@ -637,50 +646,18 @@ export function BranchesRegistryPage() {
             <label htmlFor="filter-region" className="field-label">
               Регион
             </label>
-            <select
-              id="filter-region"
-              className="field-select"
-              value={regionParam}
-              onChange={(event) => {
-                const nextRegion = event.target.value;
-                updateFilters({
-                  region_id: nextRegion || null,
-                  settlement_id: null,
-                  page: "1",
-                });
-              }}
-            >
-              <option value="">Все доступные регионы</option>
-              {regions.map((region) => (
-                <option key={region.id} value={region.id}>
-                  {region.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect id="filter-region" value={regionParam}
+              options={[{ value: "", label: "Все доступные регионы" }, ...regions.map(item => ({ value: item.id, label: item.name }))]}
+              onChange={value => updateFilters({ region_id: value || null, settlement_id: null, page: "1" })} />
           </div>
 
           <div className="field-group">
             <label htmlFor="filter-settlement" className="field-label">
               Населённый пункт
             </label>
-            <select
-              id="filter-settlement"
-              className="field-select"
-              value={settlementParam}
-              onChange={(event) => {
-                updateFilters({
-                  settlement_id: event.target.value || null,
-                  page: "1",
-                });
-              }}
-            >
-              <option value="">Все населённые пункты</option>
-              {filterSettlements.map((settlement) => (
-                <option key={settlement.id} value={settlement.id}>
-                  {settlement.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect id="filter-settlement" value={settlementParam}
+              options={[{ value: "", label: "Все населённые пункты" }, ...filterSettlements.map(item => ({ value: item.id, label: item.name }))]}
+              onChange={value => updateFilters({ settlement_id: value || null, page: "1" })} />
           </div>
 
           <div className="field-group">
@@ -703,12 +680,12 @@ export function BranchesRegistryPage() {
             </select>
           </div>
 
-          <div className="button-row">
-            <button type="submit" className="action-button">
-              Применить
-            </button>
+          <div className="button-row registry-filter-actions">
             <button type="button" className="secondary-button" onClick={handleResetFilters}>
               Сбросить
+            </button>
+            <button type="submit" className="action-button">
+              Применить
             </button>
           </div>
         </form>
@@ -792,34 +769,8 @@ export function BranchesRegistryPage() {
             </table>
           </div>
 
-          <div className="pagination-bar">
-            <span className="meta-note">
-              Показано {offset + 1}–{Math.min(offset + branches.length, totalCount)} из{" "}
-              {totalCount}
-            </span>
-            <div className="button-row">
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={currentPage <= 1}
-                onClick={() => {
-                  updateFilters({ page: String(currentPage - 1) });
-                }}
-              >
-                Назад
-              </button>
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={currentPage >= totalPages}
-                onClick={() => {
-                  updateFilters({ page: String(currentPage + 1) });
-                }}
-              >
-                Вперёд
-              </button>
-            </div>
-          </div>
+          <Pagination page={currentPage} totalPages={totalPages} total={totalCount}
+            onPageChange={page => updateFilters({ page: String(page) })} />
         </section>
       ) : null}
     </div>

@@ -83,18 +83,10 @@ export function getLeaderboardMetricUnit(
   return "%";
 }
 
-export function formatScoreUpTo6Decimals(score: string): string {
-  const trimmed = score.trim();
-  const dotIdx = trimmed.indexOf(".");
-  if (dotIdx === -1) {
-    return trimmed;
-  }
-  const intPart = trimmed.slice(0, dotIdx);
-  const fracPart = trimmed.slice(dotIdx + 1);
-  if (fracPart.length <= 6) {
-    return trimmed;
-  }
-  return `${intPart}.${fracPart.slice(0, 6)}…`;
+export function formatLeaderboardScore(score: string): string {
+  const number = Number(score);
+  if (!score.trim() || !Number.isFinite(number)) return "Нет данных";
+  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(number);
 }
 
 export function formatDeltaRank(deltaRank: number | null): string {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { BenefitCalculator } from "../analytics/BenefitCalculator";
@@ -108,10 +108,11 @@ function branchToDraft(
 export function BranchDetailPage() {
   const { branchId = "" } = useParams<{ branchId: string }>();
   const client = useApiClient();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, handleSessionExpired } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<DetailTab>("passport");
+  const [activeTab, setActiveTab] = useState<DetailTab>(() => searchParams.get("tab") === "equipment" ? "equipment" : "passport");
   const [isEditingBranch, setIsEditingBranch] = useState(false);
   const [branchDraft, setBranchDraft] = useState<BranchEditDraft | null>(null);
   const [branchSaveError, setBranchSaveError] = useState<string | null>(null);
@@ -121,7 +122,7 @@ export function BranchDetailPage() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoUploadAttemptRef = useRef(createMutationAttempt());
 
-  const [isAddingEquipment, setIsAddingEquipment] = useState(false);
+  const [isAddingEquipment, setIsAddingEquipment] = useState(() => searchParams.get("add_equipment") === "1");
   const [newEquipmentName, setNewEquipmentName] = useState("");
   const [newEquipmentTypeId, setNewEquipmentTypeId] = useState("");
   const [newEquipmentSerial, setNewEquipmentSerial] = useState("");

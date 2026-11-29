@@ -11,7 +11,7 @@ const RESOURCE_NAMES: Record<string, string> = {
   personnel: "Затраты на персонал",
 };
 const UNITS: Record<string, string> = { gcal: "Гкал", kwh: "кВт·ч", m3: "м³", RUB: "₽" };
-const quantity = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
+const quantity = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 
 export function DatasetForecast({ dataset, month }: { dataset: BranchDataset; month: string }) {
   return (

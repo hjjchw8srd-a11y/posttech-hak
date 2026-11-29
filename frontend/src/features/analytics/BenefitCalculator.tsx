@@ -15,7 +15,7 @@ import {
 } from "./analyticsApi";
 
 const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
-const NUMBER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
+const NUMBER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const REASONS: Record<string, string> = {
   no_peers: "Недостаточно данных для сравнения с другими ОПС.",
   missing_visitors: "Для сравнения расхода воды нужна посещаемость.",

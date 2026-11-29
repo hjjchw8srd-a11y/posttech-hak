@@ -721,10 +721,10 @@ export function AnalyticsPage() {
                           <td>{rt ? rt.name : item.resource_id}</td>
                           <td>{item.month}</td>
                           <td className="num-cell">
-                            {item.observed} {unit}
+                            {formatMetricOrMissing(item.observed, unit)}
                           </td>
                           <td className="num-cell">
-                            {item.expected} {unit}
+                            {formatMetricOrMissing(item.expected, unit)}
                           </td>
                           <td className="num-cell">{formatDeviation(item.deviation_pct)}</td>
                           <td>{item.method}</td>

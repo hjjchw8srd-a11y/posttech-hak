@@ -635,12 +635,14 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(within(table).getByText("Тверь")).toBeInTheDocument();
     expect(within(table).queryByText(SETTLEMENT_TVER.id)).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Регион"), REGION_PSKOV.id);
+    await user.type(screen.getByLabelText("Регион"), "Псковская");
+    await user.click(screen.getByRole("option", { name: REGION_PSKOV.name }));
     await waitFor(() => {
       expect(state.settlementRequests).toContain(REGION_PSKOV.id);
     });
     const settlementSelect = screen.getByLabelText("Населённый пункт");
-    expect(within(settlementSelect).getByRole("option", { name: "Псков" })).toBeInTheDocument();
+    await user.click(settlementSelect);
+    expect(screen.getByRole("option", { name: "Псков" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Добавить отделение" }));
     await user.selectOptions(screen.getByLabelText("Регион *"), REGION_PSKOV.id);
@@ -940,15 +942,10 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     renderBranchesApp(["/branches"]);
 
     const regionFilter = await screen.findByLabelText("Регион");
-    await within(regionFilter).findByRole("option", { name: REGION_TVER.name });
-    await user.selectOptions(regionFilter, REGION_TVER.id);
-    await waitFor(() => {
-      expect(
-        within(screen.getByLabelText("Населённый пункт")).getByRole("option", {
-          name: "Город-105",
-        }),
-      ).toBeInTheDocument();
-    });
+    await user.type(regionFilter, "Тверская");
+    await user.click(screen.getByRole("option", { name: REGION_TVER.name }));
+    await user.type(screen.getByLabelText("Населённый пункт"), "Город-105");
+    expect(await screen.findByRole("option", { name: "Город-105" })).toBeInTheDocument();
 
     await user.click(await screen.findByRole("link", { name: "170000" }));
     await user.click(await screen.findByRole("tab", { name: "Оборудование" }));

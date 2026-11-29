@@ -470,7 +470,8 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
 
     expect(screen.getByText(/Электроэнергия выше ожидаемого на 25%/)).toBeInTheDocument();
     expect(screen.getByText(/Возможна работа освещения вне рабочего графика/)).toBeInTheDocument();
-    expect(screen.getByText(/\(observed - expected\) \* tariff_price/)).toBeInTheDocument();
+    expect(screen.getByText(/Как оцениваем экономию/)).toBeInTheDocument();
+    expect(screen.queryByText(/round_half_up/)).not.toBeInTheDocument();
     expect(screen.getByText(/Неизменная ставка тарифа 6\.00 RUB/)).toBeInTheDocument();
 
     expect(await screen.findByText("Отдельно (вне ТОП-10)")).toBeInTheDocument();
@@ -607,7 +608,7 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     const user = userEvent.setup();
     renderAnalyticsApp(["/analytics"]);
 
-    expect(await screen.findByText("1500 кВт·ч", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/1\s500 кВт·ч/, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Отсутствует показание на границе смены тарифа/)).toBeInTheDocument();
 
     const regionSelect = screen.getByLabelText("Регион");

@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import { useAuth } from "../auth/authContext";
 import type { BranchSchema } from "../branches/branchesApi";
 import type { ResourceTypeSchema } from "../resources/resourcesApi";
 import {
   formatCurrencyValue,
+  formatMetricOrMissing,
   formatDeviation,
   formatReasonLabel,
   QUALITY_LABELS,
@@ -25,8 +25,6 @@ export function RecommendationCard({
   resourceType,
 }: RecommendationCardProps) {
   const unitLabel = resourceType?.unit_label ?? "";
-  const { user } = useAuth();
-  const showTechnical = user?.role_code === "network_owner";
 
   return (
     <article className="recommendation-item" aria-label={`Рекомендация ${recommendation.id}`}>
@@ -60,14 +58,14 @@ export function RecommendationCard({
         <div className="info-item">
           <dt>Факт</dt>
           <dd>
-            {recommendation.observed} {unitLabel}
+            {formatMetricOrMissing(recommendation.observed, unitLabel)}
           </dd>
         </div>
         <div className="info-item">
           <dt>Ожидаемое</dt>
           <dd>
             {recommendation.expected !== null
-              ? `${recommendation.expected} ${unitLabel}`
+              ? formatMetricOrMissing(recommendation.expected, unitLabel)
               : "Недостаточно данных"}
           </dd>
         </div>
@@ -98,9 +96,9 @@ export function RecommendationCard({
 
       <details className="details-block">
         <summary className="details-summary">Условия оценки</summary>
-        {showTechnical ? <p style={{ margin: "6px 0" }}>
-          <strong>Формула:</strong> {recommendation.formula}
-        </p> : null}
+        <p style={{ margin: "6px 0" }}>
+          <strong>Как оцениваем экономию:</strong> расход сверх ориентира сопоставимых отделений переводится в рубли по действующему тарифу. Это верхняя оценка возможной экономии при устранении всего превышения, а не гарантированное снижение платежа.
+        </p>
         {recommendation.assumptions.length > 0 ? (
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
             {recommendation.assumptions.map((assumption, index) => (

@@ -16,6 +16,7 @@ from app.api.routes.resources import router as resources_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
 from app.domain.clock import SystemClock
+from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
 from app.storage.dataset_base import DatasetBase
 from app.storage.json_uow import JsonUnitOfWork
@@ -50,7 +51,8 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         if settings.ops_metadata_runtime:
             assert settings.ops_metadata_dsn is not None
             runtime = OpsMetadataRuntime(
-                settings.ops_metadata_dsn.get_secret_value(), settings.state_file,
+                settings.ops_metadata_dsn.get_secret_value(),
+                settings.state_file,
             )
         uow = JsonUnitOfWork(
             settings.state_file,
@@ -61,6 +63,13 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         if runtime is not None:
             uow.read_snapshot()
         application.state.uow = uow
+    if (
+        settings.state_file is not None
+        and settings.state_file.is_file()
+        and not settings.ops_metadata_runtime
+    ):
+        catalog_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)
+        ensure_equipment_types(catalog_uow, application.state.clock.now())
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

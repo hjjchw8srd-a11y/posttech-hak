@@ -21,7 +21,7 @@ import {
   fetchLeaderboardMethodology,
   formatDeltaRank,
   formatLeaderboardReason,
-  formatScoreUpTo6Decimals,
+  formatLeaderboardScore,
   getLeaderboardMetricUnit,
   getLeaderboardMetrics,
   LEADERBOARD_DIRECTION_LABELS,
@@ -630,7 +630,7 @@ export function LeaderboardSection({
                     <span title={leaderboard.my_entry.score}>
                       {effectiveMetric === "deviation_pct" ? formatDeviation(leaderboard.my_entry.score)
                         : effectiveMetric === "reduction_pct" ? formatReduction(leaderboard.my_entry.score)
-                          : `${formatScoreUpTo6Decimals(leaderboard.my_entry.score)} ${metricUnit}`}
+                          : `${formatLeaderboardScore(leaderboard.my_entry.score)} ${metricUnit}`}
                     </span>{" "}
                     · Δ места: {formatDeltaRank(leaderboard.my_entry.delta_rank)}
                     {leaderboard.my_entry.history_reason
@@ -717,7 +717,7 @@ export function LeaderboardSection({
                           </td>
                           <td className="num-cell" title={row.score}>
                             {effectiveMetric === "deviation_pct" ? formatDeviation(row.score)
-                              : effectiveMetric === "reduction_pct" ? formatReduction(row.score) : formatScoreUpTo6Decimals(row.score)}
+                              : effectiveMetric === "reduction_pct" ? formatReduction(row.score) : formatLeaderboardScore(row.score)}
                           </td>
                           <td
                             className="num-cell"

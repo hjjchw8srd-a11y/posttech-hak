@@ -17,6 +17,8 @@ import {
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDate, formatRuDateTime } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { Pagination } from "../../shared/ui/Pagination";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { fetchAllBranches, fetchCustomFieldDefinitions } from "../branches/branchesApi";
 import {
@@ -64,6 +66,8 @@ export function MaintenancePage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const rawPage = Number(searchParams.get("page") ?? 1);
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
   const branchParam = searchParams.get("branch_id") ?? "";
   const statusParam = searchParams.get("status") ?? "";
   const viewMode = searchParams.get("view") === "calendar" ? "calendar" : "list";
@@ -198,13 +202,13 @@ export function MaintenancePage() {
   const taskQueryFilters = useMemo(
     () => ({
       limit: 50,
-      offset: 0,
+      offset: (page - 1) * 50,
       branch_id: branchParam || undefined,
       status: (statusParam || undefined) as TaskSchema["status"] | undefined,
       from: effectiveRangeState.range.from,
       to: effectiveRangeState.range.to,
     }),
-    [branchParam, effectiveRangeState.range.from, effectiveRangeState.range.to, statusParam],
+    [branchParam, effectiveRangeState.range.from, effectiveRangeState.range.to, statusParam, page],
   );
 
   const tasksQuery = useQuery({
@@ -252,6 +256,7 @@ export function MaintenancePage() {
   const updateParams = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(searchParams);
+      if (!("page" in patch)) next.delete("page");
       for (const [k, v] of Object.entries(patch)) {
         if (v === null || v === "") {
           next.delete(k);
@@ -565,20 +570,9 @@ export function MaintenancePage() {
                 <label htmlFor="task-branch" className="field-label">
                   Отделение *
                 </label>
-                <select
-                  id="task-branch"
-                  className="field-select"
-                  value={newBranchId || branchParam || branches[0]?.id || ""}
-                  onChange={(event) => {
-                    setNewBranchId(event.target.value);
-                  }}
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.postal_code} · {b.address}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect id="task-branch" value={newBranchId || branchParam || branches[0]?.id || ""}
+ options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
+ onChange={setNewBranchId} />
               </div>
 
               <div className="field-group">
@@ -761,21 +755,9 @@ export function MaintenancePage() {
             <label htmlFor="maint-filter-branch" className="field-label">
               Отделение
             </label>
-            <select
-              id="maint-filter-branch"
-              className="field-select"
-              value={branchParam}
-              onChange={(event) => {
-                updateParams({ branch_id: event.target.value || null });
-              }}
-            >
-              <option value="">Все отделения</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.postal_code} · {b.address}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect id="maint-filter-branch" value={branchParam}
+ options={[{ value: "", label: "Все отделения" }, ...branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))]}
+ onChange={value => updateParams({ branch_id: value || null })} />
           </div>
 
           <div className="field-group">
@@ -1010,6 +992,11 @@ export function MaintenancePage() {
           </div>
         </section>
       )}
+
+      {!tasksQuery.isPending && !tasksQuery.isError && (tasksQuery.data?.total ?? 0) > 0 ? (
+        <Pagination page={page} totalPages={Math.max(1, Math.ceil((tasksQuery.data?.total ?? 0) / 50))}
+          total={tasksQuery.data?.total} onPageChange={value => updateParams({ page: String(value) })} />
+      ) : null}
 
       {selectedTask ? (
         <div>

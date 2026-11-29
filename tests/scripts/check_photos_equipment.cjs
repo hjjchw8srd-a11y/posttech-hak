@@ -55,6 +55,7 @@ async function signIn(page, role) {
     assert.equal(created.status(), 201, await created.text());
     equipment = await created.json();
     await page.reload();
+    await page.getByRole("tab", { name: "Оборудование", exact: true }).click();
     const deleteButton = page.getByRole("button", { name: `Удалить оборудование: ${equipment.name}`, exact: true });
     await deleteButton.click();
     const confirmation = page.getByRole("group", { name: "Подтверждение удаления оборудования" });
@@ -71,6 +72,7 @@ async function signIn(page, role) {
     await signIn(employee, "Сотрудник отделения");
     const own = await (await employee.request.get("/api/v1/branches")).json();
     await employee.goto(`/branches/${own.items[0].id}`);
+    await employee.getByRole("tab", { name: "Оборудование", exact: true }).click();
     await employee.getByRole("heading", { name: /Оборудование отделения/ }).waitFor();
     assert.equal(await employee.getByRole("button", { name: /Удалить оборудование:/ }).count(), 0);
     assert.deepEqual(users(), originalUsers);

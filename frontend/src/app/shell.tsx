@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Building2, ChevronRight, FileDown, LayoutDashboard, Settings2, Trophy, Wrench } from "lucide-react";
+import { Activity, BarChart3, Building2, FileDown, LayoutDashboard, Settings2, Trophy, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -137,12 +137,14 @@ export function AppShell() {
           aria-label="Основная навигация"
           className={isMobileNavOpen ? "app-sidebar app-sidebar-open" : "app-sidebar"}
         >
-          <div className="sidebar-caption">Рабочее пространство</div>
           <ul className="app-nav-list">
             {navItems.map((item) => {
               const Icon = SECTION_ICONS[item.key];
               return (
-              <li key={item.key}>
+              <li key={item.key} className={item.key === "admin" ? "nav-management" : undefined}>
+                {item.key === "overview" || item.key === "analytics" ? (
+                  <div className="sidebar-caption">{item.key === "overview" ? "Работа" : "Анализ"}</div>
+                ) : null}
                 <NavLink
                   to={item.path}
                   end={item.path === "/"}
@@ -153,16 +155,11 @@ export function AppShell() {
                 >
                   <Icon size={19} strokeWidth={1.65} aria-hidden="true" />
                   <span>{item.label}</span>
-                  <ChevronRight className="nav-chevron" size={15} aria-hidden="true" />
                 </NavLink>
               </li>
               );
             })}
           </ul>
-          <div className="sidebar-footer">
-            <span className="local-status-dot" aria-hidden="true" />
-            <div><strong>Локальный контур</strong><span>Энергия под контролем</span></div>
-          </div>
         </nav>
 
         <main id="main-content" className="app-main" tabIndex={-1}>

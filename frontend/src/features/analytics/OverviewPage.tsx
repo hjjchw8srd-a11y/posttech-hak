@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
 import { scopedQueryKey } from "../../shared/api/queries";
@@ -274,37 +275,35 @@ export function OverviewPage() {
 
   const dashboard = dashboardQuery.data;
   const topRecommendation = topRecommendationQuery.data?.items[0] ?? null;
+  const extraFilterCount = [regionParam, validSettlementParam, validBranchParam].filter(Boolean).length;
+  const renderAttention = (items: NonNullable<typeof dashboard>["attention"]) => (
+    <div className="table-scroll priority-table-wrap">
+      <table className="data-table priority-table" aria-label="Объекты, требующие внимания">
+        <thead><tr><th>Отделение</th><th>Что произошло</th><th>Действие</th></tr></thead>
+        <tbody>{items.map((item) => (
+          <tr key={`${item.branch_id}-${item.reason ?? ""}`}>
+            <td>{item.can_open ? (
+              <Link to={`/branches/${item.branch_id}`} className="table-link">Отделение {item.postal_code}</Link>
+            ) : <span>Отделение {item.postal_code}</span>}</td>
+            <td><span className={`priority-reason ${item.reason === "overdue_maintenance" ? "priority-reason-danger" : ""}`}>
+              {formatReasonLabel(item.reason)}
+            </span></td>
+            <td>{item.can_open ? <Link to={`/branches/${item.branch_id}`} className="text-action" aria-label={`Открыть отделение ${item.postal_code}`}>Открыть <span aria-hidden="true">→</span></Link> : <span className="meta-note">Нет доступа</span>}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
 
   return (
     <div className="overview-page">
-      <section className="overview-hero" aria-label="Энергоконтроль сети">
-        <p className="overview-eyebrow"><span aria-hidden="true" />Вся сеть. В одном пространстве.</p>
-        <p className="overview-statement">Энергия под контролем.<br /><span>Всё остальное — проще.</span></p>
-        <p className="overview-intro">Замечайте главное. Снижайте расходы.<br />Принимайте решения на основе данных.</p>
-      </section>
-      <div className="feature-header">
+      <div className="overview-heading">
         <div>
           <h1 className="page-title">Обзор сети</h1>
-          <p className="page-subtitle">
-            Расходы, отклонения и рейтинг сопоставимых отделений · {formatUserScopeSummary(user)}
-          </p>
+          <p className="page-subtitle">{formatUserScopeSummary(user)}{dashboard ? ` · Отделений в выборке: ${dashboard.branch_count}` : ""}</p>
         </div>
-        <div className="badge-row">
-          {dashboard?.is_demo ? <StatusBadge tone="info">Демо-данные</StatusBadge> : null}
-          {dashboard ? (
-            <StatusBadge tone={QUALITY_TONES[dashboard.quality]}>
-              {QUALITY_LABELS[dashboard.quality]}
-            </StatusBadge>
-          ) : null}
-          <Link to="/analytics" className="secondary-button">
-            Детальная аналитика
-          </Link>
-        </div>
-      </div>
-
-      <section className="surface-card" aria-label="Фильтры обзора">
-        <div className="filter-grid">
-          <div className="field-group">
+        <section className="overview-filters" aria-label="Фильтры обзора">
+                    <div className="field-group">
             <label htmlFor="overview-month" className="field-label">
               Период
             </label>
@@ -318,8 +317,30 @@ export function OverviewPage() {
               }}
             />
           </div>
-
-          <div className="field-group">
+                    <div className="field-group">
+            <label htmlFor="overview-resource" className="field-label">
+              Ресурс
+            </label>
+            <select
+              id="overview-resource"
+              className="field-select"
+              value={resourceParam}
+              onChange={(event) => {
+                updateFilters({ resource_id: event.target.value || null });
+              }}
+            >
+              <option value="">Все ресурсы</option>
+              {resourceTypes.map((rt) => (
+                <option key={rt.id} value={rt.id}>
+                  {rt.name} ({rt.unit_label})
+                </option>
+              ))}
+            </select>
+          </div>
+          <details className="filter-disclosure">
+            <summary className="secondary-button"><SlidersHorizontal size={16} aria-hidden="true" /> Фильтры{extraFilterCount ? ` · ${extraFilterCount}` : ""}</summary>
+            <div className="filter-grid filter-disclosure-panel">
+                        <div className="field-group">
             <label htmlFor="overview-region" className="field-label">
               Регион
             </label>
@@ -343,8 +364,7 @@ export function OverviewPage() {
               ))}
             </select>
           </div>
-
-          <div className="field-group">
+                        <div className="field-group">
             <label htmlFor="overview-settlement" className="field-label">
               Населённый пункт
             </label>
@@ -368,8 +388,7 @@ export function OverviewPage() {
               ))}
             </select>
           </div>
-
-          <div className="field-group">
+                        <div className="field-group">
             <label htmlFor="overview-branch" className="field-label">
               Отделение
             </label>
@@ -389,30 +408,10 @@ export function OverviewPage() {
               ))}
             </select>
           </div>
-
-          <div className="field-group">
-            <label htmlFor="overview-resource" className="field-label">
-              Ресурс
-            </label>
-            <select
-              id="overview-resource"
-              className="field-select"
-              value={resourceParam}
-              onChange={(event) => {
-                updateFilters({ resource_id: event.target.value || null });
-              }}
-            >
-              <option value="">Все ресурсы</option>
-              {resourceTypes.map((rt) => (
-                <option key={rt.id} value={rt.id}>
-                  {rt.name} ({rt.unit_label})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
+            </div>
+          </details>
+        </section>
+      </div>
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">
           <span>Некорректный период: «{monthParam}». Ожидается формат ГГГГ-ММ.</span>
@@ -453,227 +452,123 @@ export function OverviewPage() {
             void dashboardQuery.refetch();
           }}
         />
+
       ) : dashboard ? (
         <>
-          <div className="kpi-grid" aria-label="Ключевые показатели периода">
-            <article className="kpi-card">
-              <div className="kpi-label">Отделения в выборке</div>
-              <div className="kpi-value">{dashboard.branch_count}</div>
-              <div className="kpi-note">
-                Полные данные: {dashboard.complete_count} из {dashboard.total_count} отчётов
-              </div>
-            </article>
-
-            <article className="kpi-card kpi-card-featured">
-              <div className="kpi-label">Расходы за месяц ({dashboard.month})</div>
+          <div className="overview-summary" aria-label="Ключевые показатели периода">
+            <article className="overview-metric">
+              <div className="kpi-label">Расходы за месяц</div>
               <div className="kpi-value">{dashboard.total_cost_rub === null && dashboard.complete_count === 0
                 ? "Нет подтверждённых расходов" : formatCurrencyValue(dashboard.total_cost_rub ?? dashboard.known_total_rub)}</div>
               <div className="kpi-note">
-                {dashboard.total_cost_rub === null
-                  ? `Неполный итог: нет подтверждённых расходов по ${dashboard.total_count - dashboard.complete_count} из ${dashboard.total_count} записей. Проверьте граничные и расчётные показания в детальной аналитике.`
-                  : `Подтверждённая сумма: ${dashboard.known_total_rub} ₽`}
-              </div>
-              <div className="featured-card-footer">
-                <span>Решения на основе данных.<br />Эффективность в каждой детали.</span>
-                <svg width="82" height="36" viewBox="0 0 82 36" fill="none" aria-hidden="true">
-                  <path d="M5 29V19M18 29V12M31 29V21M44 29V8M57 29V15M70 29V5" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-                </svg>
+                {dashboard.total_cost_rub === null ? <span className="inline-quality">Неполный итог</span> : "Подтверждённые расходы"}
               </div>
             </article>
-
-            <article className="kpi-card">
+            <article className="overview-metric overview-metric-saving">
               <div className="kpi-label">Потенциал экономии</div>
               <div className="kpi-value">{formatCurrencyValue(dashboard.potential_saving_rub)}</div>
-              <div className="kpi-note">
-                {dashboard.potential_saving_rub === null && dashboard.saving_known_total_rub !== null
-                  ? `Известно по части рекомендаций: ${dashboard.saving_known_total_rub} ₽`
-                  : "Верхняя оценка при устранении отклонений"}
-              </div>
+              <div className="kpi-note">{dashboard.potential_saving_rub === null && dashboard.saving_known_total_rub !== null
+                ? `Известно по части рекомендаций: ${dashboard.saving_known_total_rub} ₽`
+                : "Оценка при устранении отклонений"}</div>
             </article>
-
-            <article className="kpi-card">
+            <article className="overview-metric">
               <div className="kpi-label">Требуют внимания</div>
               <div className="kpi-value">{dashboard.attention.length}</div>
-              <div className="kpi-note">
-                Аномалий: {dashboard.anomalies_count} · Просроченных работ: {dashboard.overdue_count}
-              </div>
+              <div className="kpi-note">Аномалий: {dashboard.anomalies_count} · Просроченных работ: {dashboard.overdue_count}</div>
             </article>
           </div>
 
-          <p className="meta-note" style={{ marginBottom: 16 }}>
-            Методика расчёта: {dashboard.methodology_version} · Ревизия данных: {dashboard.source_revision}
-          </p>
+          <article className="surface-card overview-priorities" aria-labelledby="attention-heading">
+            <div className="feature-header">
+              <h2 id="attention-heading" className="card-title">Приоритеты внимания</h2>
+              <Link to="/analytics" className="text-action">Детальная аналитика <span aria-hidden="true">→</span></Link>
+            </div>
+            {dashboard.total_cost_rub === null ? <p className="overview-data-note">
+              <span className="inline-quality">Неполный итог: нет подтверждённых расходов по {dashboard.total_count - dashboard.complete_count} из {dashboard.total_count} записей.</span>{" "}
+              <Link to="/analytics?tab=consumption" className="text-action">Проверить данные</Link>
+            </p> : null}
+            {dashboard.attention.length === 0 ? (
+              <EmptyState title="Приоритетных отклонений нет" description="В выбранной области и периоде объекты для срочного внимания не выявлены." />
+            ) : <>
+              {renderAttention(dashboard.attention.slice(0, 4))}
+              {dashboard.attention.length > 4 ? <details className="section-disclosure more-priorities">
+                <summary>Все приоритеты · {dashboard.attention.length}</summary>
+                {renderAttention(dashboard.attention.slice(4))}
+              </details> : null}
+            </>}
+          </article>
 
-          <div className="split-grid-wide">
-            <article className="surface-card" aria-labelledby="dynamics-heading">
-              <h2 id="dynamics-heading" className="card-title">
-                Динамика расходов по месяцам
-              </h2>
-              <ChartErrorBoundary>
-                <Suspense
-                  fallback={
-                    <p className="meta-note">Загрузка графика динамики расходов…</p>
-                  }
-                >
-                  <LazyOverviewCharts dynamics={dashboard.dynamics} />
-                </Suspense>
-              </ChartErrorBoundary>
+          <div className="surface-card overview-charts">
+            <article aria-labelledby="dynamics-heading">
+              <h2 id="dynamics-heading" className="card-title">Динамика расходов</h2>
+              <ChartErrorBoundary><Suspense fallback={<p className="meta-note">Загрузка графика динамики расходов…</p>}>
+                <LazyOverviewCharts dynamics={dashboard.dynamics} />
+              </Suspense></ChartErrorBoundary>
 
-              <div className="table-scroll">
-                <table className="data-table" aria-label="Табличное резюме динамики расходов">
-                  <thead>
-                    <tr>
-                      <th>Месяц</th>
-                      <th className="num-cell">Полная стоимость, ₽</th>
-                      <th className="num-cell">Известно по данным, ₽</th>
-                      <th>Качество</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dashboard.dynamics.map((period) => (
-                      <tr key={period.month}>
-                        <td>{period.month}</td>
-                        <td className="num-cell">
-                          {period.cost_rub !== null ? period.cost_rub : "Недостаточно данных"}
-                        </td>
-                        <td className="num-cell">{period.known_total_rub}</td>
-                        <td>
-                          <StatusBadge tone={QUALITY_TONES[period.quality]}>
-                            {QUALITY_LABELS[period.quality]}
-                          </StatusBadge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="meta-note">
-                Динамика затрат отражает начисления в рублях и не заменяет оценку физического потребления.
-              </p>
             </article>
-
-            <article className="surface-card" aria-labelledby="costs-breakdown-heading">
-              <h2 id="costs-breakdown-heading" className="card-title">
-                Структура расходов по ресурсам
-              </h2>
-              {dashboard.costs.length === 0 ? (
-                <p className="meta-note">Нет данных по расходам на ресурсы за выбранный период.</p>
-              ) : (
-                <div>
-                  {dashboard.costs.map((part) => (
-                    <div key={part.resource_id} className="summary-row">
-                      <div>
-                        <strong>{part.name}</strong>
-                        <div className="meta-note" style={{ marginTop: 2 }}>
-                          Потребление:{" "}
-                          {part.quantity !== null
-                            ? `${part.quantity} ${UNIT_LABELS[part.unit]}`
-                            : "Недостаточно данных"}
-                          {part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <strong>
-                          {part.cost_rub !== null ? `${part.cost_rub} ₽` : "Недостаточно данных"}
-                        </strong>
-                        {part.cost_rub === null ? (
-                          <div className="meta-note" style={{ marginTop: 2 }}>
-                            Известно: {part.known_total_rub} ₽
-                          </div>
-                        ) : null}
-                        <div style={{ marginTop: 4 }}>
-                          <StatusBadge tone={QUALITY_TONES[part.quality]}>
-                            {QUALITY_LABELS[part.quality]}
-                          </StatusBadge>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <article aria-labelledby="costs-breakdown-heading">
+              <h2 id="costs-breakdown-heading" className="card-title">Расходы по ресурсам</h2>
+              {dashboard.costs.length === 0 ? <p className="meta-note">Нет данных по расходам на ресурсы за выбранный период.</p> : <div className="overview-resource-list">
+                {dashboard.costs.map((part) => <details key={part.resource_id} className="resource-cost-row">
+                  <summary>
+                    <span>{part.name}</span>
+                    <span className="resource-cost-value">
+                      <span>{part.cost_rub !== null ? formatCurrencyValue(part.cost_rub) : part.quality === "partial" ? formatCurrencyValue(part.known_total_rub) : "Недостаточно данных"}</span>
+                      {part.cost_rub === null && part.quality === "partial" ? <span className="resource-cost-quality inline-quality">Неполный итог</span> : null}
+                    </span>
+                    <ChevronDown size={15} className="resource-cost-chevron" aria-hidden="true" />
+                  </summary>
+                  <div className="resource-cost-detail">
+                    <p className="meta-note">Потребление: {part.quantity !== null ? `${part.quantity} ${UNIT_LABELS[part.unit]}` : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    {part.cost_rub === null ? <>
+                      <p className="meta-note">Показана только подтверждённая сумма. Для полного итога проверьте показания и тарифы.</p>
+                      <Link to={`/analytics?${new URLSearchParams({ month: monthParam, resource_id: part.resource_id, tab: "consumption" })}`} className="text-action" aria-label={`Проверить данные: ${part.name}`}>Проверить данные →</Link>
+                    </> : null}
+                    {part.cost_rub === null && part.quality === "partial" ? null : (
+                      <StatusBadge tone={QUALITY_TONES[part.quality]}>{QUALITY_LABELS[part.quality]}</StatusBadge>
+                    )}
+                  </div>
+                </details>)}
+              </div>}
             </article>
+              <details className="section-disclosure overview-dynamics-details">
+                <summary>Данные графика и качество</summary>
+                <div className="table-scroll"><table className="data-table overview-dynamics-table" aria-label="Табличное резюме динамики расходов">
+                  <thead><tr><th>Месяц</th><th className="num-cell">Полная стоимость, ₽</th><th className="num-cell">Известно по данным, ₽</th><th>Качество</th></tr></thead>
+                  <tbody>{dashboard.dynamics.map((period) => <tr key={period.month}>
+                    <td>{period.month}</td><td className="num-cell">{formatCurrencyValue(period.cost_rub)}</td>
+                    <td className="num-cell">{formatCurrencyValue(period.known_total_rub)}</td>
+                    <td><StatusBadge tone={QUALITY_TONES[period.quality]}>{QUALITY_LABELS[period.quality]}</StatusBadge></td>
+                  </tr>)}</tbody>
+                </table></div>
+                <p className="meta-note">Динамика затрат отражает начисления в рублях и не заменяет оценку физического потребления.</p>
+              </details>
           </div>
-
-          <div className="split-grid">
-            <article className="surface-card" aria-labelledby="attention-heading">
-              <h2 id="attention-heading" className="card-title">
-                Приоритеты внимания ({dashboard.attention.length})
-              </h2>
-              {dashboard.attention.length === 0 ? (
-                <EmptyState
-                  title="Приоритетных отклонений нет"
-                  description="В выбранной области и периоде объекты для срочного внимания не выявлены."
-                />
-              ) : (
-                <div>
-                  {dashboard.attention.map((item) => (
-                    <div key={`${item.branch_id}-${item.reason ?? ""}`} className="summary-row">
-                      <div>
-                        {item.can_open ? (
-                          <Link to={`/branches/${item.branch_id}`} className="table-link">
-                            Отделение {item.postal_code}
-                          </Link>
-                        ) : (
-                          <strong>Отделение {item.postal_code}</strong>
-                        )}
-                        <div className="meta-note" style={{ marginTop: 2 }}>
-                          {formatReasonLabel(item.reason)}
-                        </div>
-                      </div>
-                      <StatusBadge tone="warning">Проверить</StatusBadge>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-
-            <article className="surface-card" aria-labelledby="top-recommendation-heading">
-              <div className="feature-header" style={{ marginBottom: 8 }}>
-                <h2 id="top-recommendation-heading" className="card-title" style={{ marginBottom: 0 }}>
-                  Приоритетная рекомендация
-                </h2>
-                <Link to="/analytics?tab=recommendations" className="secondary-button">
-                  Все рекомендации
-                </Link>
-              </div>
-              {topRecommendationQuery.isPending ? (
-                <p className="meta-note">Загрузка рекомендаций…</p>
-              ) : topRecommendationQuery.isError ? (
-                <ErrorState
-                  error={topRecommendationQuery.error}
-                  title="Не удалось загрузить рекомендацию"
-                  onRetry={() => {
-                    void topRecommendationQuery.refetch();
-                  }}
-                />
-              ) : topRecommendation ? (
-                <RecommendationCard
-                  recommendation={topRecommendation}
-                  branch={branchesById.get(topRecommendation.branch_id)}
-                  resourceType={resourceTypesById.get(topRecommendation.resource_id)}
-                />
-              ) : (
-                <EmptyState
-                  title="Рекомендаций не сформировано"
-                  description="Для выбранной области и периода превышений сверх группы аналогов не выявлено."
-                />
-              )}
-            </article>
-          </div>
+          <details className="section-disclosure overview-supporting">
+            <summary>Приоритетная рекомендация</summary>
+            <div className="disclosure-content">
+              <Link to="/analytics?tab=recommendations" className="text-action">Все рекомендации →</Link>
+              {topRecommendationQuery.isPending ? <p className="meta-note">Загрузка рекомендаций…</p>
+                : topRecommendationQuery.isError ? <ErrorState error={topRecommendationQuery.error} title="Не удалось загрузить рекомендацию" onRetry={() => void topRecommendationQuery.refetch()} />
+                : topRecommendation ? <RecommendationCard recommendation={topRecommendation} branch={branchesById.get(topRecommendation.branch_id)} resourceType={resourceTypesById.get(topRecommendation.resource_id)} />
+                : <EmptyState title="Рекомендаций не сформировано" description="Для выбранной области и периода превышений сверх группы аналогов не выявлено." />}
+            </div>
+          </details>
+          <details className="section-disclosure overview-supporting">
+            <summary>Качество данных и методика</summary>
+            <p className="meta-note">Полные данные: {dashboard.complete_count} из {dashboard.total_count} отчётов · Методика расчёта: {dashboard.methodology_version} · Ревизия данных: {dashboard.source_revision}</p>
+            <StatusBadge tone={QUALITY_TONES[dashboard.quality]}>{QUALITY_LABELS[dashboard.quality]}</StatusBadge>
+          </details>
         </>
       ) : null}
-
-      <LeaderboardSection
-        mode="compact"
-        scope={scope}
-        user={user}
-        branches={branches}
-        regions={regions}
-        settlements={settlements}
-        resourceTypes={resourceTypes}
-        filters={effectiveLeaderboardFilters}
-        onFiltersChange={handleLeaderboardFiltersChange}
-      />
+      <details className="section-disclosure overview-supporting">
+        <summary>Краткий рейтинг отделений</summary>
+        <div className="disclosure-content"><LeaderboardSection
+          mode="compact" scope={scope} user={user} branches={branches} regions={regions}
+          settlements={settlements} resourceTypes={resourceTypes} filters={effectiveLeaderboardFilters}
+          onFiltersChange={handleLeaderboardFiltersChange}
+        /></div>
+      </details>
     </div>
   );
 }

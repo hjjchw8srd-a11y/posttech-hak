@@ -849,6 +849,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     const user = userEvent.setup();
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
     const openDelete = () => screen.getByRole("button", { name: `Удалить оборудование: ${EQUIPMENT_1.name}` });
+    await user.click(await screen.findByRole("tab", { name: "Оборудование" }));
     await screen.findByRole("button", { name: `Удалить оборудование: ${EQUIPMENT_1.name}` });
     await user.click(openDelete());
     await user.click(screen.getByRole("button", { name: /^Отмена$/ }));
@@ -884,6 +885,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     cleanup();
     setupCommonHandlers(EMPLOYEE_USER);
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Оборудование" }));
     await screen.findByRole("button", { name: "Карточка / параметры" });
     expect(screen.queryByRole("button", { name: /Удалить оборудование:/ })).not.toBeInTheDocument();
 
@@ -902,6 +904,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
       within(branchSection).queryByRole("button", { name: "Сохранить параметры" }),
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole("tab", { name: "Оборудование" }));
     await user.click(screen.getByRole("button", { name: "Карточка / параметры" }));
     const eqInput = await screen.findByLabelText("Мощность котла, кВт");
     await user.type(eqInput, "120");
@@ -948,6 +951,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     });
 
     await user.click(await screen.findByRole("link", { name: "170000" }));
+    await user.click(await screen.findByRole("tab", { name: "Оборудование" }));
     await user.click(await screen.findByRole("button", { name: "Добавить оборудование" }));
 
     await user.type(screen.getByLabelText("Наименование *"), "Новый теплосчётчик");

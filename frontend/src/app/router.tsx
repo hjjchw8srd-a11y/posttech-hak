@@ -62,7 +62,11 @@ function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {
     },
     {
       path: "rating",
-      element: pages.rating ?? <ModulePlaceholderPage sectionKey="rating" />,
+      element: (
+        <RequireSection section="rating">
+          {pages.rating ?? <ModulePlaceholderPage sectionKey="rating" />}
+        </RequireSection>
+      ),
     },
     {
       path: "reports",

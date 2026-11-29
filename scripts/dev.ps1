@@ -134,9 +134,15 @@ try {
     $seedMain = Join-Path $ProjectRoot 'backend\app\seed\dataset.py'
     $stateFile = Join-Path $ProjectRoot 'data\demo-state.json'
     $backupFile = Join-Path $ProjectRoot 'data\demo-state.backup.json'
+    $datasetIndex = Join-Path $ProjectRoot 'data\dataset-2.1.zip'
     $seedArgs = @('-m', 'app.seed.dataset')
+    $usePostgresMetadata = $env:OPS_METADATA_RUNTIME -match '^(true|1|yes|on|y|t)$'
 
-    if (Test-Path $seedMain) {
+    if ($usePostgresMetadata -and (-not (Test-Path $datasetIndex))) {
+        throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'
+    }
+
+    if (-not $usePostgresMetadata -and (Test-Path $seedMain)) {
         if ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))) {
             Write-Host '==> Подготовка данных ОПС из поставки 2.1'
             if ($null -ne $SeedCommandRunner) {
@@ -170,7 +176,7 @@ try {
             BACKEND_HOST = $normalizedHost
             BACKEND_PORT = "$BackendPort"
             FRONTEND_ORIGIN = $frontendUrl
-            DATASET_INDEX = (Join-Path $ProjectRoot 'data\dataset-2.1.zip')
+            DATASET_INDEX = $datasetIndex
         }
     }
 
@@ -183,6 +189,7 @@ try {
             VITE_FRONTEND_HOST = $normalizedHost
             VITE_FRONTEND_PORT = "$FrontendPort"
             VITE_DATASET_VERSION = '2.1'
+            OPS_METADATA_DSN = ''
         }
     }
 

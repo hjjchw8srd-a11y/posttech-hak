@@ -138,11 +138,11 @@ const MANAGER_USER: UserPayload = {
   active: true,
 };
 
-function setupCommonCatalogHandlers() {
+function setupCommonCatalogHandlers(user = MANAGER_USER) {
   return [
     http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
     http.get("/api/v1/auth/me", () =>
-      HttpResponse.json(MANAGER_USER, { headers: { ETag: '"1"' } }),
+      HttpResponse.json(user, { headers: { ETag: '"1"' } }),
     ),
     http.get("/api/v1/notifications", () =>
       HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0, revision: 1 }),
@@ -185,6 +185,78 @@ function setupCommonCatalogHandlers() {
     ),
   ];
 }
+
+it("loads a staff member's own forecast at the latest available month without loading the leaderboard", async () => {
+  const leaderboardRequest = vi.fn(() => new HttpResponse(null, { status: 403 }));
+  server.use(
+    ...setupCommonCatalogHandlers({
+      ...MANAGER_USER,
+      role_code: "employee",
+      primary_branch_id: BRANCH_1.id,
+    }),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json({
+      branch_code: "OPS-0304",
+      dataset_version: "2.1",
+      months: ["2025-11", "2025-12"],
+      passport: {},
+      items: [
+        { resource: "gas", unit: "m3", actual: "0", cost_rub: "0", forecast: "34.2", forecast_source: "gas" },
+        { resource: "personnel", unit: "RUB", actual: "114223.69", cost_rub: "114223.69", forecast: null, forecast_source: null },
+      ],
+    })),
+    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
+    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
+    http.get("/api/v1/leaderboard", leaderboardRequest),
+  );
+
+  renderAnalyticsApp(["/"]);
+  const panel = (await screen.findByRole("heading", { name: "Факт и прогноз ОПС OPS-0304" }))
+    .closest("section")!;
+  expect(screen.getByLabelText("Период")).toHaveValue("2025-12");
+  expect(within(panel).getByText("0 м³")).toBeInTheDocument();
+  expect(within(panel).getByText("34,2 м³")).toBeInTheDocument();
+  expect(within(panel).getByText("Нет прогноза")).toBeInTheDocument();
+  expect(screen.queryByText("Краткий рейтинг отделений")).not.toBeInTheDocument();
+  expect(leaderboardRequest).not.toHaveBeenCalled();
+});
+
+it("confirms receipt data before forecasting and renders the returned month and volume", async () => {
+  const quote = {
+    resource_type_id: RESOURCE_ELEC.id, month: "2025-12", quantity: "0", cost_rub: "124.55", version: 1,
+  };
+  const save = vi.fn(async ({ request }: { request: Request }) => {
+    expect(await request.json()).toEqual({ quantity: "0", cost_rub: "124.55" });
+    return HttpResponse.json(quote);
+  });
+  const calculate = vi.fn(() => HttpResponse.json({
+    month: "2026-01", quantity: "34.2", unit: "kwh", cost_rub: "120.22", reason: null,
+  }));
+  server.use(
+    ...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json(null)),
+    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
+    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipts`, () => HttpResponse.json([])),
+    http.put(`/api/v1/branches/${BRANCH_1.id}/receipts/${RESOURCE_ELEC.id}`, save),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipt-forecast`, calculate),
+  );
+  const user = userEvent.setup();
+  renderAnalyticsApp(["/"]);
+  await user.click(await screen.findByText("Квитанция за месяц"));
+
+  const cost = await screen.findByRole("textbox", { name: "Начислено, ₽" });
+  await user.type(cost, "124,55");
+  await user.type(screen.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }), "0");
+  const forecast = screen.getByRole("button", { name: "Рассчитать прогноз на следующий месяц" });
+  expect(forecast).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Подтвердить данные квитанции" }));
+  await screen.findByText("Данные квитанции сохранены.");
+  await user.click(screen.getByRole("button", { name: "Рассчитать прогноз на следующий месяц" }));
+  expect(await screen.findByText("Прогноз на 2026-01")).toBeInTheDocument();
+  expect(screen.getByText(/34,2 кВт·ч/)).toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(calculate).toHaveBeenCalledTimes(1);
+});
 
 function renderAnalyticsApp(initialEntries: string[]) {
   const apiClient = createApiClient({ retryDelaysMs: [0, 0] });

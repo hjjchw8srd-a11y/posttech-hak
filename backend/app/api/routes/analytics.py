@@ -43,14 +43,21 @@ def get_branch_dataset(
         AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))
     ],
     uow: Annotated[JsonUnitOfWork, Depends(get_uow)],
-    month: Annotated[str, Query(pattern=MONTH_QUERY_PATTERN)] = "2025-12",
+    clock: Annotated[Clock, Depends(get_clock)],
+    month: Annotated[str | None, Query(pattern=MONTH_QUERY_PATTERN)] = None,
 ) -> DatasetBranchDTO | None:
-    if not auth.scope.allows_branch_id(branch_id):
+    if not auth.scope.allows_branch_id(branch_id) or not any(
+        branch.id == branch_id and branch.archived_at is None for branch in auth.snapshot.branches
+    ):
         raise NotFoundError("BRANCH_NOT_FOUND", "Отделение не найдено.")
     base = uow.dataset_base
     view = base.branch_view(branch_id) if base else None
     if view is None:
         return None
+    months = sorted(view["months"])
+    current_month = clock.now().strftime("%Y-%m")
+    if month is None:
+        month = next((value for value in reversed(months) if value < current_month), current_month)
     stored = view["months"].get(month, {})
     date = f"{month}-01"
     passport = view["passport"] | next(
@@ -89,7 +96,7 @@ def get_branch_dataset(
     return DatasetBranchDTO(
         branch_code=view["branch_code"],
         dataset_version="2.1",
-        months=sorted(view["months"]),
+        months=months,
         passport=passport,
         items=items,
     )

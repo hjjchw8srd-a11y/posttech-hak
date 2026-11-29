@@ -18,6 +18,7 @@ data/demo-state.json
 data/demo-state.backup.json
 data/demo-state.*.tmp
 data/state.lock
+*.postgres-overlay/
 data/dataset-2.1.zip
 data/media/*
 !data/media/.gitkeep

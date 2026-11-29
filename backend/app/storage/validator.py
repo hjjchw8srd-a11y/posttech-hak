@@ -189,6 +189,23 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     ensure_unique_ids(snapshot.import_previews, "import_previews")
     ensure_unique_ids(snapshot.idempotency_records, "idempotency_records")
     media_ids = ensure_unique_ids(snapshot.media, "media")
+    ensure_unique_ids(snapshot.monthly_receipts, "monthly_receipts")
+    ensure_unique_key(
+        [(item.branch_id, item.resource_type_id, item.month) for item in snapshot.monthly_receipts],
+        "DUPLICATE_RECEIPT",
+        "За этот месяц уже есть квитанция по ресурсу.",
+    )
+    for receipt in snapshot.monthly_receipts:
+        if (
+            receipt.branch_id not in branch_ids
+            or receipt.resource_type_id not in resource_type_ids
+            or not MONTH_PATTERN.fullmatch(receipt.month)
+            or (receipt.quantity is None and receipt.cost_rub is None)
+        ):
+            raise ValidationDomainError("INVALID_RECEIPT", "Некорректные сведения о квитанции.")
+        for amount in (receipt.quantity, receipt.cost_rub):
+            if amount is not None:
+                require_strict_decimal(amount, "INVALID_RECEIPT", "Некорректная сумма или объём.")
 
     role_codes = {role.code for role in snapshot.roles}
     ensure_unique_key([role.code for role in snapshot.roles], "DUPLICATE_ROLE", "Дубль кода роли.")

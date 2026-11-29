@@ -104,7 +104,11 @@ export function ReportsPage() {
     };
   }, []);
 
-  const dataset = parseDataset(searchParams.get("dataset"));
+  const canExportRating = user?.role_code === "network_owner";
+  const requestedDataset = parseDataset(searchParams.get("dataset"));
+  const dataset = requestedDataset === "leaderboard" && !canExportRating
+    ? "consumption"
+    : requestedDataset;
   const format = parseFormat(searchParams.get("format"));
   const monthParam = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
   const regionParam = searchParams.get("region_id") ?? "";
@@ -453,7 +457,9 @@ export function ReportsPage() {
                   });
                 }}
               >
-                {(Object.keys(EXPORT_DATASET_LABELS) as ExportDataset[]).map((key) => (
+                {(Object.keys(EXPORT_DATASET_LABELS) as ExportDataset[])
+                  .filter((key) => key !== "leaderboard" || canExportRating)
+                  .map((key) => (
                   <option key={key} value={key}>
                     {EXPORT_DATASET_LABELS[key]}
                   </option>

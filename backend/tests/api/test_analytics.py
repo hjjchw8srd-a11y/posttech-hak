@@ -314,14 +314,14 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
                 f"/api/v1/leaderboard?level=region&month=2026-10&resource_id=electricity"
                 f"&metric=intensity_area&cohort_branch_id={own_branch.id}&region_id={foreign_region_id}"
             ).status_code
-            == 404
+            == 403
         )
         assert (
             client.get(
                 f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
                 f"&metric=intensity_area&cohort_branch_id={foreign_branch.id}"
             ).status_code
-            == 404
+            == 403
         )
 
         emp_dash = client.get("/api/v1/analytics/dashboard?month=2026-10")
@@ -332,6 +332,5 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
             f"/api/v1/leaderboard?level=country&month=2026-10&resource_id=electricity"
             f"&metric=intensity_area&cohort_branch_id={employee.branch_ids[0]}"
         )
-        assert emp_board.status_code == 200
-        assert emp_board.json()["status"] == "insufficient"
-        assert emp_board.json()["eligible_count"] == 1
+        assert emp_board.status_code == 403
+        assert client.get("/api/v1/leaderboard/methodology").status_code == 403

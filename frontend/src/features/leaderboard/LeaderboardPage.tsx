@@ -6,6 +6,7 @@ import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { useAuth } from "../auth/authContext";
 import { DEFAULT_ANALYTICS_MONTH, isValidIsoMonth } from "../analytics/analyticsApi";
+import { useBranchDataset } from "../analytics/branchDataset";
 import "../analytics/analytics-layout.css";
 import {
   fetchAllBranches,
@@ -84,7 +85,10 @@ export function LeaderboardPage() {
     enabled: Boolean(user),
   });
 
-  const rawMonth = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
+  const datasetBranch = branchesQuery.data?.items.find((branch) => branch.dataset_code);
+  const datasetCalendar = useBranchDataset(datasetBranch?.id);
+  const defaultMonth = datasetCalendar.data?.months.at(-1) ?? DEFAULT_ANALYTICS_MONTH;
+  const rawMonth = searchParams.get("month") ?? defaultMonth;
   const rawPage = Number(searchParams.get("page") ?? "1");
   const isMonthValid = isValidIsoMonth(rawMonth);
 
@@ -120,7 +124,7 @@ export function LeaderboardPage() {
           setOrDelete("level", patch.level);
         }
         if (patch.month !== undefined) {
-          setOrDelete("month", patch.month || DEFAULT_ANALYTICS_MONTH);
+          setOrDelete("month", patch.month || defaultMonth);
         }
         if (patch.resourceId !== undefined) {
           setOrDelete("resource_id", patch.resourceId);
@@ -149,7 +153,7 @@ export function LeaderboardPage() {
         return next;
       });
     },
-    [setSearchParams],
+    [defaultMonth, setSearchParams],
   );
 
   if (!user) {
@@ -175,14 +179,14 @@ export function LeaderboardPage() {
               type="button"
               className="secondary-button"
               onClick={() => {
-                handleFiltersChange({ month: DEFAULT_ANALYTICS_MONTH, page: 1 });
+                handleFiltersChange({ month: defaultMonth, page: 1 });
               }}
             >
               Сбросить месяц
             </button>
           </div>
         </div>
-      ) : (
+      ) : datasetBranch && datasetCalendar.isPending && !searchParams.has("month") ? null : (
         <LeaderboardSection
           mode="full"
           scope={scope}

@@ -54,6 +54,7 @@ export const UNIT_LABELS: Readonly<Record<CostPartSchema["unit"], string>> = {
 };
 
 const REASON_LABELS: Readonly<Record<string, string>> = {
+  peer_wider_area_band: "Ориентир по аналогам с тем же графиком и площадью от ½ до 2 площадей этого ОПС",
   anomaly_detected: "Обнаружено отклонение потребления",
   estimated_reading: "Показание расчётное: нужны фактические показания",
   overdue_maintenance: "Просрочено техническое обслуживание",

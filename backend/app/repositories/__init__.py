@@ -21,6 +21,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NetworkRecord,
     NotFoundError,
     NotificationRecord,
@@ -78,6 +79,7 @@ class MutableSnapshotState:
     idempotency_records: list[IdempotencyRecord]
     media: list[MediaRecord]
     networks: list[NetworkRecord]
+    monthly_receipts: list[MonthlyReceiptRecord]
     dirty: bool = field(default=False)
     closed: bool = field(default=False)
 
@@ -123,6 +125,7 @@ class MutableSnapshotState:
             import_previews=list(snapshot.import_previews),
             idempotency_records=list(snapshot.idempotency_records),
             media=list(snapshot.media),
+            monthly_receipts=list(snapshot.monthly_receipts),
         )
 
     def to_snapshot(self, revision_override: int | None = None) -> ReadSnapshot:
@@ -159,6 +162,7 @@ class MutableSnapshotState:
             import_previews=tuple(self.import_previews),
             idempotency_records=tuple(self.idempotency_records),
             media=tuple(self.media),
+            monthly_receipts=tuple(self.monthly_receipts),
         )
 
 

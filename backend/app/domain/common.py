@@ -575,6 +575,20 @@ class IdempotencyRecord:
 
 
 @dataclass(frozen=True)
+class MonthlyReceiptRecord:
+    id: UUID
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    branch_id: UUID
+    resource_type_id: UUID
+    month: str
+    quantity: Decimal | None
+    cost_rub: Decimal | None
+
+
+@dataclass(frozen=True)
 class NetworkRecord:
     id: UUID
     name: str
@@ -614,6 +628,7 @@ class ReadSnapshot:
     idempotency_records: tuple[IdempotencyRecord, ...]
     media: tuple[MediaRecord, ...]
     networks: tuple[NetworkRecord, ...] = ()
+    monthly_receipts: tuple[MonthlyReceiptRecord, ...] = ()
     dataset_rounding: (
         Mapping[tuple[UUID, UUID, str], tuple[Decimal, Decimal, Decimal, Decimal]] | None
     ) = None

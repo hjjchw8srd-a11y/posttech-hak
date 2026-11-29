@@ -2,7 +2,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from typing import Self
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     state_file: Path | None = None
     dataset_index: Path | None = None
+    forecast_python: Path | None = None
+    forecast_features_dir: Path | None = None
+    ops_metadata_runtime: bool = False
+    ops_metadata_dsn: SecretStr | None = None
     media_dir: Path | None = None
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"
@@ -41,6 +45,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def resolve_storage_paths(self) -> Self:
+        if self.ops_metadata_runtime and (
+            self.ops_metadata_dsn is None or not self.ops_metadata_dsn.get_secret_value().strip()
+        ):
+            raise ValueError("Для PostgreSQL требуется OPS_METADATA_DSN.")
         base_dir = self.test_data_dir if self.test_data_dir is not None else self.data_dir
         self.data_dir = base_dir
         if self.test_data_dir is not None:

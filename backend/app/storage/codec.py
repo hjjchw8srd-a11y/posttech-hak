@@ -28,6 +28,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NetworkRecord,
     NotificationKind,
     NotificationRecord,
@@ -81,6 +82,7 @@ COLLECTION_NAMES = (
     "import_previews",
     "idempotency_records",
     "media",
+    "monthly_receipts",
 )
 
 
@@ -526,6 +528,21 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 }
                 for item in snapshot.idempotency_records
             ],
+            "monthly_receipts": [
+                {
+                    **serialize_base(item),
+                    "branch_id": str(item.branch_id),
+                    "resource_type_id": str(item.resource_type_id),
+                    "month": item.month,
+                    "quantity": (
+                        None if item.quantity is None else format_decimal_str(item.quantity)
+                    ),
+                    "cost_rub": (
+                        None if item.cost_rub is None else format_decimal_str(item.cost_rub)
+                    ),
+                }
+                for item in snapshot.monthly_receipts
+            ],
             "media": [
                 {
                     **serialize_base(item),
@@ -602,7 +619,10 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
             "STORAGE_CORRUPTED", "Набор коллекций снимка не соответствует модели данных."
         )
     require_keys(
-        collections, set(COLLECTION_NAMES), "collections", optional=frozenset({"networks"})
+        collections,
+        set(COLLECTION_NAMES) - {"monthly_receipts"},
+        "collections",
+        optional=frozenset({"networks", "monthly_receipts"}),
     )
     for name in collections:
         if not isinstance(collections[name], list):
@@ -652,6 +672,9 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         _decode_idempotency(item) for item in collections["idempotency_records"]
     )
     media = tuple(_decode_media(item) for item in collections["media"])
+    receipts = tuple(
+        _decode_monthly_receipt(item) for item in collections.get("monthly_receipts", ())
+    )
 
     return ReadSnapshot(
         schema_version=schema_version,
@@ -686,6 +709,38 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         import_previews=import_previews,
         idempotency_records=idempotency_records,
         media=media,
+        monthly_receipts=receipts,
+    )
+
+
+def _decode_monthly_receipt(item: Any) -> MonthlyReceiptRecord:
+    collection = "monthly_receipts"
+    record_id, version, created_at, updated_at, archived_at = parse_base_fields(item, collection)
+    require_keys(
+        item,
+        {
+            "id", "version", "created_at", "updated_at", "archived_at",
+            "branch_id", "resource_type_id", "month", "quantity", "cost_rub",
+        },
+        collection,
+    )
+    return MonthlyReceiptRecord(
+        id=record_id,
+        version=version,
+        created_at=created_at,
+        updated_at=updated_at,
+        archived_at=archived_at,
+        branch_id=parse_uuid(item["branch_id"], f"{collection}.branch_id"),
+        resource_type_id=parse_uuid(item["resource_type_id"], f"{collection}.resource_type_id"),
+        month=parse_str(item["month"], f"{collection}.month"),
+        quantity=(
+            None if item["quantity"] is None
+            else parse_decimal(item["quantity"], f"{collection}.quantity")
+        ),
+        cost_rub=(
+            None if item["cost_rub"] is None
+            else parse_decimal(item["cost_rub"], f"{collection}.cost_rub")
+        ),
     )
 
 

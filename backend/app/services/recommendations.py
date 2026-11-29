@@ -65,6 +65,7 @@ class PeerBaselineResult:
     is_anomaly: bool
     peer_count: int
     reason: str | None
+    wider_area_band: bool = False
 
 
 @dataclass(frozen=True)
@@ -190,6 +191,8 @@ def row_unit_intensity(row: ResourceConsumptionRow, branch: BranchRecord) -> Dec
 def compute_peer_baselines(
     rows: list[ResourceConsumptionRow],
     snapshot: ReadSnapshot,
+    *,
+    wider_area_for: UUID | None = None,
 ) -> dict[tuple[UUID, UUID], PeerBaselineResult]:
     branches_by_id = {b.id: b for b in snapshot.branches}
     branch_types_by_id = {bt.id: bt for bt in snapshot.branch_types}
@@ -239,6 +242,18 @@ def compute_peer_baselines(
 
         group_entries = pool.get((cohort.comparison_key(), row.resource_type_id), [])
         peer_values = [val for bid, val in group_entries if bid != row.branch_id]
+        wider_area_band = False
+        if row.branch_id == wider_area_for and len(peer_values) < MIN_PEERS:
+            matching = cohort.comparison_key()[:-1]
+            peer_values = [
+                value
+                for (key, resource_id), entries in pool.items()
+                if key[:-1] == matching and resource_id == row.resource_type_id
+                for branch_id, value in entries
+                if branch_id != row.branch_id
+                and branch.area_m2 / 2 <= branches_by_id[branch_id].area_m2 <= branch.area_m2 * 2
+            ]
+            wider_area_band = True
         if len(peer_values) < MIN_PEERS:
             results[(row.branch_id, row.resource_type_id)] = PeerBaselineResult(
                 expected=None,
@@ -268,13 +283,16 @@ def compute_peer_baselines(
 
         diff = row.quantity - expected
         deviation_pct = (Decimal("100") * diff) / expected
-        is_anomaly = deviation_pct > ANOMALY_THRESHOLD_PCT and diff > Decimal("0")
+        is_anomaly = (
+            not wider_area_band and deviation_pct > ANOMALY_THRESHOLD_PCT and diff > Decimal("0")
+        )
         results[(row.branch_id, row.resource_type_id)] = PeerBaselineResult(
             expected=expected,
             deviation_pct=deviation_pct,
             is_anomaly=is_anomaly,
             peer_count=len(peer_values),
             reason=None,
+            wider_area_band=wider_area_band,
         )
 
     return results

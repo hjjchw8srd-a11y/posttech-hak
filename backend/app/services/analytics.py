@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -10,6 +10,7 @@ from app.domain.access import (
     authorize_role_action,
     resolve_scoped_branch_ids,
 )
+from app.domain.access_scope import AccessScope
 from app.domain.calculations import (
     ConsumptionReport,
     adjacent_months,
@@ -22,6 +23,7 @@ from app.domain.calculations import (
 from app.domain.common import (
     QualityStatus,
     ReadSnapshot,
+    RoleCode,
     TaskStatus,
     ValidationDomainError,
 )
@@ -265,6 +267,9 @@ class AnalyticsService:
             baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
             expected_val = baseline.expected if baseline is not None else None
             deviation_val = baseline.deviation_pct if baseline is not None else None
+            reason = row.reason
+            if reason is None and baseline and auth.scope.role_code == RoleCode.EMPLOYEE:
+                reason = "peer_wider_area_band" if baseline.wider_area_band else baseline.reason
             rows.append(
                 ConsumptionDTO(
                     branch_id=row.branch_id,
@@ -297,7 +302,7 @@ class AnalyticsService:
                         else None
                     ),
                     quality=row.quality,
-                    reason=row.reason,
+                    reason=reason,
                 )
             )
 
@@ -516,7 +521,7 @@ class AnalyticsService:
     @staticmethod
     def _evaluate_slice(
         snapshot: ReadSnapshot,
-        scope: Any,
+        scope: AccessScope,
         *,
         month: str,
         branch_id: UUID | None,
@@ -534,13 +539,34 @@ class AnalyticsService:
         )
         resolve_resource_type(snapshot, resource_id)
 
+        peer_scope = scope
+        employee_branch_id = (
+            scope.primary_branch_id if scope.role_code == RoleCode.EMPLOYEE else None
+        )
+        if employee_branch_id in filtered_branch_ids:
+            own_branch = next(
+                branch for branch in snapshot.branches if branch.id == employee_branch_id
+            )
+            if own_branch.network_id is not None:
+                peer_scope = replace(
+                    scope,
+                    allowed_branch_ids=frozenset(
+                        branch.id
+                        for branch in snapshot.branches
+                        if branch.network_id == own_branch.network_id and branch.archived_at is None
+                    ),
+                )
         full_scoped_report = build_consumption_report(
             snapshot,
-            scope,
+            peer_scope,
             month=month,
             resource_id=resource_id,
         )
-        baselines = compute_peer_baselines(list(full_scoped_report.rows), snapshot)
+        baselines = compute_peer_baselines(
+            list(full_scoped_report.rows),
+            snapshot,
+            wider_area_for=employee_branch_id,
+        )
 
         filtered_report = build_consumption_report(
             snapshot,
@@ -560,7 +586,11 @@ class AnalyticsService:
             snapshot=snapshot,
             filtered_branch_ids=filtered_branch_ids,
             filtered_report=filtered_report,
-            baselines=baselines,
+            baselines={
+                key: baseline
+                for key, baseline in baselines.items()
+                if key[0] in filtered_branch_ids
+            },
             candidates=candidates,
         )
 

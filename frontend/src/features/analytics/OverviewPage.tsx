@@ -34,6 +34,9 @@ import {
   UNIT_LABELS,
 } from "./analyticsApi";
 import { RecommendationCard } from "./RecommendationCard";
+import { useBranchDataset } from "./branchDataset";
+import { DatasetForecast } from "./DatasetForecast";
+import { ReceiptPanel } from "./ReceiptPanel";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
 
@@ -65,13 +68,12 @@ export function OverviewPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const monthParam = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
+  const requestedMonth = searchParams.get("month");
+  const employeeBranchId = user?.role_code === "employee" ? user.primary_branch_id : null;
   const regionParam = searchParams.get("region_id") ?? "";
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
   const resourceParam = searchParams.get("resource_id") ?? "";
-
-  const isMonthValid = isValidIsoMonth(monthParam);
 
   const scope = useMemo(
     () => ({
@@ -111,6 +113,18 @@ export function OverviewPage() {
     [settlementsQuery.data?.items],
   );
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
+  const datasetBranch = branches.find((branch) => branch.dataset_code);
+  const datasetCalendar = useBranchDataset(employeeBranchId ?? datasetBranch?.id);
+  const latestDatasetMonth = datasetCalendar.data?.months.at(-1);
+  const defaultMonth = latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
+  const monthParam = requestedMonth ?? defaultMonth;
+  const isMonthValid = isValidIsoMonth(monthParam);
+  const resolvingDefaultMonth = requestedMonth === null &&
+    (branchesQuery.isPending || (Boolean(employeeBranchId ?? datasetBranch) && datasetCalendar.isPending));
+  const employeeDataset = useBranchDataset(
+    employeeBranchId && isMonthValid && !resolvingDefaultMonth ? employeeBranchId : undefined,
+    requestedMonth === null ? undefined : monthParam,
+  );
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
     [resourceTypesQuery.data?.items],
@@ -183,7 +197,7 @@ export function OverviewPage() {
   const dashboardQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-dashboard", dashboardFilters),
     queryFn: ({ signal }) => fetchDashboard(client, dashboardFilters, signal),
-    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch,
+    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth,
   });
 
   const recommendationFilters = useMemo(
@@ -203,7 +217,7 @@ export function OverviewPage() {
   const topRecommendationQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-top-recommendation", recommendationFilters),
     queryFn: ({ signal }) => fetchRecommendations(client, recommendationFilters, signal),
-    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch,
+    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth,
   });
 
   const defaultLeaderboardResource = useMemo(
@@ -313,7 +327,7 @@ export function OverviewPage() {
               className="field-input"
               value={monthParam}
               onChange={(event) => {
-                updateFilters({ month: event.target.value || DEFAULT_ANALYTICS_MONTH });
+                updateFilters({ month: event.target.value || defaultMonth });
               }}
             />
           </div>
@@ -485,7 +499,7 @@ export function OverviewPage() {
             </div>
             {dashboard.total_cost_rub === null ? <p className="overview-data-note">
               <span className="inline-quality">Неполный итог: нет подтверждённых расходов по {dashboard.total_count - dashboard.complete_count} из {dashboard.total_count} записей.</span>{" "}
-              <Link to="/analytics?tab=consumption" className="text-action">Проверить данные</Link>
+              <Link to={`/analytics?tab=consumption&month=${monthParam}`} className="text-action">Проверить данные</Link>
             </p> : null}
             {dashboard.attention.length === 0 ? (
               <EmptyState title="Приоритетных отклонений нет" description="В выбранной области и периоде объекты для срочного внимания не выявлены." />
@@ -537,7 +551,8 @@ export function OverviewPage() {
                   <thead><tr><th>Месяц</th><th className="num-cell">Полная стоимость, ₽</th><th className="num-cell">Известно по данным, ₽</th><th>Качество</th></tr></thead>
                   <tbody>{dashboard.dynamics.map((period) => <tr key={period.month}>
                     <td>{period.month}</td><td className="num-cell">{formatCurrencyValue(period.cost_rub)}</td>
-                    <td className="num-cell">{formatCurrencyValue(period.known_total_rub)}</td>
+                    <td className="num-cell">{period.quality === "insufficient" && Number(period.known_total_rub) === 0
+                      ? "—" : formatCurrencyValue(period.known_total_rub)}</td>
                     <td><StatusBadge tone={QUALITY_TONES[period.quality]}>{QUALITY_LABELS[period.quality]}</StatusBadge></td>
                   </tr>)}</tbody>
                 </table></div>
@@ -547,11 +562,13 @@ export function OverviewPage() {
           <details className="section-disclosure overview-supporting">
             <summary>Приоритетная рекомендация</summary>
             <div className="disclosure-content">
-              <Link to="/analytics?tab=recommendations" className="text-action">Все рекомендации →</Link>
+              <Link to={`/analytics?tab=recommendations&month=${monthParam}`} className="text-action">Все рекомендации →</Link>
               {topRecommendationQuery.isPending ? <p className="meta-note">Загрузка рекомендаций…</p>
                 : topRecommendationQuery.isError ? <ErrorState error={topRecommendationQuery.error} title="Не удалось загрузить рекомендацию" onRetry={() => void topRecommendationQuery.refetch()} />
                 : topRecommendation ? <RecommendationCard recommendation={topRecommendation} branch={branchesById.get(topRecommendation.branch_id)} resourceType={resourceTypesById.get(topRecommendation.resource_id)} />
-                : <EmptyState title="Рекомендаций не сформировано" description="Для выбранной области и периода превышений сверх группы аналогов не выявлено." />}
+                : <EmptyState title="Рекомендаций не сформировано" description={dashboard.quality === "complete"
+                  ? "За этот период нет рекомендаций по рассчитанным отклонениям."
+                  : "Проверьте полноту показаний за выбранный месяц."} />}
             </div>
           </details>
           <details className="section-disclosure overview-supporting">
@@ -561,14 +578,25 @@ export function OverviewPage() {
           </details>
         </>
       ) : null}
-      <details className="section-disclosure overview-supporting">
+      {employeeBranchId && isMonthValid && !resolvingDefaultMonth ? (
+        employeeDataset.isError ? <ErrorState error={employeeDataset.error} onRetry={() => void employeeDataset.refetch()} />
+          : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
+          : null
+      ) : null}
+      {latestDatasetMonth && monthParam > latestDatasetMonth && dashboard?.quality === "insufficient" ? (
+        <Link to={`/?${new URLSearchParams({ ...Object.fromEntries(searchParams), month: latestDatasetMonth })}`}>
+          Открыть последний месяц датасета ({latestDatasetMonth})
+        </Link>
+      ) : null}
+      {employeeBranchId ? <ReceiptPanel branchId={employeeBranchId} scope={scope} resources={resourceTypes} /> : null}
+      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
         <summary>Краткий рейтинг отделений</summary>
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}
           settlements={settlements} resourceTypes={resourceTypes} filters={effectiveLeaderboardFilters}
           onFiltersChange={handleLeaderboardFiltersChange}
         /></div>
-      </details>
+      </details> : null}
     </div>
   );
 }

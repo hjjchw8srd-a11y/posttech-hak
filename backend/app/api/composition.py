@@ -11,6 +11,7 @@ from app.api.routes.imports import router as imports_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.api.routes.maintenance import router as maintenance_router
 from app.api.routes.media import router as media_router
+from app.api.routes.receipts import router as receipts_router
 from app.api.routes.resources import router as resources_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
@@ -18,6 +19,7 @@ from app.domain.clock import SystemClock
 from app.services.leaderboard import AnalyticsReportingService
 from app.storage.dataset_base import DatasetBase
 from app.storage.json_uow import JsonUnitOfWork
+from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 API_V1_ROUTERS = (
     auth_router,
@@ -29,6 +31,7 @@ API_V1_ROUTERS = (
     resources_router,
     maintenance_router,
     imports_router,
+    receipts_router,
     exports_router,
     analytics_router,
     leaderboard_router,
@@ -41,13 +44,23 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
 
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
-    if settings.dataset_index is not None:
+    if settings.dataset_index is not None or settings.ops_metadata_runtime:
         assert settings.state_file is not None
-        application.state.uow = JsonUnitOfWork(
+        runtime = None
+        if settings.ops_metadata_runtime:
+            assert settings.ops_metadata_dsn is not None
+            runtime = OpsMetadataRuntime(
+                settings.ops_metadata_dsn.get_secret_value(), settings.state_file,
+            )
+        uow = JsonUnitOfWork(
             settings.state_file,
             clock=application.state.clock,
-            dataset_base=DatasetBase(settings.dataset_index),
+            dataset_base=DatasetBase(settings.dataset_index) if settings.dataset_index else None,
+            ops_metadata=runtime,
         )
+        if runtime is not None:
+            uow.read_snapshot()
+        application.state.uow = uow
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

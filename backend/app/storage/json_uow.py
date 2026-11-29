@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import errno
 import os
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import portalocker
@@ -26,6 +29,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NotFoundError,
     NotificationRecord,
     ReadingRecord,
@@ -69,6 +73,9 @@ from app.repositories import (
 from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
 from app.storage.dataset_base import DatasetBase
 from app.storage.validator import validate_snapshot, validate_snapshot_for_write
+
+if TYPE_CHECKING:
+    from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 MAX_SNAPSHOT_BYTES = 25 * 1024 * 1024
 DEFAULT_LOCK_TIMEOUT_SECONDS = 5.0
@@ -324,6 +331,9 @@ class JsonTransaction(UnitOfWorkTransaction):
         self._tariffs = SnapshotCollectionRepository[TariffRecord](
             self._state, "tariffs", allow_branch_child
         )
+        self.monthly_receipts = SnapshotCollectionRepository[MonthlyReceiptRecord](
+            self._state, "monthly_receipts", allow_branch_child, archivable=False
+        )
         self._visitor_statistics = SnapshotCollectionRepository[VisitorRecord](
             self._state, "visitor_statistics", allow_branch_child
         )
@@ -565,6 +575,7 @@ class JsonUnitOfWork(UnitOfWork):
         max_snapshot_bytes: int = MAX_SNAPSHOT_BYTES,
         crash_before_replace_hook: Callable[[Path], None] | None = None,
         dataset_base: DatasetBase | None = None,
+        ops_metadata: OpsMetadataRuntime | None = None,
     ) -> None:
         self._state_file = state_file
         self._clock = clock or SystemClock()
@@ -572,12 +583,16 @@ class JsonUnitOfWork(UnitOfWork):
         self._max_snapshot_bytes = max_snapshot_bytes
         self._crash_before_replace_hook = crash_before_replace_hook
         self._dataset_base = dataset_base
+        self._ops_metadata = ops_metadata
         self._cached: tuple[bytes, ReadSnapshot] | None = None
 
     def _load(self) -> ReadSnapshot:
-        if self._dataset_base is None or not self._state_file.exists():
+        if self._ops_metadata is not None:
+            payload = self._ops_metadata.read()
+        elif self._dataset_base is None or not self._state_file.exists():
             return load_and_validate_snapshot(self._state_file, self._dataset_base)
-        payload = self._state_file.read_bytes()
+        else:
+            payload = self._state_file.read_bytes()
         cached = self._cached
         if cached is not None and payload == cached[0]:
             return cached[1]
@@ -631,6 +646,9 @@ class JsonUnitOfWork(UnitOfWork):
                 self._assert_expected_versions(latest, expected_versions)
 
             def commit_payload(payload: bytes) -> None:
+                if self._ops_metadata is not None:
+                    self._ops_metadata.write(payload)
+                    return
                 write_snapshot_payload_atomically(
                     self._state_file,
                     payload,
@@ -652,6 +670,10 @@ class JsonUnitOfWork(UnitOfWork):
         *,
         allow_overwrite: bool = False,
     ) -> ReadSnapshot:
+        if self._ops_metadata is not None:
+            raise ConflictError(
+                "METADATA_DB_INITIALIZED", "Используйте отдельную команду переноса в PostgreSQL."
+            )
         with acquire_file_lock(
             self._state_file,
             exclusive=True,

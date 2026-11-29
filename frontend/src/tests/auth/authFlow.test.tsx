@@ -378,6 +378,11 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     expect(await screen.findByRole("heading", { name: "Обзор" })).toBeInTheDocument();
 
     cleanup();
+    renderAppWithMemoryRouter(["/rating"]);
+    expect(await screen.findByText("Доступ запрещён · 403")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Рейтинг" })).not.toBeInTheDocument();
+
+    cleanup();
     renderAppWithMemoryRouter(["/unknown-section"]);
     expect(await screen.findByText("Не найдено · 404")).toBeInTheDocument();
   });

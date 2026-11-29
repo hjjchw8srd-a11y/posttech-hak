@@ -92,7 +92,7 @@ def predict_saved(frame, resource, directory):
             return frame[KEY].assign(forecast=prediction.clip(min=0))
         if model in ("previous_month", "seasonal_naive", "planned_payroll"):
             return frame[KEY].assign(forecast=baselines(frame, resource)[model])
-    booster = lgb.Booster(model_file=str(directory / f"{resource}.txt"))
+    booster = lgb.Booster(model_str=(directory / f"{resource}.txt").read_text(encoding="utf-8"))
     values = booster.predict(design_matrix(frame, booster.feature_name()), num_threads=4)
     if info["add_local_ml_prediction"]:
         base = ridge_forecast(frame, resource) if "selected" in info else frame.local_ml.fillna(0).clip(lower=0)

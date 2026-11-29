@@ -31,12 +31,12 @@ const STANDARD_USER_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   "readings",
   "maintenance",
   "analytics",
-  "rating",
   "reports",
 ]);
 
 const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   ...STANDARD_USER_SECTIONS,
+  "rating",
   "admin",
 ]);
 

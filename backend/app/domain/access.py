@@ -80,7 +80,7 @@ ALL_AUTHENTICATED_READ = frozenset(
 )
 
 ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
-    RoleCode.EMPLOYEE: ALL_AUTHENTICATED_READ
+    RoleCode.EMPLOYEE: (ALL_AUTHENTICATED_READ - {PermissionAction.LEADERBOARD_READ})
     | frozenset(
         {
             PermissionAction.READING_WRITE,

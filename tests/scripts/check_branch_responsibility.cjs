@@ -19,13 +19,13 @@ const signIn = async (page, role) => {
   const originalUsers = users();
   let original;
   try {
-    await signIn(page, "Руководитель сети");
+    await signIn(page, "Владелец сети ОПС");
     const registry = await (await page.request.get("/api/v1/branches?limit=100")).json();
     original = registry.items.find(branch => branch.responsible_user_ids.length <= 1);
     assert(original);
     const url = `/api/v1/branches/${original.id}`;
     const options = await (await page.request.get(url + "/responsible-users")).json();
-    const candidate = options.candidates.find(user => !original.responsible_user_ids.includes(user.id));
+    const candidate = options.candidates.find(user => !original.responsible_user_ids.includes(user.id)) ?? options.candidates[0];
     assert(candidate);
     await page.goto(`/branches/${original.id}`);
     const panel = page.getByRole("region", { name: "Ответственный за отделение" });

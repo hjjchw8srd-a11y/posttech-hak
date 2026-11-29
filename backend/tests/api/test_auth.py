@@ -6,7 +6,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import jsonschema
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -19,12 +18,16 @@ from app.domain.clock import ensure_utc
 from app.domain.common import (
     ImportPreviewRecord,
     ImportPreviewState,
+    LegacyRoleCode,
+    NetworkRecord,
     RoleCode,
+    SessionRecord,
 )
 from app.main import create_app
 from app.seed.config import DEFAULT_AS_OF_ISO
 from app.seed.generator import build_seed_snapshot
 from app.services.auth import LOGIN_RATE_LIMIT, hash_session_token
+from app.storage.codec import encode_snapshot_bytes
 from app.storage.json_uow import JsonUnitOfWork
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -93,7 +96,7 @@ def test_demo_users_and_login_session_lifecycle(test_settings: Settings) -> None
     )
     admin_scope = AccessScope(
         user_id=first_user.id,
-        role_code=RoleCode.ADMIN,
+        role_code=None,
         scope_revision=1,
         is_global=True,
         allowed_region_ids=frozenset(),
@@ -110,6 +113,10 @@ def test_demo_users_and_login_session_lifecycle(test_settings: Settings) -> None
         demo_users_body = demo_users_resp.json()
         assert_matches_openapi("DemoUsers", demo_users_body)
         returned_ids = {item["id"] for item in demo_users_body["items"]}
+        assert {item["role_code"] for item in demo_users_body["items"]} == {
+            "employee",
+            "network_owner",
+        }
         assert len(returned_ids) == len(snapshot.users)
         assert str(inactive_user.id) not in returned_ids
 
@@ -221,7 +228,7 @@ def test_session_rejection_for_missing_invalid_expired_and_inactive_user(
         target_user = next(item for item in snapshot.users if item.id == employee_id)
         admin_scope = AccessScope(
             user_id=employee_id,
-            role_code=RoleCode.ADMIN,
+            role_code=None,
             scope_revision=target_user.version,
             is_global=True,
             allowed_region_ids=frozenset(),
@@ -338,14 +345,12 @@ def test_login_rate_limit_enforces_30_per_minute_per_ip(test_settings: Settings)
         assert recovered_resp.status_code == 200
 
 
-@pytest.mark.parametrize("role_code", [RoleCode.EMPLOYEE, RoleCode.REGIONAL_MANAGER])
 def test_scope_change_invalidates_user_sessions_and_validated_previews(
     test_settings: Settings,
-    role_code: RoleCode,
 ) -> None:
     app, clock, uow = build_seeded_test_app(test_settings)
-    target_user_id = find_user_by_role(uow, role_code)
-    other_user_id = find_user_by_role(uow, RoleCode.MANAGER)
+    target_user_id = find_user_by_role(uow, RoleCode.EMPLOYEE)
+    other_user_id = find_user_by_role(uow, RoleCode.NETWORK_OWNER)
 
     with TestClient(app) as target_client, TestClient(app) as other_client:
         target_login = target_client.post(
@@ -418,7 +423,7 @@ def test_scope_change_invalidates_user_sessions_and_validated_previews(
         invalidation_time = clock.now()
         admin_scope = AccessScope(
             user_id=other_user_id,
-            role_code=RoleCode.ADMIN,
+            role_code=None,
             scope_revision=1,
             is_global=True,
             allowed_region_ids=frozenset(),
@@ -458,3 +463,185 @@ def test_scope_change_invalidates_user_sessions_and_validated_previews(
         )
         assert validated_after.expires_at == invalidation_time
         assert committed_after.expires_at > invalidation_time
+
+
+def test_owner_access_and_employee_assignment_are_limited_to_network(
+    test_settings: Settings,
+) -> None:
+    app, clock, uow = build_seeded_test_app(test_settings, seed_initial=False)
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
+    employee, owner = snapshot.users
+    own_branch = next(item for item in snapshot.branches if item.id == employee.primary_branch_id)
+    foreign_branch = next(
+        item
+        for item in snapshot.branches
+        if item.id != own_branch.id and item.settlement_id == own_branch.settlement_id
+    )
+    other_network = NetworkRecord(uuid4(), "Вторая тестовая сеть")
+    other_owner = replace(owner, id=uuid4(), network_id=other_network.id)
+    uow.write_initial_snapshot(
+        replace(
+            snapshot,
+            users=(*snapshot.users, other_owner),
+            networks=(*snapshot.networks, other_network),
+            branches=tuple(
+                replace(item, network_id=other_network.id, responsible_user_ids=(other_owner.id,))
+                if item.id == foreign_branch.id
+                else item
+                for item in snapshot.branches
+            ),
+        )
+    )
+    origin = {"Origin": ALLOWED_ORIGIN}
+    branch_payload = {
+        "postal_code": "999999",
+        "settlement_id": str(own_branch.settlement_id),
+        "branch_type_id": str(own_branch.branch_type_id),
+        "address": "Синтетический адрес",
+        "area_m2": "45",
+        "floors": 1,
+        "weekly_open_hours": "40",
+        "timezone": own_branch.timezone,
+        "schedule": [{"weekday": day, "open": "09:00", "close": "17:00"} for day in range(1, 6)],
+        "responsible_user_ids": [str(owner.id)],
+        "heating_kind": "central",
+        "custom_values": [
+            {"definition_id": str(item.id), "value": True}
+            for item in snapshot.custom_field_definitions
+            if item.required and item.entity_type.value == "branch"
+        ],
+    }
+    headers = {**origin, "Idempotency-Key": str(uuid4())}
+    with TestClient(app) as owner_client, TestClient(app) as employee_client:
+        for client, user in ((owner_client, owner), (employee_client, employee)):
+            response = client.post(
+                "/api/v1/auth/demo-session", headers=origin, json={"user_id": str(user.id)}
+            )
+            assert response.status_code == 200
+        owner_me = owner_client.get("/api/v1/auth/me").json()
+        assert owner_me["network_id"] == str(owner.network_id)
+        assert employee_client.get("/api/v1/auth/me").json()["primary_branch_id"] == str(
+            own_branch.id
+        )
+        assert owner_client.get(f"/api/v1/branches/{foreign_branch.id}").status_code == 404
+        assert (
+            owner_client.patch(
+                f"/api/v1/branches/{foreign_branch.id}",
+                headers={**origin, "If-Match": '"1"'},
+                json={"address": "Другой адрес"},
+            ).status_code
+            == 404
+        )
+        assert owner_client.get("/api/v1/branches").json()["total"] == len(snapshot.branches) - 1
+        assert employee_client.get("/api/v1/branches").json()["total"] == 1
+        assert (
+            employee_client.post(
+                "/api/v1/branches", headers=headers, json=branch_payload
+            ).status_code
+            == 403
+        )
+        created = owner_client.post("/api/v1/branches", headers=headers, json=branch_payload)
+        assert created.status_code == 201, created.text
+        created_id = created.json()["id"]
+        assert owner_client.get(f"/api/v1/branches/{created_id}").status_code == 200
+        assert (
+            owner_client.post("/api/v1/branches", headers=headers, json=branch_payload).json()["id"]
+            == created_id
+        )
+        assert employee_client.get(f"/api/v1/branches/{created_id}").status_code == 404
+        assert owner_client.get(f"/api/v1/users/{other_owner.id}").status_code == 404
+
+        user_payload = {
+            "display_name": "Тестовый сотрудник",
+            "role_code": "employee",
+            "branch_ids": [str(foreign_branch.id)],
+            "region_ids": [],
+            "active": True,
+        }
+        assert (
+            owner_client.post(
+                "/api/v1/users",
+                headers={**origin, "Idempotency-Key": str(uuid4())},
+                json=user_payload,
+            ).status_code
+            == 404
+        )
+        user_payload["branch_ids"] = [created_id]
+        assigned = owner_client.post(
+            "/api/v1/users",
+            headers={**origin, "Idempotency-Key": str(uuid4())},
+            json=user_payload,
+        )
+        assert assigned.status_code == 201, assigned.text
+        assert assigned.json()["primary_branch_id"] == created_id
+        assert (
+            owner_client.post(
+                "/api/v1/users",
+                headers={**origin, "Idempotency-Key": str(uuid4())},
+                json={**user_payload, "role_code": "network_owner"},
+            ).status_code
+            == 403
+        )
+
+
+def test_reads_legacy_snapshot_without_granting_old_profiles_access(
+    test_settings: Settings,
+) -> None:
+    app, clock, _ = build_seeded_test_app(test_settings, seed_initial=False)
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
+    employee, owner = snapshot.users
+    historical_user = replace(owner, role_code=LegacyRoleCode.ADMIN, network_id=None)
+    historical_role = replace(snapshot.roles[1], code=LegacyRoleCode.ADMIN)
+    token = "previous-role-session"
+    session = SessionRecord(
+        id=uuid4(),
+        version=1,
+        created_at=clock.now(),
+        updated_at=clock.now(),
+        archived_at=None,
+        token_hash=hash_session_token(token),
+        user_id=historical_user.id,
+        expires_at=clock.now() + timedelta(hours=2),
+        revoked_at=None,
+    )
+    payload = json.loads(
+        encode_snapshot_bytes(
+            replace(
+                snapshot,
+                roles=(snapshot.roles[0], historical_role),
+                users=(employee, historical_user),
+                sessions=(session,),
+            )
+        )
+    )
+    collections = payload["collections"]
+    del collections["networks"]
+    for record in (*collections["users"], *collections["branches"]):
+        del record["network_id"]
+    assert test_settings.state_file is not None
+    test_settings.state_file.write_text(json.dumps(payload), encoding="utf-8")
+    with TestClient(app) as client:
+        client.cookies.set(test_settings.session_cookie_name, token)
+        response = client.get("/api/v1/auth/demo-users")
+        assert response.status_code == 200
+        assert [item["role_code"] for item in response.json()["items"]] == ["employee"]
+        assert client.get("/api/v1/auth/me").status_code == 401
+        assert (
+            client.post(
+                "/api/v1/auth/demo-session",
+                headers={"Origin": ALLOWED_ORIGIN},
+                json={"user_id": str(historical_user.id)},
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                "/api/v1/auth/demo-session",
+                headers={"Origin": ALLOWED_ORIGIN},
+                json={"user_id": str(employee.id)},
+            ).status_code
+            == 200
+        )
+    stored = JsonUnitOfWork(test_settings.state_file).read_snapshot()
+    assert stored.users[1].id == historical_user.id
+    assert stored.users[1].role_code == LegacyRoleCode.ADMIN

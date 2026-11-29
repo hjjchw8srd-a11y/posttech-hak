@@ -44,7 +44,7 @@ def test_photo_upload_reencode_exif_removal_private_get_and_restart(
     png_bytes = make_png_bytes()
 
     with TestClient(app) as mgr_client:
-        login_as_role(mgr_client, uow, RoleCode.MANAGER)
+        login_as_role(mgr_client, uow, RoleCode.NETWORK_OWNER)
         idemp_key = str(uuid4())
 
         upload_resp = mgr_client.post(
@@ -136,7 +136,7 @@ def test_photo_limits_invalid_types_and_max_count(test_settings: Settings) -> No
     huge_pixel_bytes = huge_pixel_buf.getvalue()
 
     with TestClient(app) as admin_client:
-        login_as_role(admin_client, uow, RoleCode.ADMIN)
+        login_as_role(admin_client, uow, RoleCode.NETWORK_OWNER)
 
         assert (
             admin_client.post(
@@ -223,30 +223,17 @@ def test_photo_rbac_and_scope_isolation_404(test_settings: Settings) -> None:
     app, _, uow, _ = build_registry_test_app(test_settings)
     snap = uow.read_snapshot()
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
-    reg_mgr = next(u for u in snap.users if u.role_code == RoleCode.REGIONAL_MANAGER)
     own_branch_id = employee.branch_ids[0]
-    foreign_branch_id = next(
-        b.id
-        for b in snap.branches
-        if b.id != own_branch_id
-        and any(
-            s.id == b.settlement_id and s.region_id not in set(reg_mgr.region_ids)
-            for s in snap.settlements
-        )
-    )
+    foreign_branch_id = next(item.id for item in snap.branches if item.id != own_branch_id)
     png_bytes = make_png_bytes()
 
     with (
         TestClient(app) as anon_client,
         TestClient(app) as emp_client,
-        TestClient(app) as maint_client,
-        TestClient(app) as reg_client,
         TestClient(app) as mgr_client,
     ):
         login_as_role(emp_client, uow, RoleCode.EMPLOYEE)
-        login_as_role(maint_client, uow, RoleCode.MAINTENANCE)
-        login_as_role(reg_client, uow, RoleCode.REGIONAL_MANAGER)
-        login_as_role(mgr_client, uow, RoleCode.MANAGER)
+        login_as_role(mgr_client, uow, RoleCode.NETWORK_OWNER)
 
         own_photo = mgr_client.post(
             f"/api/v1/branches/{own_branch_id}/photos",
@@ -271,37 +258,12 @@ def test_photo_rbac_and_scope_isolation_404(test_settings: Settings) -> None:
             == 403
         )
         assert (
-            maint_client.post(
-                f"/api/v1/branches/{own_branch_id}/photos",
-                files={"file": ("maint.png", png_bytes, "image/png")},
-                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-            ).status_code
-            == 403
-        )
-        assert (
-            maint_client.delete(
+            emp_client.delete(
                 f"/api/v1/photos/{own_photo}",
                 headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
             ).status_code
             == 403
         )
-        assert reg_client.get(f"/api/v1/photos/{foreign_photo}").status_code == 404
         assert anon_client.get(f"/api/v1/photos/{own_photo}/metadata").status_code == 401
         assert emp_client.get(f"/api/v1/photos/{own_photo}/metadata").status_code == 200
         assert emp_client.get(f"/api/v1/photos/{foreign_photo}/metadata").status_code == 404
-        assert reg_client.get(f"/api/v1/photos/{foreign_photo}/metadata").status_code == 404
-        assert (
-            reg_client.post(
-                f"/api/v1/branches/{foreign_branch_id}/photos",
-                files={"file": ("reg.png", png_bytes, "image/png")},
-                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
-            ).status_code
-            == 404
-        )
-        assert (
-            reg_client.delete(
-                f"/api/v1/photos/{foreign_photo}",
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 404
-        )

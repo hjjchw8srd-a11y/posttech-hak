@@ -78,7 +78,8 @@ class BranchesService:
         items = [
             item
             for item in snapshot.regions
-            if item.archived_at is None and auth.scope.allows_region_id(item.id)
+            if item.archived_at is None
+            and (auth.scope.network_id is not None or auth.scope.allows_region_id(item.id))
         ]
         return apply_search_sort_paginate(
             items,
@@ -109,14 +110,16 @@ class BranchesService:
             region_exists = any(
                 item.id == region_id and item.archived_at is None for item in snapshot.regions
             )
-            if not region_exists or not auth.scope.allows_region_id(region_id):
+            if not region_exists or (
+                auth.scope.network_id is None and not auth.scope.allows_region_id(region_id)
+            ):
                 raise NotFoundError("NOT_FOUND", "Регион не найден или недоступен.")
 
         items = [
             item
             for item in snapshot.settlements
             if item.archived_at is None
-            and auth.scope.allows_region_id(item.region_id)
+            and (auth.scope.network_id is not None or auth.scope.allows_region_id(item.region_id))
             and (region_id is None or item.region_id == region_id)
         ]
         return apply_search_sort_paginate(
@@ -146,8 +149,13 @@ class BranchesService:
     ) -> ListPage[BranchDTO]:
         authorize_role_action(auth.scope, PermissionAction.BRANCH_READ)
         snapshot = auth.snapshot
+        scope = auth.scope
+        if scope.network_id is not None:
+            scope = replace(
+                scope, allowed_region_ids=frozenset(item.id for item in snapshot.regions)
+            )
         scoped_ids = resolve_scoped_branch_ids(
-            auth.scope,
+            scope,
             snapshot,
             region_id=region_id,
             settlement_id=settlement_id,
@@ -204,6 +212,8 @@ class BranchesService:
             )
             if existing_idemp is not None:
                 dto = BranchDTO.model_validate(dict(existing_idemp.response))
+                if tx.branches.get(dto.id, auth.scope, include_archived=True) is None:
+                    raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
                 return MutationOutcome(dto=dto, version=dto.version, replayed=True)
 
             snap = tx.snapshot()
@@ -215,7 +225,7 @@ class BranchesService:
                 ),
                 None,
             )
-            if settlement is None or not auth.scope.allows_region_id(settlement.region_id):
+            if settlement is None or auth.scope.network_id is None:
                 raise NotFoundError("NOT_FOUND", "Населённый пункт не найден или недоступен.")
 
             branch_type = next(
@@ -242,10 +252,9 @@ class BranchesService:
             branch_id = uuid4()
             responsible_ids = self._validate_responsible_users(
                 snap,
-                auth,
                 payload.responsible_user_ids,
                 branch_id=branch_id,
-                region_id=settlement.region_id,
+                network_id=auth.scope.network_id,
             )
             schedule = tuple(
                 ScheduleItem(weekday=item.weekday, open=item.open, close=item.close)
@@ -269,6 +278,7 @@ class BranchesService:
                 responsible_user_ids=responsible_ids,
                 heating_kind=payload.heating_kind,
                 photo_ids=(),
+                network_id=auth.scope.network_id,
             )
             tx.branches.add(record, auth.scope)
             tx_scope = (
@@ -384,16 +394,10 @@ class BranchesService:
                     ),
                     None,
                 )
-                if new_settlement is None or not auth.scope.allows_region_id(
-                    new_settlement.region_id
-                ):
+                if new_settlement is None:
                     raise NotFoundError(
                         "NOT_FOUND", "Целевой населённый пункт не найден или недоступен."
                     )
-            else:
-                new_settlement = next(
-                    item for item in snap.settlements if item.id == new_settlement_id
-                )
 
             dimension_changed = (
                 new_area_m2 != existing.area_m2
@@ -442,20 +446,18 @@ class BranchesService:
             new_responsible = (
                 self._validate_responsible_users(
                     snap,
-                    auth,
                     payload.responsible_user_ids or [],
                     branch_id=branch_id,
-                    region_id=new_settlement.region_id,
+                    network_id=existing.network_id,
                     allow_multiple=tuple(dict.fromkeys(payload.responsible_user_ids or []))
                     == existing.responsible_user_ids,
                 )
                 if "responsible_user_ids" in fields_set
                 else self._validate_responsible_users(
                     snap,
-                    auth,
                     list(existing.responsible_user_ids),
                     branch_id=branch_id,
-                    region_id=new_settlement.region_id,
+                    network_id=existing.network_id,
                     allow_multiple=True,
                 )
             )
@@ -533,7 +535,7 @@ class BranchesService:
             if (user := users.get(uid)) is not None
         ]
         candidates = []
-        if auth.user.role_code in (RoleCode.ADMIN, RoleCode.MANAGER, RoleCode.REGIONAL_MANAGER):
+        if auth.user.role_code == RoleCode.NETWORK_OWNER:
             candidates = [
                 ResponsibleUserDTO(id=user.id, display_name=user.display_name, active=True)
                 for user in users.values()
@@ -916,11 +918,10 @@ class BranchesService:
     @staticmethod
     def _validate_responsible_users(
         snapshot: ReadSnapshot,
-        auth: AuthenticatedContext,
         user_ids: list[UUID],
         *,
         branch_id: UUID,
-        region_id: UUID,
+        network_id: UUID | None,
         allow_multiple: bool = False,
     ) -> tuple[UUID, ...]:
         deduped = tuple(dict.fromkeys(user_ids))
@@ -936,18 +937,15 @@ class BranchesService:
                     "INVALID_RESPONSIBLE_USER",
                     "Ответственный пользователь не найден или отключён.",
                 )
-            if user.role_code == RoleCode.EMPLOYEE:
-                if branch_id not in user.branch_ids:
-                    raise ValidationDomainError(
-                        "USER_OUT_OF_SCOPE",
-                        "Сотрудник может быть ответственным только в пределах своего отделения.",
-                    )
-            elif (
-                user.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER)
-                and region_id not in user.region_ids
+            if not (
+                user.primary_branch_id == branch_id
+                or (
+                    user.role_code == RoleCode.NETWORK_OWNER
+                    and network_id is not None
+                    and user.network_id == network_id
+                )
             ):
                 raise ValidationDomainError(
-                    "USER_OUT_OF_SCOPE",
-                    "Региональный пользователь не охватывает регион этого отделения.",
+                    "USER_OUT_OF_SCOPE", "Ответственный не входит в область отделения."
                 )
         return deduped

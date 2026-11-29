@@ -99,7 +99,7 @@ def login_as_role(client: TestClient, uow: JsonUnitOfWork, role_code: RoleCode) 
 def test_registry_updated_sort_and_calendar_boundaries(test_settings: Settings) -> None:
     app, _, uow, _ = build_analytics_test_app(test_settings)
     with TestClient(app, raise_server_exceptions=False) as client:
-        login_as_role(client, uow, RoleCode.ADMIN)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         for sort in ("updated_at", "-updated_at"):
             response = client.get("/api/v1/branches", params={"sort": sort, "limit": 100})
             assert response.status_code == 200, response.text
@@ -119,13 +119,15 @@ def test_benefit_api_demo_and_branch_scope(test_settings: Settings) -> None:
     with TestClient(app) as client:
         query = {"demo_branch": "OPS-0056", "month": "2025-01", "fraction_pct": 50}
         assert client.get(route, params=query).status_code == 401
-        login_as_role(client, uow, RoleCode.ADMIN)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         response = client.get(route, params=query)
         assert response.status_code == 200
         assert_matches_openapi("BenefitList", response.json())
         [actual] = response.json()["items"]
         assert (actual["leader_label"], actual["amount_rub"], actual["saving_rub"]) == (
-            "OPS-0055", "5000.00", "2500.00",
+            "OPS-0055",
+            "5000.00",
+            "2500.00",
         )
 
         fixed = client.get(route, params={**query, "demo_branch": "OPS-0062"})
@@ -133,17 +135,26 @@ def test_benefit_api_demo_and_branch_scope(test_settings: Settings) -> None:
         assert item["tariff_status"] == "fixed"
         assert item["excess"] == "4" and item["amount_rub"] == "0.00"
 
-        forecast = client.get(route, params={
-            **query, "mode": "forecast", "demo_branch": "OPS-0004",
-        })
+        forecast = client.get(
+            route,
+            params={
+                **query,
+                "mode": "forecast",
+                "demo_branch": "OPS-0004",
+            },
+        )
         [item] = forecast.json()["items"]
         assert item["mode"] == "forecast" and item["is_demo"] is True
         assert item["quantity"] is not None and item["amount_rub"] == "327.02"
 
         login_as_role(client, uow, RoleCode.EMPLOYEE)
-        denied = client.get(route, params={
-            "month": "2026-10", "branch_id": scenarios["electricity_spike"],
-        })
+        denied = client.get(
+            route,
+            params={
+                "month": "2026-10",
+                "branch_id": scenarios["electricity_spike"],
+            },
+        )
         assert denied.status_code in {403, 404}
 
 
@@ -159,7 +170,7 @@ def test_analytics_dashboard_consumption_anomalies_recommendations_api(
     with TestClient(app) as client:
         assert client.get("/api/v1/analytics/dashboard?month=2026-10").status_code == 401
 
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
 
         future = client.get("/api/v1/analytics/dashboard?month=2026-12")
         assert future.status_code == 422
@@ -206,9 +217,7 @@ def test_analytics_dashboard_consumption_anomalies_recommendations_api(
             if item["potential_saving_rub"] is not None
         )
 
-        other_settlement = next(
-            s for s in snap.settlements if s.region_id != snap.regions[0].id
-        )
+        other_settlement = next(s for s in snap.settlements if s.region_id != snap.regions[0].id)
         incompat = client.get(
             f"/api/v1/analytics/consumption?month=2026-10"
             f"&region_id={snap.regions[0].id}&settlement_id={other_settlement.id}"
@@ -227,19 +236,18 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
     tie_settlement = next(s for s in snap.settlements if s.id == tie_branch.settlement_id)
 
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE and u.branch_ids)
-    reg_mgr = next(
-        u for u in snap.users if u.role_code == RoleCode.REGIONAL_MANAGER and u.region_ids
-    )
     settlement_region = {s.id: s.region_id for s in snap.settlements}
+    own_branch = next(b for b in snap.branches if b.id == employee.primary_branch_id)
+    own_region_id = settlement_region[own_branch.settlement_id]
     foreign_branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] not in reg_mgr.region_ids
+        b for b in snap.branches if settlement_region[b.settlement_id] != own_region_id
     )
     foreign_region_id = settlement_region[foreign_branch.settlement_id]
 
     with TestClient(app) as client:
         assert client.get("/api/v1/leaderboard/methodology").status_code == 401
 
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
 
         meth = client.get("/api/v1/leaderboard/methodology")
         assert meth.status_code == 200
@@ -294,7 +302,7 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
         assert_matches_openapi("Leaderboard", insuf_board.json())
         assert insuf_board.json()["status"] == "insufficient"
 
-        login_as_user(client, reg_mgr.id)
+        login_as_user(client, employee.id)
         assert (
             client.get(
                 f"/api/v1/analytics/dashboard?month=2026-10&branch_id={foreign_branch.id}"
@@ -304,7 +312,7 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
         assert (
             client.get(
                 f"/api/v1/leaderboard?level=region&month=2026-10&resource_id=electricity"
-                f"&metric=intensity_area&cohort_branch_id={tie_id}&region_id={foreign_region_id}"
+                f"&metric=intensity_area&cohort_branch_id={own_branch.id}&region_id={foreign_region_id}"
             ).status_code
             == 404
         )
@@ -316,7 +324,6 @@ def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings)
             == 404
         )
 
-        login_as_user(client, employee.id)
         emp_dash = client.get("/api/v1/analytics/dashboard?month=2026-10")
         assert emp_dash.status_code == 200
         assert emp_dash.json()["branch_count"] == 1

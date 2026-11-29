@@ -40,26 +40,15 @@ export const HEATING_KIND_LABELS: Readonly<Record<HeatingKind, string>> = {
 };
 
 export function canWriteBranches(role: RoleCode): boolean {
-  return role === "manager" || role === "regional_manager" || role === "admin";
+  return role === "network_owner";
 }
 
 export function canWriteEquipment(role: RoleCode): boolean {
-  return (
-    role === "maintenance" ||
-    role === "manager" ||
-    role === "regional_manager" ||
-    role === "admin"
-  );
+  return role === "network_owner";
 }
 
-export function canWriteCustomValues(role: RoleCode, entityType: CustomFieldEntityType): boolean {
-  if (role === "employee") {
-    return false;
-  }
-  if (role === "maintenance") {
-    return entityType === "equipment" || entityType === "task";
-  }
-  return true;
+export function canWriteCustomValues(role: RoleCode): boolean {
+  return canWriteBranches(role);
 }
 
 export const MAX_API_LIMIT = 100;

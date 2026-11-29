@@ -528,8 +528,8 @@ export function BranchDetailPage() {
   const branchType = branchTypesById.get(branchData.branch_type_id);
   const canEditBranch = canWriteBranches(user.role_code);
   const canEditEquipment = canWriteEquipment(user.role_code);
-  const canEditBranchValues = canWriteCustomValues(user.role_code, "branch");
-  const canEditEquipmentValues = canWriteCustomValues(user.role_code, "equipment");
+  const canEditBranchValues = canWriteCustomValues(user.role_code);
+  const canEditEquipmentValues = canWriteCustomValues(user.role_code);
   const equipmentItems = equipmentQuery.data?.items ?? [];
   const equipmentTypes = (equipmentTypesQuery.data?.items ?? []).filter((item) => item.active);
   const branchTypes = (branchTypesQuery.data?.items ?? []).filter((item) => item.active);

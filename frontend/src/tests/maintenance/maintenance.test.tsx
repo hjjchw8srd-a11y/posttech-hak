@@ -101,6 +101,8 @@ const EMPLOYEE_USER: UserPayload = {
   display_name: "Демо-сотрудник 01",
   role_code: "employee",
   branch_ids: [BRANCH_1.id],
+  primary_branch_id: BRANCH_1.id,
+  network_id: null,
   region_ids: [],
   active: true,
 };
@@ -109,8 +111,10 @@ const MAINTENANCE_USER: UserPayload = {
   ...EMPLOYEE_USER,
   id: "99999999-9999-4999-8999-999999999902",
   display_name: "Демо-эксплуатация 01",
-  role_code: "maintenance",
+  role_code: "network_owner",
   branch_ids: [],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: ["11111111-1111-4111-8111-111111111101"],
 };
 
@@ -201,6 +205,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     const createdTaskPayloads: Array<Record<string, unknown>> = [];
 
     server.use(
+      http.get("/api/v1/users", () => HttpResponse.json({items: [EMPLOYEE_USER, MAINTENANCE_USER], total: 2, limit: 100, offset: 0, revision: 1})),
       http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
       http.get("/api/v1/auth/me", () =>
         HttpResponse.json(MAINTENANCE_USER, { headers: { ETag: '"1"' } }),
@@ -338,6 +343,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     const completeRequests: Array<{ ifMatch: string | null; key: string | null }> = [];
 
     server.use(
+      http.get("/api/v1/users", () => HttpResponse.json({items: [EMPLOYEE_USER, MAINTENANCE_USER], total: 2, limit: 100, offset: 0, revision: 1})),
       http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
       http.get("/api/v1/auth/me", () =>
         HttpResponse.json(EMPLOYEE_USER, { headers: { ETag: '"1"' } }),
@@ -458,6 +464,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
 
   it("displays friendly 404 when maintenance tasks belong to foreign scope", async () => {
     server.use(
+      http.get("/api/v1/users", () => HttpResponse.json({items: [EMPLOYEE_USER, MAINTENANCE_USER], total: 2, limit: 100, offset: 0, revision: 1})),
       http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
       http.get("/api/v1/auth/me", () =>
         HttpResponse.json(MAINTENANCE_USER, { headers: { ETag: '"1"' } }),
@@ -544,6 +551,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     const requestedRanges: Array<{ from: string | null; to: string | null }> = [];
 
     server.use(
+      http.get("/api/v1/users", () => HttpResponse.json({items: [EMPLOYEE_USER, MAINTENANCE_USER], total: 2, limit: 100, offset: 0, revision: 1})),
       http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
       http.get("/api/v1/auth/me", () =>
         HttpResponse.json(MAINTENANCE_USER, { headers: { ETag: '"1"' } }),

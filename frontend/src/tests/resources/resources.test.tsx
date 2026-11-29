@@ -136,6 +136,8 @@ const EMPLOYEE_USER: UserPayload = {
   display_name: "Демо-сотрудник 01",
   role_code: "employee",
   branch_ids: [BRANCH_1.id],
+  primary_branch_id: BRANCH_1.id,
+  network_id: null,
   region_ids: [],
   active: true,
 };
@@ -144,8 +146,10 @@ const MAINTENANCE_USER: UserPayload = {
   ...EMPLOYEE_USER,
   id: "99999999-9999-4999-8999-999999999902",
   display_name: "Демо-эксплуатация 01",
-  role_code: "maintenance",
+  role_code: "network_owner",
   branch_ids: [],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: ["11111111-1111-4111-8111-111111111101"],
 };
 
@@ -377,7 +381,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     server.use(
       http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
       http.get("/api/v1/auth/me", () =>
-        HttpResponse.json(MAINTENANCE_USER, { headers: { ETag: '"1"' } }),
+        HttpResponse.json(EMPLOYEE_USER, { headers: { ETag: '"1"' } }),
       ),
       http.get("/api/v1/notifications", () =>
         HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0, revision: 1 }),
@@ -717,7 +721,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     expect(await screen.findByText("5055")).toBeInTheDocument();
     expect(screen.getByText("Страница 2 из 2 (всего: 55)")).toBeInTheDocument();
     const lastVisitorRow = screen.getByText("5055").closest("tr")!;
-    expect(within(lastVisitorRow).getByRole("button", { name: "Изменить" })).toBeEnabled();
+    expect(within(lastVisitorRow).queryByRole("button", { name: "Изменить" })).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Отделение"), branch2.id);
     expect(await screen.findByText("Посещаемость отделений (2)")).toBeInTheDocument();
@@ -801,7 +805,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
       server.use(
         http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
         http.get("/api/v1/auth/me", () =>
-          HttpResponse.json(MAINTENANCE_USER, { headers: { ETag: '"1"' } }),
+          HttpResponse.json(EMPLOYEE_USER, { headers: { ETag: '"1"' } }),
         ),
         http.get("/api/v1/notifications", () =>
           HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0, revision: 1 }),

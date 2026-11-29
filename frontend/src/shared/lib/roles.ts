@@ -22,10 +22,7 @@ export interface NavItemConfig {
 
 export const ROLE_LABELS: Readonly<Record<RoleCode, string>> = {
   employee: "Сотрудник отделения",
-  manager: "Руководитель сети",
-  maintenance: "Служба эксплуатации",
-  regional_manager: "Региональный менеджер",
-  admin: "Администратор",
+  network_owner: "Владелец сети ОПС",
 };
 
 const STANDARD_USER_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
@@ -45,10 +42,7 @@ const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
   employee: STANDARD_USER_SECTIONS,
-  manager: STANDARD_USER_SECTIONS,
-  maintenance: STANDARD_USER_SECTIONS,
-  regional_manager: STANDARD_USER_SECTIONS,
-  admin: ADMIN_SECTIONS,
+  network_owner: ADMIN_SECTIONS,
 };
 
 export const NAV_ITEMS: readonly NavItemConfig[] = [
@@ -98,7 +92,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     key: "admin",
     path: "/admin",
     label: "Управление",
-    description: "Справочники, конструктор пользовательских полей, роли и аудит.",
+    description: "Учётные записи сотрудников и назначение отделений своей сети.",
   },
 ];
 
@@ -115,11 +109,8 @@ export function getAccessibleNavItems(roleCode: RoleCode): readonly NavItemConfi
 }
 
 export function formatUserScopeSummary(user: UserSchema): string {
-  if (user.role_code === "manager" || user.role_code === "admin") {
-    return "Вся доступная сеть";
+  if (user.role_code === "network_owner") {
+    return "Своя сеть ОПС";
   }
-  if (user.role_code === "regional_manager" || user.role_code === "maintenance") {
-    return `Регионов в области доступа: ${user.region_ids.length}`;
-  }
-  return `Отделений в области доступа: ${user.branch_ids.length}`;
+  return "Назначенное отделение";
 }

@@ -23,7 +23,7 @@ async function signIn(page, role) {
   let photoId;
   let equipment;
   try {
-    await signIn(page, "Руководитель сети");
+    await signIn(page, "Владелец сети ОПС");
     const registry = await (await page.request.get("/api/v1/branches?limit=100")).json();
     const branch = registry.items.find(item => item.photo_ids.length < 5);
     assert(branch);

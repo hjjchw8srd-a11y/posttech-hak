@@ -98,9 +98,7 @@ class FakeReportingService:
             )
 
         scoped_branches = [
-            b
-            for b in snapshot.branches
-            if b.archived_at is None and scope.allows_branch_id(b.id)
+            b for b in snapshot.branches if b.archived_at is None and scope.allows_branch_id(b.id)
         ]
         rows = []
         for idx, branch in enumerate(scoped_branches):
@@ -189,13 +187,11 @@ def test_exports_auth_validation_pagination_forbidden_and_missing_reporting(
 ) -> None:
     app, _clock, uow = build_exports_test_app(test_settings, reporting_service=None)
     snap = uow.read_snapshot()
-    manager = next(u for u in snap.users if u.role_code == RoleCode.MANAGER)
+    manager = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
     branch = next(b for b in snap.branches if b.archived_at is None)
     region = snap.regions[0]
-    other_region_settlement = next(
-        s for s in snap.settlements if s.region_id != region.id
-    )
+    other_region_settlement = next(s for s in snap.settlements if s.region_id != region.id)
 
     with TestClient(app) as client:
         unauth = client.get("/api/v1/exports/branches?format=csv")
@@ -266,7 +262,7 @@ def test_exports_scope_isolation_filter_parity_formula_protection_and_formats(
     fake_reporting = FakeReportingService()
     app, _clock, uow = build_exports_test_app(test_settings, reporting_service=fake_reporting)
     snap = uow.read_snapshot()
-    manager = next(u for u in snap.users if u.role_code == RoleCode.MANAGER)
+    manager = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
     owned_branch = next(b for b in snap.branches if b.id == employee.branch_ids[0])
     foreign_branch = next(
@@ -447,10 +443,9 @@ def test_exports_over_100_rows_without_pagination_and_10000_row_limit(
         reporting_service=FakeReportingService(row_count_override=10_001),
     )
     snap = uow.read_snapshot()
-    manager = next(u for u in snap.users if u.role_code == RoleCode.MANAGER)
+    manager = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
 
     base_branch = next(b for b in snap.branches if b.archived_at is None)
     if len([b for b in snap.branches if b.archived_at is None]) <= 100:
@@ -465,7 +460,7 @@ def test_exports_over_100_rows_without_pagination_and_10000_row_limit(
                     address=f"Улица Тестовая {idx}",
                     settlement_id=settlement.id,
                     branch_type_id=branch_type.id,
-                    responsible_user_ids=(maint.id,),
+                    responsible_user_ids=(manager.id,),
                     heating_kind=HeatingKind.CENTRAL,
                     photo_ids=(),
                 )

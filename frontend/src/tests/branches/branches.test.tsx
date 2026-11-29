@@ -201,8 +201,10 @@ const REG_MANAGER_USER: UserPayload = {
   updated_at: "2026-11-25T09:00:00Z",
   archived_at: null,
   display_name: "Демо-регменеджер 01",
-  role_code: "regional_manager",
+  role_code: "network_owner",
   branch_ids: [],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: [REGION_TVER.id, REGION_PSKOV.id],
   active: true,
 };
@@ -213,6 +215,8 @@ const EMPLOYEE_USER: UserPayload = {
   display_name: "Демо-сотрудник 01",
   role_code: "employee",
   branch_ids: [BRANCH_1.id],
+  primary_branch_id: BRANCH_1.id,
+  network_id: null,
   region_ids: [],
 };
 
@@ -220,8 +224,10 @@ const MAINTENANCE_USER: UserPayload = {
   ...REG_MANAGER_USER,
   id: "99999999-9999-4999-8999-999999999903",
   display_name: "Демо-эксплуатация 01",
-  role_code: "maintenance",
+  role_code: "network_owner",
   branch_ids: [],
+  primary_branch_id: null,
+  network_id: "11111111-1111-4111-8111-111111111111",
   region_ids: [REGION_TVER.id, REGION_PSKOV.id],
 };
 
@@ -431,7 +437,7 @@ function setupCommonHandlers(
       return HttpResponse.json(created, { status: 201, headers: { ETag: '"1"' } });
     }),
     http.get("/api/v1/branches/:id/responsible-users", () => HttpResponse.json({
-      current: [], candidates: activeUser.role_code === "employee" || activeUser.role_code === "maintenance"
+      current: [], candidates: activeUser.role_code === "employee"
         ? [] : [{ id: activeUser.id, display_name: activeUser.display_name, active: true }],
     })),
     http.get("/api/v1/branches/:id", ({ params }) => {
@@ -869,7 +875,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(screen.queryByRole("heading", { name: `Редактирование оборудования: ${EQUIPMENT_1.name}` })).not.toBeInTheDocument();
   });
 
-  it("enforces role permissions for employee (read-only) and maintenance (equipment values yes, branch edit no)", async () => {
+  it("enforces role permissions for employee (read-only) and network owner (passport and equipment edits)", async () => {
     setupCommonHandlers(EMPLOYEE_USER);
     renderBranchesApp(["/branches"]);
     expect(await screen.findByRole("link", { name: "170000" })).toBeInTheDocument();
@@ -887,19 +893,19 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
 
     expect(await screen.findByRole("heading", { name: /Отделение 170000/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Редактировать паспорт" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Редактировать паспорт" })).toBeInTheDocument();
 
     const branchSection = screen.getByRole("region", {
       name: "Дополнительные параметры отделения",
     });
     expect(
       within(branchSection).queryByRole("button", { name: "Сохранить параметры" }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Карточка / параметры" }));
     const eqInput = await screen.findByLabelText("Мощность котла, кВт");
     await user.type(eqInput, "120");
-    await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+    await user.click(screen.getAllByRole("button", { name: "Сохранить параметры" }).at(-1)!);
 
     expect(await screen.findByText("Дополнительные параметры сохранены.")).toBeInTheDocument();
     expect(state.getEquipmentValues()).toEqual([

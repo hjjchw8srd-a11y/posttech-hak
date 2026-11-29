@@ -28,12 +28,7 @@ export const TASK_STATUS_LABELS: Readonly<Record<TaskSchema["status"], string>> 
 };
 
 export function canWriteTasks(role: RoleCode): boolean {
-  return (
-    role === "maintenance" ||
-    role === "manager" ||
-    role === "regional_manager" ||
-    role === "admin"
-  );
+  return role === "network_owner";
 }
 
 export function canWriteTaskCustomValues(role: RoleCode): boolean {
@@ -194,7 +189,7 @@ export async function fetchAssignableUsers(
   roleCode: RoleCode,
   signal?: AbortSignal,
 ): Promise<UserSchema[]> {
-  if (roleCode !== "admin") {
+  if (roleCode !== "network_owner") {
     return [];
   }
   const result = await fetchAllPages<UserSchema>(

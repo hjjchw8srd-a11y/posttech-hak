@@ -16,7 +16,7 @@ from app.api.routes.branches import router as branches_router
 from app.api.routes.catalogs import router as catalogs_router
 from app.api.routes.resources import router as resources_router
 from app.config import Settings
-from app.domain.access_scope import AccessScope
+from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import ensure_utc
 from app.domain.common import HeatingKind, NotFoundError, RoleCode
 from app.main import create_app
@@ -102,9 +102,7 @@ def _create_clean_branch(
     postal_code: str,
 ) -> str:
     required_def = next(
-        d
-        for d in snap.custom_field_definitions
-        if d.entity_type.value == "branch" and d.required
+        d for d in snap.custom_field_definitions if d.entity_type.value == "branch" and d.required
     )
     resp = client.post(
         "/api/v1/branches",
@@ -137,7 +135,7 @@ def test_meters_crud_filters_concurrency_idempotency_and_restart(
     other_region = next(r for r in snap.regions if r.id != settlement.region_id)
     foreign_settlement = next(s for s in snap.settlements if s.region_id == other_region.id)
     branch_type = snap.branch_types[0]
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
 
     with TestClient(app) as client:
@@ -146,7 +144,7 @@ def test_meters_crud_filters_concurrency_idempotency_and_restart(
         assert client.get("/api/v1/tariffs").status_code == 401
         assert client.get("/api/v1/visitors").status_code == 401
 
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         branch_id = _create_clean_branch(
             client, snap, settlement.id, branch_type.id, maint.id, "179901"
         )
@@ -156,8 +154,7 @@ def test_meters_crud_filters_concurrency_idempotency_and_restart(
         assert_matches_openapi("Error", bad_sort.json())
 
         incompat = client.get(
-            f"/api/v1/meters?region_id={settlement.region_id}"
-            f"&settlement_id={foreign_settlement.id}"
+            f"/api/v1/meters?region_id={settlement.region_id}&settlement_id={foreign_settlement.id}"
         )
         assert incompat.status_code == 422
         assert incompat.json()["error"]["code"] == "INCOMPATIBLE_GEOGRAPHY"
@@ -269,7 +266,7 @@ def test_meters_crud_filters_concurrency_idempotency_and_restart(
         test_settings, clock=clock, seed_initial=False
     )
     with TestClient(restarted_app) as client2:
-        login_as_role(client2, restarted_uow, RoleCode.MANAGER)
+        login_as_role(client2, restarted_uow, RoleCode.NETWORK_OWNER)
         persisted = client2.get(f"/api/v1/meters/{meter_id}")
         assert persisted.status_code == 200
         assert persisted.json()["serial_number"] == "EL-9902"
@@ -283,11 +280,11 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
     snap = uow.read_snapshot()
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         branch_id = _create_clean_branch(
             client, snap, settlement.id, branch_type.id, maint.id, "179902"
         )
@@ -308,6 +305,14 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
         assert m_resp.status_code == 201
+        employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
+        assignment = client.patch(
+            f"/api/v1/users/{employee.id}",
+            json={"branch_ids": [branch_id]},
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
+        )
+        assert assignment.status_code == 200
+        login_as_user(client, employee.id)
         meter_id = m_resp.json()["id"]
 
         for bad_source in ("seed", "import"):
@@ -506,6 +511,7 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
         assert_matches_openapi("ReadingList", r_list.json())
         assert r_list.json()["total"] == 4
 
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         meter_in_use = client.patch(
             f"/api/v1/meters/{meter_id}",
             json={"multiplier": "3"},
@@ -528,6 +534,7 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
         assert retire_estimated.status_code == 409
         assert retire_estimated.json()["error"]["code"] == "FINAL_READING_REQUIRED"
 
+        login_as_user(client, employee.id)
         make_actual = client.patch(
             f"/api/v1/readings/{r2_id}",
             json={"quality": "actual"},
@@ -536,6 +543,7 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
         assert make_actual.status_code == 200
         assert make_actual.headers["ETag"] == '"2"'
 
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         retire_ok = client.patch(
             f"/api/v1/meters/{meter_id}",
             json={"retired_at": "2026-10-31T00:00:00Z"},
@@ -544,6 +552,7 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
         assert retire_ok.status_code == 200
         assert retire_ok.json()["retired_at"] == "2026-10-31T00:00:00Z"
 
+        login_as_user(client, employee.id)
         del_final = client.delete(
             f"/api/v1/readings/{r2_id}",
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"2"'},
@@ -557,6 +566,7 @@ def test_readings_source_monotonic_neighbors_and_replacement_lifecycle(
         assert del_mid.status_code == 204
         assert client.get(f"/api/v1/readings/{r1_id}").status_code == 404
 
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         bad_timing = client.post(
             "/api/v1/meters",
             json={
@@ -617,11 +627,11 @@ def test_tariffs_overlap_and_visitors_uniqueness(test_settings: Settings) -> Non
     snap = uow.read_snapshot()
     settlement = snap.settlements[0]
     branch_type = snap.branch_types[0]
-    maint = next(u for u in snap.users if u.role_code == RoleCode.MAINTENANCE and u.region_ids)
+    maint = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.MANAGER)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         branch_id = _create_clean_branch(
             client, snap, settlement.id, branch_type.id, maint.id, "179903"
         )
@@ -717,6 +727,14 @@ def test_tariffs_overlap_and_visitors_uniqueness(test_settings: Settings) -> Non
         assert del_t1.status_code == 204
         assert client.get(f"/api/v1/tariffs/{t1_id}").status_code == 404
 
+        employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
+        assignment = client.patch(
+            f"/api/v1/users/{employee.id}",
+            json={"branch_ids": [branch_id]},
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
+        )
+        assert assignment.status_code == 200
+        login_as_user(client, employee.id)
         v1 = client.post(
             "/api/v1/visitors",
             json={"branch_id": branch_id, "month": "2026-10", "visitors": 0},
@@ -757,9 +775,10 @@ def test_tariffs_overlap_and_visitors_uniqueness(test_settings: Settings) -> Non
         test_settings, clock=clock, seed_initial=False
     )
     with TestClient(restarted_app) as client2:
-        login_as_role(client2, restarted_uow, RoleCode.MANAGER)
+        login_as_role(client2, restarted_uow, RoleCode.NETWORK_OWNER)
         assert client2.get(f"/api/v1/tariffs/{t2_id}").json()["price_per_unit"] == "6.5"
         assert client2.get(f"/api/v1/visitors/{v1_id}").json()["visitors"] == 320
+        login_as_user(client2, employee.id)
         del_v = client2.delete(
             f"/api/v1/visitors/{v1_id}",
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"2"'},
@@ -870,54 +889,30 @@ def test_rbac_and_scope_isolation_across_roles(test_settings: Settings) -> None:
         )
         assert emp_foreign_visitor.status_code == 404
 
-        reg_mgr = next(
-            u for u in snap.users if u.role_code == RoleCode.REGIONAL_MANAGER and u.region_ids
-        )
-        settlement_region = {s.id: s.region_id for s in snap.settlements}
-        foreign_to_reg_mgr = next(
-            b for b in snap.branches if settlement_region[b.settlement_id] not in reg_mgr.region_ids
-        )
-        in_scope_settlement = next(
-            s for s in snap.settlements if s.region_id in reg_mgr.region_ids
-        )
-        branch_type = snap.branch_types[0]
-        maint = next(
-            u
-            for u in snap.users
-            if u.role_code == RoleCode.MAINTENANCE
-            and any(rid in reg_mgr.region_ids for rid in u.region_ids)
-        )
-        foreign_rm_meter = next(m for m in snap.meters if m.branch_id == foreign_to_reg_mgr.id)
-
-        login_as_role(client, uow, RoleCode.MANAGER)
-        rm_branch_id = _create_clean_branch(
-            client, snap, in_scope_settlement.id, branch_type.id, maint.id, "179904"
-        )
-
-        login_as_user(client, reg_mgr.id)
-        assert client.get(f"/api/v1/meters/{foreign_rm_meter.id}").status_code == 404
-        assert (
-            client.patch(
-                f"/api/v1/meters/{foreign_rm_meter.id}",
-                json={"serial_number": "X"},
-                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-            ).status_code
-            == 404
-        )
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        assert client.get(f"/api/v1/meters/{foreign_meter.id}").status_code == 200
+        assert client.get(f"/api/v1/visitors/{foreign_visitor.id}").status_code == 200
         assert (
             client.post(
-                "/api/v1/tariffs",
+                "/api/v1/readings",
                 json={
-                    "branch_id": rm_branch_id,
-                    "resource_type_id": str(elec.id),
-                    "valid_from": "2035-01-01T00:00:00Z",
-                    "valid_to": None,
-                    "price_per_unit": "8",
-                    "currency": "RUB",
+                    "meter_id": str(own_meter.id),
+                    "measured_at": "2029-02-01T00:00:00Z",
+                    "value": "1000001",
+                    "source": "manual",
+                    "quality": "actual",
                 },
                 headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
             ).status_code
-            == 201
+            == 403
+        )
+        assert (
+            client.post(
+                "/api/v1/visitors",
+                json={"branch_id": str(own_branch_id), "month": "2029-02", "visitors": 400},
+                headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+            ).status_code
+            == 403
         )
 
 
@@ -926,21 +921,13 @@ def test_archived_resource_type_regression_preserves_history_and_blocks_new_link
 ) -> None:
     app, clock, uow = build_resources_test_app(test_settings)
     snap = uow.read_snapshot()
-    first_branch = snap.branches[0]
+    rm_user = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE)
+    first_branch = next(b for b in snap.branches if b.id == rm_user.primary_branch_id)
+    foreign_branch = next(b for b in snap.branches if b.id != first_branch.id)
     elec = next(rt for rt in snap.resource_types if rt.code == "electricity")
-    settlement_region = {s.id: s.region_id for s in snap.settlements}
-    first_region_id = settlement_region[first_branch.settlement_id]
-    rm_user = next(
-        u
-        for u in snap.users
-        if u.role_code == RoleCode.REGIONAL_MANAGER and first_region_id in u.region_ids
-    )
-    foreign_branch = next(
-        b for b in snap.branches if settlement_region[b.settlement_id] not in rm_user.region_ids
-    )
     admin_scope = AccessScope(
         user_id=uuid4(),
-        role_code=RoleCode.ADMIN,
+        role_code=RoleCode.NETWORK_OWNER,
         scope_revision=1,
         is_global=True,
         allowed_region_ids=frozenset(),
@@ -953,12 +940,17 @@ def test_archived_resource_type_regression_preserves_history_and_blocks_new_link
     assert before_report.total_cost_rub == Decimal("45900.00")
 
     with TestClient(app) as client:
-        login_as_role(client, uow, RoleCode.ADMIN)
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
         archive_resp = client.delete(
             f"/api/v1/catalogs/resource-types/{elec.id}",
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{elec.version}"'},
         )
-        assert archive_resp.status_code == 204
+        assert archive_resp.status_code == 403
+        with uow.transaction() as tx:
+            tx.resource_types.archive(
+                elec.id, admin_scope, expected_version=elec.version, archived_at=clock.now()
+            )
+            tx.commit()
 
         catalog_list = client.get("/api/v1/catalogs/resource-types")
         assert catalog_list.status_code == 200
@@ -1034,19 +1026,7 @@ def test_archived_resource_type_regression_preserves_history_and_blocks_new_link
     assert after_report.complete_count == 3
     assert after_report.expected_count == 3
 
-    rm_scope = AccessScope(
-        user_id=rm_user.id,
-        role_code=RoleCode.REGIONAL_MANAGER,
-        scope_revision=1,
-        is_global=False,
-        allowed_region_ids=rm_user.region_ids,
-        allowed_branch_ids=frozenset(
-            b.id
-            for b in restarted_uow.read_snapshot().branches
-            if settlement_region[b.settlement_id] in rm_user.region_ids
-        ),
-        primary_branch_id=None,
-    )
+    rm_scope = build_access_scope(rm_user, restarted_uow.read_snapshot())
     rm_elec_report = restarted_calc.build_consumption_report(
         rm_scope,
         month="2026-10",
@@ -1063,11 +1043,9 @@ def test_archived_resource_type_regression_preserves_history_and_blocks_new_link
             resource_id=str(elec.id),
         )
 
-    repl_meter = next(
-        m for m in restarted_uow.read_snapshot().meters if m.retired_at is not None
-    )
+    repl_meter = next(m for m in restarted_uow.read_snapshot().meters if m.retired_at is not None)
     with TestClient(restarted_app) as client2:
-        login_as_role(client2, restarted_uow, RoleCode.MANAGER)
+        login_as_role(client2, restarted_uow, RoleCode.NETWORK_OWNER)
         retired_get = client2.get(f"/api/v1/meters/{repl_meter.id}")
         assert retired_get.status_code == 200
         retired_readings = client2.get(f"/api/v1/readings?meter_id={repl_meter.id}")

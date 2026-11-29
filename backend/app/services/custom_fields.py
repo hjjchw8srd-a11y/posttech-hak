@@ -546,12 +546,6 @@ class CustomFieldsService:
         now: datetime,
     ) -> MutationOutcome[BranchDTO | EquipmentDTO | TaskDTO]:
         authorize_role_action(auth.scope, PermissionAction.CUSTOM_VALUE_WRITE)
-        if (
-            auth.scope.role_code.value == "maintenance"
-            and entity_type == CustomFieldEntityType.BRANCH
-        ):
-            authorize_custom_value_write(auth.scope, entity_type, entity_id)
-
         with self._uow.transaction() as tx:
             snap = tx.snapshot()
             branch_id = self._resolve_entity_branch_id(snap, entity_type, entity_id)

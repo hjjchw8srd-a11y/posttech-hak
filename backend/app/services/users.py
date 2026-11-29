@@ -7,8 +7,9 @@ from app.domain.access import (
     authorize_role_action,
     invalidate_user_sessions_and_previews,
 )
+from app.domain.access_scope import AccessScope
 from app.domain.common import (
-    ConflictError,
+    ForbiddenError,
     NotFoundError,
     ReadSnapshot,
     RoleCode,
@@ -17,6 +18,7 @@ from app.domain.common import (
     ValidationDomainError,
 )
 from app.domain.repository import UnitOfWork
+from app.repositories import allow_user
 from app.schemas.auth import UserDTO
 from app.schemas.users import AuditDTO, RoleDTO, UserCreateDTO, UserPatchDTO
 from app.services.auth import AuthenticatedContext
@@ -49,7 +51,11 @@ class UsersService:
     ) -> ListPage[UserDTO]:
         authorize_role_action(auth.scope, PermissionAction.USER_ADMIN_READ)
         snapshot = auth.snapshot
-        items = [user for user in snapshot.users if user.archived_at is None]
+        items = [
+            user
+            for user in snapshot.users
+            if user.archived_at is None and allow_user(user, auth.scope)
+        ]
         return apply_search_sort_paginate(
             items,
             q=q,
@@ -69,7 +75,7 @@ class UsersService:
             (
                 item
                 for item in auth.snapshot.users
-                if item.id == user_id and item.archived_at is None
+                if item.id == user_id and item.archived_at is None and allow_user(item, auth.scope)
             ),
             None,
         )
@@ -96,11 +102,14 @@ class UsersService:
             )
             if existing_idemp is not None:
                 dto = UserDTO.model_validate(dict(existing_idemp.response))
+                if tx.users.get(dto.id, auth.scope, include_archived=True) is None:
+                    raise NotFoundError("NOT_FOUND", "Пользователь не найден.")
                 return MutationOutcome(dto=dto, version=dto.version, replayed=True)
 
             snap = tx.snapshot()
             branch_ids, region_ids = self._validate_user_scope(
                 snap,
+                auth.scope,
                 payload.role_code,
                 payload.branch_ids,
                 payload.region_ids,
@@ -188,31 +197,11 @@ class UsersService:
                 else list(existing.region_ids)
             )
 
-            if existing.id == auth.user.id:
-                if new_role != RoleCode.ADMIN:
-                    raise ConflictError(
-                        "SELF_DEMOTION_FORBIDDEN",
-                        "Администратор не может понизить собственную роль.",
-                    )
-                if not new_active:
-                    raise ConflictError(
-                        "SELF_DEACTIVATION_FORBIDDEN",
-                        "Администратор не может отключить собственную учётную запись.",
-                    )
-
-            if (
-                existing.role_code == RoleCode.ADMIN
-                and existing.active
-                and (new_role != RoleCode.ADMIN or not new_active)
-                and not self._has_other_active_admin(snap, existing.id)
-            ):
-                raise ConflictError(
-                    "LAST_ADMIN_FORBIDDEN",
-                    "В системе должен оставаться хотя бы один активный администратор.",
-                )
+            if existing.role_code != RoleCode.EMPLOYEE:
+                raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
 
             new_branch_ids, new_region_ids = self._validate_user_scope(
-                snap, new_role, raw_branches, raw_regions
+                snap, auth.scope, new_role, raw_branches, raw_regions
             )
             before_dict = UserDTO.from_record(existing).model_dump(mode="json")
             candidate = replace(
@@ -273,22 +262,8 @@ class UsersService:
                 raise NotFoundError("NOT_FOUND", "Пользователь не найден.")
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия пользователя устарела.")
-            if existing.id == auth.user.id:
-                raise ConflictError(
-                    "SELF_DELETE_FORBIDDEN",
-                    "Администратор не может архивировать собственную учётную запись.",
-                )
-
-            snap = tx.snapshot()
-            if (
-                existing.role_code == RoleCode.ADMIN
-                and existing.active
-                and not self._has_other_active_admin(snap, existing.id)
-            ):
-                raise ConflictError(
-                    "LAST_ADMIN_FORBIDDEN",
-                    "В системе должен оставаться хотя бы один активный администратор.",
-                )
+            if existing.role_code != RoleCode.EMPLOYEE:
+                raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
 
             before_dict = UserDTO.from_record(existing).model_dump(mode="json")
             archived = tx.users.archive(
@@ -324,7 +299,11 @@ class UsersService:
     ) -> ListPage[RoleDTO]:
         authorize_role_action(auth.scope, PermissionAction.USER_ME_READ)
         snapshot = auth.snapshot
-        items = [role for role in snapshot.roles if role.archived_at is None]
+        items = [
+            role
+            for role in snapshot.roles
+            if role.archived_at is None and isinstance(role.code, RoleCode)
+        ]
         return apply_search_sort_paginate(
             items,
             q=q,
@@ -372,54 +351,23 @@ class UsersService:
         )
 
     @staticmethod
-    def _has_other_active_admin(snapshot: ReadSnapshot, excluded_user_id: UUID) -> bool:
-        return any(
-            user.id != excluded_user_id
-            and user.archived_at is None
-            and user.active
-            and user.role_code == RoleCode.ADMIN
-            for user in snapshot.users
-        )
-
-    @staticmethod
     def _validate_user_scope(
         snapshot: ReadSnapshot,
+        scope: AccessScope,
         role_code: RoleCode,
         raw_branch_ids: list[UUID],
         raw_region_ids: list[UUID],
     ) -> tuple[tuple[UUID, ...], tuple[UUID, ...]]:
-        branch_ids = tuple(dict.fromkeys(raw_branch_ids))
-        region_ids = tuple(dict.fromkeys(raw_region_ids))
-        active_branches = {item.id for item in snapshot.branches if item.archived_at is None}
-        active_regions = {item.id for item in snapshot.regions if item.archived_at is None}
-
-        if any(bid not in active_branches for bid in branch_ids):
-            raise ValidationDomainError(
-                "INVALID_SCOPE",
-                "Область доступа пользователя содержит несуществующее или архивное отделение.",
-            )
-        if any(rid not in active_regions for rid in region_ids):
-            raise ValidationDomainError(
-                "INVALID_SCOPE",
-                "Область доступа пользователя содержит несуществующий регион.",
-            )
-
-        if role_code == RoleCode.EMPLOYEE:
-            if not branch_ids or region_ids:
-                raise ValidationDomainError(
-                    "INVALID_SCOPE",
-                    "Для сотрудника требуется непустой список branch_ids и пустой region_ids.",
-                )
-        elif role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER):
-            if not region_ids or branch_ids:
-                raise ValidationDomainError(
-                    "INVALID_SCOPE",
-                    "Для региональной роли требуется непустой список region_ids "
-                    "и пустой branch_ids.",
-                )
-        elif branch_ids or region_ids:
-            raise ValidationDomainError(
-                "INVALID_SCOPE",
-                "Для глобальной роли списки branch_ids и region_ids должны быть пустыми.",
-            )
-        return branch_ids, region_ids
+        if role_code != RoleCode.EMPLOYEE:
+            raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
+        if len(raw_branch_ids) != 1 or raw_region_ids:
+            raise ValidationDomainError("INVALID_SCOPE", "Выберите одно отделение сотрудника.")
+        branch_id = raw_branch_ids[0]
+        if scope.network_id is None or not any(
+            item.id == branch_id
+            and item.network_id == scope.network_id
+            and item.archived_at is None
+            for item in snapshot.branches
+        ):
+            raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
+        return (branch_id,), ()

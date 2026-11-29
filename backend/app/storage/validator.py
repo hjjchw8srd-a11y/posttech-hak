@@ -234,7 +234,16 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         "DUPLICATE_POSTAL_CODE",
         "Почтовый индекс должен быть уникальным.",
     )
+    network_ids = {item.id for item in snapshot.networks}
+    if len(network_ids) != len(snapshot.networks):
+        raise ValidationDomainError("DUPLICATE_ID", "Сеть указана несколько раз.")
+    for item in snapshot.networks:
+        if not item.name.strip():
+            raise ValidationDomainError("INVALID_NETWORK", "Укажите название сети.")
+
     for branch in snapshot.branches:
+        if branch.network_id is not None and branch.network_id not in network_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Сеть отделения не найдена.")
         require_strict_str(branch.postal_code, "INVALID_POSTAL_CODE", "Некорректный индекс.")
         if not POSTAL_CODE_PATTERN.match(branch.postal_code):
             raise ValidationDomainError(
@@ -294,13 +303,13 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             raise ValidationDomainError(
                 "INVALID_SCOPE", "Для сотрудника должна быть задана область отделений."
             )
-        if (
-            user.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER)
-            and not user.region_ids
-        ):
-            raise ValidationDomainError(
-                "INVALID_SCOPE", "Для региональной роли должна быть задана область регионов."
-            )
+        if user.role_code == RoleCode.NETWORK_OWNER:
+            if user.network_id not in network_ids or user.branch_ids or user.region_ids:
+                raise ValidationDomainError(
+                    "INVALID_SCOPE", "Владельцу требуется назначенная сеть."
+                )
+        elif user.network_id is not None:
+            raise ValidationDomainError("INVALID_SCOPE", "Назначение сети доступно владельцу.")
 
     equip_by_id = {eq.id: eq for eq in snapshot.equipment}
     for eq in snapshot.equipment:

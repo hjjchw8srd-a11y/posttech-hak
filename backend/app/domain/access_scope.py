@@ -7,12 +7,13 @@ from app.domain.common import ReadSnapshot, RoleCode, UserRecord
 @dataclass(frozen=True)
 class AccessScope:
     user_id: UUID
-    role_code: RoleCode
+    role_code: RoleCode | None
     scope_revision: int
     is_global: bool
     allowed_region_ids: frozenset[UUID]
     allowed_branch_ids: frozenset[UUID]
     primary_branch_id: UUID | None
+    network_id: UUID | None = None
 
     def allows_branch_id(self, branch_id: UUID) -> bool:
         if self.is_global:
@@ -26,50 +27,33 @@ class AccessScope:
 
 
 def build_access_scope(user: UserRecord, snapshot: ReadSnapshot) -> AccessScope:
-    settlements_by_id = {item.id: item for item in snapshot.settlements}
-    if user.role_code in (RoleCode.MANAGER, RoleCode.ADMIN):
-        return AccessScope(
-            user_id=user.id,
-            role_code=user.role_code,
-            scope_revision=user.version,
-            is_global=True,
-            allowed_region_ids=frozenset(item.id for item in snapshot.regions),
-            allowed_branch_ids=frozenset(item.id for item in snapshot.branches),
-            primary_branch_id=None,
+    primary_branch_id = user.primary_branch_id
+    role_code = user.role_code if isinstance(user.role_code, RoleCode) else None
+    network_id = user.network_id if role_code == RoleCode.NETWORK_OWNER else None
+    if network_id is not None and not any(
+        network.id == network_id for network in snapshot.networks
+    ):
+        network_id = None
+    branches = tuple(
+        item
+        for item in snapshot.branches
+        if (
+            (role_code == RoleCode.EMPLOYEE and item.id == primary_branch_id)
+            or (network_id is not None and item.network_id == network_id)
         )
-
-    if user.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER):
-        region_ids = frozenset(user.region_ids)
-        branch_ids = frozenset(
-            branch.id
-            for branch in snapshot.branches
-            if (settlement := settlements_by_id.get(branch.settlement_id)) is not None
-            and settlement.region_id in region_ids
-        )
-        return AccessScope(
-            user_id=user.id,
-            role_code=user.role_code,
-            scope_revision=user.version,
-            is_global=False,
-            allowed_region_ids=region_ids,
-            allowed_branch_ids=branch_ids,
-            primary_branch_id=None,
-        )
-
-    branch_ids = frozenset(user.branch_ids)
-    region_ids = frozenset(
-        settlement.region_id
-        for branch in snapshot.branches
-        if branch.id in branch_ids
-        and (settlement := settlements_by_id.get(branch.settlement_id)) is not None
     )
-    primary_branch_id = user.branch_ids[0] if user.branch_ids else None
+    settlements = {item.id: item.region_id for item in snapshot.settlements}
     return AccessScope(
         user_id=user.id,
-        role_code=user.role_code,
+        role_code=role_code,
         scope_revision=user.version,
         is_global=False,
-        allowed_region_ids=region_ids,
-        allowed_branch_ids=branch_ids,
+        allowed_region_ids=frozenset(
+            settlements[item.settlement_id]
+            for item in branches
+            if item.settlement_id in settlements
+        ),
+        allowed_branch_ids=frozenset(item.id for item in branches),
         primary_branch_id=primary_branch_id,
+        network_id=network_id,
     )

@@ -53,10 +53,7 @@ def test_seed_structural_counts_and_fk_invariants() -> None:
     assert {v.month for v in snap.visitor_statistics} == set(SEED_MONTHS)
     assert {r.code for r in snap.roles} == {
         RoleCode.EMPLOYEE,
-        RoleCode.MANAGER,
-        RoleCode.MAINTENANCE,
-        RoleCode.REGIONAL_MANAGER,
-        RoleCode.ADMIN,
+        RoleCode.NETWORK_OWNER,
     }
     assert {u.role_code for u in snap.users} == set(RoleCode)
     assert {d.value_type for d in snap.custom_field_definitions} == set(CustomFieldValueType)
@@ -287,7 +284,7 @@ def test_seed_cli_preserves_user_edits_and_requires_confirm_for_reset(
 
     uow = JsonUnitOfWork(state_file)
     snap = uow.read_snapshot()
-    admin = next(u for u in snap.users if u.role_code == RoleCode.ADMIN)
+    admin = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     admin_scope = build_access_scope(admin, snap)
     target = snap.branches[0]
     with uow.transaction() as tx:

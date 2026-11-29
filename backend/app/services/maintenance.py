@@ -210,7 +210,7 @@ class MaintenanceService:
                 snap,
                 payload.assigned_user_id,
                 branch_id=branch.id,
-                region_id=settlement.region_id,
+                network_id=branch.network_id,
             )
 
             series_id = uuid4() if payload.recurrence_days is not None else None
@@ -341,7 +341,7 @@ class MaintenanceService:
                     snap,
                     new_assignee_id,
                     branch_id=branch.id,
-                    region_id=settlement.region_id,
+                    network_id=branch.network_id,
                 )
 
             new_title = (
@@ -680,9 +680,7 @@ class MaintenanceService:
             if item.archived_at is None
             and item.recipient_id == auth.user.id
             and item.task_id in task_by_id
-            and self._is_task_notifiable_for_user(
-                task_by_id[item.task_id], auth.scope, scoped_ids
-            )
+            and self._is_task_notifiable_for_user(task_by_id[item.task_id], auth.scope, scoped_ids)
         ]
         return apply_search_sort_paginate(
             items,
@@ -795,8 +793,7 @@ class MaintenanceService:
     ) -> list[NotificationRecord]:
         scoped_ids = resolve_scoped_branch_ids(scope, snapshot, include_archived=False)
         existing_keys = {
-            (n.task_id, n.occurrence_date, n.kind, n.recipient_id)
-            for n in snapshot.notifications
+            (n.task_id, n.occurrence_date, n.kind, n.recipient_id) for n in snapshot.notifications
         }
         due_cutoff = now + DUE_REMINDER_LEAD_TIME
         created: list[NotificationRecord] = []
@@ -901,9 +898,7 @@ class MaintenanceService:
     ) -> bool:
         if not cls._is_task_readable_in_scope(task, scoped_branch_ids):
             return False
-        return not (
-            scope.role_code == RoleCode.EMPLOYEE and task.assigned_user_id != scope.user_id
-        )
+        return not (scope.role_code == RoleCode.EMPLOYEE and task.assigned_user_id != scope.user_id)
 
     @staticmethod
     def _compute_occurrence_date(due_at: datetime, timezone_name: str) -> date:
@@ -954,7 +949,7 @@ class MaintenanceService:
         user_id: UUID,
         *,
         branch_id: UUID,
-        region_id: UUID,
+        network_id: UUID | None,
     ) -> None:
         user = next((item for item in snapshot.users if item.id == user_id), None)
         if user is None or user.archived_at is not None or not user.active:
@@ -962,17 +957,14 @@ class MaintenanceService:
                 "INVALID_ASSIGNEE",
                 "Назначенный пользователь не найден или отключён.",
             )
-        if user.role_code == RoleCode.EMPLOYEE:
-            if branch_id not in user.branch_ids:
-                raise ValidationDomainError(
-                    "USER_OUT_OF_SCOPE",
-                    "Сотрудник может быть назначен только на работы своего отделения.",
-                )
-        elif (
-            user.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER)
-            and region_id not in user.region_ids
+        if not (
+            user.primary_branch_id == branch_id
+            or (
+                user.role_code == RoleCode.NETWORK_OWNER
+                and network_id is not None
+                and user.network_id == network_id
+            )
         ):
             raise ValidationDomainError(
-                "USER_OUT_OF_SCOPE",
-                "Региональный пользователь не охватывает регион этого отделения.",
+                "USER_OUT_OF_SCOPE", "Пользователь может выполнять работы только в своей области."
             )

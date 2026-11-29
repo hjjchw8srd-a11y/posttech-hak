@@ -90,7 +90,7 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
             PermissionAction.LOG_APPEND,
         }
     ),
-    RoleCode.MANAGER: ALL_AUTHENTICATED_READ
+    RoleCode.NETWORK_OWNER: ALL_AUTHENTICATED_READ
     | frozenset(
         {
             PermissionAction.BRANCH_WRITE,
@@ -98,73 +98,18 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
             PermissionAction.EQUIPMENT_WRITE,
             PermissionAction.METER_WRITE,
             PermissionAction.TARIFF_WRITE,
-            PermissionAction.READING_WRITE,
-            PermissionAction.VISITOR_WRITE,
-            PermissionAction.IMPORT_WRITE,
             PermissionAction.TASK_WRITE,
             PermissionAction.TASK_COMPLETE,
             PermissionAction.LOG_APPEND,
-            PermissionAction.CUSTOM_VALUE_WRITE,
-        }
-    ),
-    RoleCode.MAINTENANCE: ALL_AUTHENTICATED_READ
-    | frozenset(
-        {
-            PermissionAction.EQUIPMENT_WRITE,
-            PermissionAction.METER_WRITE,
-            PermissionAction.TARIFF_WRITE,
-            PermissionAction.READING_WRITE,
-            PermissionAction.VISITOR_WRITE,
-            PermissionAction.IMPORT_WRITE,
-            PermissionAction.TASK_WRITE,
-            PermissionAction.TASK_COMPLETE,
-            PermissionAction.LOG_APPEND,
-            PermissionAction.CUSTOM_VALUE_WRITE,
-        }
-    ),
-    RoleCode.REGIONAL_MANAGER: ALL_AUTHENTICATED_READ
-    | frozenset(
-        {
-            PermissionAction.BRANCH_WRITE,
-            PermissionAction.PHOTO_WRITE,
-            PermissionAction.EQUIPMENT_WRITE,
-            PermissionAction.METER_WRITE,
-            PermissionAction.TARIFF_WRITE,
-            PermissionAction.READING_WRITE,
-            PermissionAction.VISITOR_WRITE,
-            PermissionAction.IMPORT_WRITE,
-            PermissionAction.TASK_WRITE,
-            PermissionAction.TASK_COMPLETE,
-            PermissionAction.LOG_APPEND,
-            PermissionAction.CUSTOM_VALUE_WRITE,
-        }
-    ),
-    RoleCode.ADMIN: ALL_AUTHENTICATED_READ
-    | frozenset(
-        {
-            PermissionAction.BRANCH_WRITE,
-            PermissionAction.PHOTO_WRITE,
-            PermissionAction.EQUIPMENT_WRITE,
-            PermissionAction.METER_WRITE,
-            PermissionAction.TARIFF_WRITE,
-            PermissionAction.READING_WRITE,
-            PermissionAction.VISITOR_WRITE,
-            PermissionAction.IMPORT_WRITE,
-            PermissionAction.TASK_WRITE,
-            PermissionAction.TASK_COMPLETE,
-            PermissionAction.LOG_APPEND,
-            PermissionAction.CATALOG_WRITE,
-            PermissionAction.CUSTOM_FIELD_DEF_WRITE,
             PermissionAction.CUSTOM_VALUE_WRITE,
             PermissionAction.USER_ADMIN_READ,
             PermissionAction.USER_ADMIN_WRITE,
-            PermissionAction.AUDIT_READ,
         }
     ),
 }
 
 
-def has_role_permission(role_code: RoleCode, action: PermissionAction) -> bool:
+def has_role_permission(role_code: RoleCode | None, action: PermissionAction) -> bool:
     return action in ROLE_PERMISSIONS.get(role_code, frozenset())
 
 
@@ -195,11 +140,6 @@ def authorize_custom_value_write(
 ) -> None:
     authorize_role_action(scope, PermissionAction.CUSTOM_VALUE_WRITE)
     authorize_branch_access(scope, branch_id)
-    if scope.role_code == RoleCode.MAINTENANCE and entity_type == CustomFieldEntityType.BRANCH:
-        raise ForbiddenError(
-            "FORBIDDEN",
-            "Служба эксплуатации может редактировать параметры только оборудования и работ.",
-        )
 
 
 def resolve_scoped_branch_ids(
@@ -212,9 +152,7 @@ def resolve_scoped_branch_ids(
     include_archived: bool = False,
 ) -> frozenset[UUID]:
     regions_by_id = {
-        item.id: item
-        for item in snapshot.regions
-        if include_archived or item.archived_at is None
+        item.id: item for item in snapshot.regions if include_archived or item.archived_at is None
     }
     settlements_by_id = {
         item.id: item
@@ -274,22 +212,17 @@ def resolve_scoped_branch_ids(
 
 
 def build_scope_label(user: UserRecord, snapshot: ReadSnapshot) -> str:
-    if user.role_code in (RoleCode.MANAGER, RoleCode.ADMIN):
-        return "Вся доступная сеть"
-    if user.role_code in (RoleCode.MAINTENANCE, RoleCode.REGIONAL_MANAGER):
-        regions_by_id = {item.id: item.name for item in snapshot.regions}
-        names = [regions_by_id[rid] for rid in user.region_ids if rid in regions_by_id]
-        return ", ".join(names) if names else "Региональная область"
-    branches_by_id = {item.id: item for item in snapshot.branches}
-    settlements_by_id = {item.id: item.name for item in snapshot.settlements}
-    labels: list[str] = []
-    for bid in user.branch_ids:
-        branch = branches_by_id.get(bid)
-        if branch is None:
-            continue
-        city = settlements_by_id.get(branch.settlement_id, "")
-        labels.append(f"{branch.postal_code} · {city}" if city else branch.postal_code)
-    return ", ".join(labels) if labels else "Отделение"
+    if user.role_code == RoleCode.NETWORK_OWNER:
+        return next(
+            (item.name for item in snapshot.networks if item.id == user.network_id), "Сеть ОПС"
+        )
+    branch = next((item for item in snapshot.branches if item.id == user.primary_branch_id), None)
+    if branch is None:
+        return "Отделение"
+    settlement = next(
+        (item for item in snapshot.settlements if item.id == branch.settlement_id), None
+    )
+    return f"{branch.postal_code} · {settlement.name}" if settlement else branch.postal_code
 
 
 def invalidate_user_sessions_and_previews(
@@ -303,7 +236,7 @@ def invalidate_user_sessions_and_previews(
         return
     system_scope = AccessScope(
         user_id=target_user.id,
-        role_code=RoleCode.ADMIN,
+        role_code=None,
         scope_revision=target_user.version,
         is_global=True,
         allowed_region_ids=frozenset(),

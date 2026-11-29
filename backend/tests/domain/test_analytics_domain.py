@@ -64,7 +64,7 @@ def _dummy_session(user_id: UUID) -> SessionRecord:
 def _admin_scope() -> AccessScope:
     return AccessScope(
         user_id=uuid4(),
-        role_code=RoleCode.ADMIN,
+        role_code=RoleCode.NETWORK_OWNER,
         scope_revision=1,
         is_global=True,
         allowed_region_ids=frozenset(),
@@ -290,12 +290,18 @@ def test_benefit_compares_two_heat_meters_below_the_anomaly_threshold() -> None:
     snap = replace(
         snap,
         meters=tuple(replace(meter, resource_type_id=heat.id) for meter in snap.meters),
-        tariffs=tuple(replace(tariff, resource_type_id=heat.id, price_per_unit=Decimal("1000"))
-                      for tariff in snap.tariffs if tariff.resource_type_id == resource.id),
+        tariffs=tuple(
+            replace(tariff, resource_type_id=heat.id, price_per_unit=Decimal("1000"))
+            for tariff in snap.tariffs
+            if tariff.resource_type_id == resource.id
+        ),
     )
-    admin = next(user for user in snap.users if user.role_code == RoleCode.ADMIN)
+    admin = next(user for user in snap.users if user.role_code == RoleCode.NETWORK_OWNER)
     auth = AuthenticatedContext(
-        user=admin, scope=_admin_scope(), session=_dummy_session(admin.id), snapshot=snap,
+        user=admin,
+        scope=_admin_scope(),
+        session=_dummy_session(admin.id),
+        snapshot=snap,
     )
     leader, target = snap.branches
     [estimate] = actual_branch_benefits(auth, target.id, "2026-10", 50, NOW)
@@ -375,7 +381,7 @@ def test_seed_anomalies_deterministic_and_scope_isolation() -> None:
 
 def test_analytics_future_period_and_reporting_protocol() -> None:
     snap, _ = build_seed_snapshot()
-    admin_user = next(u for u in snap.users if u.role_code == RoleCode.ADMIN)
+    admin_user = next(u for u in snap.users if u.role_code == RoleCode.NETWORK_OWNER)
     auth = AuthenticatedContext(
         user=admin_user,
         scope=_admin_scope(),

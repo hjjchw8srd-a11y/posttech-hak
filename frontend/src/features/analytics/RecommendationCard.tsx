@@ -96,7 +96,7 @@ export function RecommendationCard({
         </p>
       ) : null}
 
-      <details className="details-block" open>
+      <details className="details-block">
         <summary className="details-summary">Условия оценки</summary>
         {showTechnical ? <p style={{ margin: "6px 0" }}>
           <strong>Формула:</strong> {recommendation.formula}

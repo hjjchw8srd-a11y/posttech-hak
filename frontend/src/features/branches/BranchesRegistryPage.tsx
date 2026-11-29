@@ -771,7 +771,7 @@ export function BranchesRegistryPage() {
                     <tr key={branch.id}>
                       <td>
                         <Link to={`/branches/${branch.id}`} className="table-link">
-                          {branch.dataset_code ?? branch.postal_code}
+                          {branch.postal_code}
                         </Link>
                       </td>
                       <td>

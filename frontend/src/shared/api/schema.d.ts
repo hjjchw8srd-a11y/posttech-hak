@@ -935,23 +935,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/branches/{branch_id}/dataset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Паспорт поставки и месячные факты и прогнозы ОПС */
-        get: operations["getBranchDataset"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1304,8 +1287,6 @@ export interface components {
             /** @enum {string} */
             heating_kind: "central" | "gas" | "electric" | "other";
             photo_ids: string[];
-            /** Dataset Code */
-            dataset_code?: string | null;
         };
         BranchCreate: {
             postal_code: string;
@@ -2152,36 +2133,6 @@ export interface components {
             current: components["schemas"]["ResponsibleUserDTO"][];
             /** Candidates */
             candidates: components["schemas"]["ResponsibleUserDTO"][];
-        };
-        /** DatasetBranchDTO */
-        DatasetBranchDTO: {
-            /** Branch Code */
-            branch_code: string;
-            /** Dataset Version */
-            dataset_version: string;
-            /** Months */
-            months: string[];
-            /** Passport */
-            passport: {
-                [key: string]: string;
-            };
-            /** Items */
-            items: components["schemas"]["DatasetResourceDTO"][];
-        };
-        /** DatasetResourceDTO */
-        DatasetResourceDTO: {
-            /** Resource */
-            resource: string;
-            /** Unit */
-            unit: string;
-            /** Actual */
-            actual: string | null;
-            /** Cost Rub */
-            cost_rub: string | null;
-            /** Forecast */
-            forecast: string | null;
-            /** Forecast Source */
-            forecast_source: string | null;
         };
     };
     responses: never;
@@ -15971,138 +15922,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Media"];
-                };
-            };
-            /** @description Ошибка HTTP 400 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 401 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 403 */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 404 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 409 */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 412 */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 413 */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 415 */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 422 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 428 */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 429 */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Ошибка HTTP 503 */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getBranchDataset: {
-        parameters: {
-            query?: {
-                month?: string;
-            };
-            header?: never;
-            path: {
-                branch_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetBranchDTO"] | null;
                 };
             };
             /** @description Ошибка HTTP 400 */

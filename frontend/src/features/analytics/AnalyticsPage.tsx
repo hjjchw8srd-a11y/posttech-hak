@@ -304,9 +304,12 @@ export function AnalyticsPage() {
           </p>
         </div>
         <div className="button-row">
-          <Link to="/analytics/benefit-demo" className="secondary-button">
+          <Link to="/analytics/benefit-demo" className="action-button benefit-calculator-link">
             Демо калькулятора выгоды
           </Link>
+          <details className="action-menu">
+            <summary className="secondary-button">Скачать</summary>
+            <div className="action-menu-content">
           <button
             type="button"
             className="secondary-button"
@@ -331,6 +334,8 @@ export function AnalyticsPage() {
           >
             {exportConsumptionMutation.isPending ? "Выгрузка…" : "Экспорт потребления (XLSX)"}
           </button>
+            </div>
+          </details>
         </div>
       </div>
 

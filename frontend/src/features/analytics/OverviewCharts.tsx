@@ -1,8 +1,7 @@
 import {
-  Bar,
-  BarChart,
+  Line,
+  LineChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -10,6 +9,8 @@ import {
 } from "recharts";
 
 import { QUALITY_LABELS, type CostPeriodSchema } from "./analyticsApi";
+
+const tooltipMoney = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
 
 interface OverviewChartsProps {
   dynamics: readonly CostPeriodSchema[];
@@ -47,32 +48,25 @@ export default function OverviewCharts({ dynamics }: OverviewChartsProps) {
 
   return (
     <div className="chart-canvas-box" role="img" aria-label="График динамики расходов по месяцам">
-      <ResponsiveContainer width="100%" height={220} minWidth={240} minHeight={180}>
-        <BarChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e0e5ec" vertical={false} />
-          <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#526176" }} />
-          <YAxis tick={{ fontSize: 12, fill: "#526176" }} width={68} />
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={160}>
+        <LineChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
+          <CartesianGrid stroke="#edf0f5" vertical={false} />
+          <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#637086" }} tickLine={false} axisLine={false} />
+          <YAxis tick={{ fontSize: 11, fill: "#637086" }} tickFormatter={value => new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value))} tickLine={false} axisLine={false} width={52} />
           <Tooltip
             formatter={(_value, _name, item) => {
               const payload = item?.payload as DynamicsChartPoint | undefined;
               if (!payload || payload.rawCostRub === null) {
                 return [
-                  `Недостаточно данных (известно: ${payload?.knownTotalRub ?? "—"} ₽)`,
+                  `Недостаточно данных (известно: ${payload ? tooltipMoney.format(Number(payload.knownTotalRub)) : "—"})`,
                   "Расходы",
                 ];
               }
-              return [`${payload.rawCostRub} ₽ (${payload.qualityLabel})`, "Расходы"];
+              return [`${tooltipMoney.format(Number(payload.rawCostRub))} (${payload.qualityLabel})`, "Расходы"];
             }}
           />
-          <Bar dataKey="chartCostRub" name="Расходы, ₽" radius={[4, 4, 0, 0]}>
-            {chartData.map((entry, index) => (
-              <Cell
-                key={entry.month}
-                fill={index === chartData.length - 1 ? "#0055bb" : "#9bb4da"}
-              />
-            ))}
-          </Bar>
-        </BarChart>
+          <Line dataKey="chartCostRub" name="Расходы, ₽" stroke="#0055bb" strokeWidth={2} dot={{ r: 3, fill: "#fff", strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

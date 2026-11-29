@@ -54,9 +54,8 @@ import {
 } from "./DynamicCustomFieldsSection";
 import "./feature-layout.css";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
-import { DatasetMonthly } from "./DatasetMonthly";
 
-type DetailTab = "passport" | "resources" | "maintenance" | "analytics";
+type DetailTab = "passport" | "equipment" | "resources" | "maintenance" | "analytics";
 
 interface BranchEditDraft {
   region_id: string;
@@ -547,7 +546,7 @@ export function BranchDetailPage() {
             ← Вернуться к реестру отделений
           </Link>
           <h1 className="page-title">
-            Отделение {branchData.dataset_code ?? branchData.postal_code} ·{" "}
+            Отделение {branchData.postal_code} ·{" "}
             {settlement ? settlement.name : "Населённый пункт не указан"}
           </h1>
           <p className="page-subtitle wrap-text">
@@ -561,7 +560,8 @@ export function BranchDetailPage() {
       <div className="tab-row" role="tablist" aria-label="Разделы карточки отделения">
         {(
           [
-            ["passport", "Паспорт и оборудование"],
+            ["passport", "Паспорт"],
+            ["equipment", "Оборудование"],
             ["resources", "Ресурсы и показания"],
             ["maintenance", "Работы и журнал"],
             ["analytics", "Аналитика"],
@@ -583,7 +583,7 @@ export function BranchDetailPage() {
       </div>
 
       {activeTab === "passport" ? (
-        <div>
+        <div className="passport-layout">
           <section className="surface-card" aria-labelledby="passport-heading">
             <div className="feature-header">
               <h2 id="passport-heading" className="card-title">
@@ -961,6 +961,11 @@ export function BranchDetailPage() {
             )}
           </section>
 
+        </div>
+      ) : null}
+
+      {activeTab === "equipment" ? (
+        <div>
           <section className="surface-card" aria-labelledby="equipment-heading">
             <div className="feature-header">
               <h2 id="equipment-heading" className="card-title">
@@ -1345,7 +1350,6 @@ export function BranchDetailPage() {
 
       {activeTab === "analytics" ? (
         <>
-          {branchData.dataset_code && <DatasetMonthly branchId={branchId} />}
           <BenefitCalculator branchId={branchId} />
           <Link to={`/analytics?branch_id=${branchId}`} className="table-link">
             Открыть аналитику отделения

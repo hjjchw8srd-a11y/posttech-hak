@@ -46,8 +46,7 @@ export function invalidateAnalyticsQueries(client: QueryClient, scope: QueryScop
     predicate: ({ queryKey }) => queryKey[0] === scope.userId
       && queryKey[1] === scope.scopeRevision
       && typeof queryKey[2] === "string"
-      && (queryKey[2].startsWith("analytics-") || queryKey[2] === "leaderboard" || queryKey[2] === "benefit"
-        || queryKey[2] === "branch-dataset"),
+      && (queryKey[2].startsWith("analytics-") || queryKey[2] === "leaderboard" || queryKey[2] === "benefit"),
   });
 }
 

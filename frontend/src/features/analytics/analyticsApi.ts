@@ -31,7 +31,7 @@ export type AnalyticsAnomalyQuery = paths["/analytics/anomalies"]["get"]["parame
 export type AnalyticsRecommendationQuery =
   paths["/analytics/recommendations"]["get"]["parameters"]["query"];
 
-export const DEFAULT_ANALYTICS_MONTH = import.meta.env.VITE_DATASET_VERSION === "2.1" ? "2025-12" : "2026-10";
+export const DEFAULT_ANALYTICS_MONTH = "2026-10";
 export const ANALYTICS_PAGE_LIMIT = 25;
 
 export const QUALITY_LABELS: Readonly<Record<DataQuality, string>> = {
@@ -54,6 +54,7 @@ export const UNIT_LABELS: Readonly<Record<CostPartSchema["unit"], string>> = {
 };
 
 const REASON_LABELS: Readonly<Record<string, string>> = {
+  anomaly_detected: "Обнаружено отклонение потребления",
   estimated_reading: "Показание расчётное: нужны фактические показания",
   overdue_maintenance: "Просрочено техническое обслуживание",
   zero_area: "Не указана положительная площадь отделения",
@@ -110,7 +111,9 @@ export function formatCurrencyValue(value: string | null): string {
   if (value === null) {
     return "Недостаточно данных";
   }
-  return `${value} ₽`;
+  return new Intl.NumberFormat("ru-RU", {
+    style: "currency", currency: "RUB", minimumFractionDigits: 0, maximumFractionDigits: 2,
+  }).format(Number(value));
 }
 
 export function formatMetricOrMissing(value: string | null, suffix = ""): string {

@@ -93,7 +93,7 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
 export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const demo = branchId === undefined;
   const [month, setMonth] = useState(demo ? "2025-01" : DEFAULT_ANALYTICS_MONTH);
-  const [demoBranch, setDemoBranch] = useState("OPS-0304");
+  const [demoBranch, setDemoBranch] = useState("OPS-0057");
   const [resource, setResource] = useState<DemoResource>("heat");
   const [mode, setMode] = useState<"actual" | "forecast">("actual");
   const [fraction, setFraction] = useState(100);
@@ -128,7 +128,7 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
           <>
             <label className="field-label">
               ОПС
-              <input value={demoBranch} placeholder="OPS-0304"
+              <input value={demoBranch} placeholder="OPS-0057"
                 onChange={(e) => setDemoBranch(e.target.value.toUpperCase())} />
             </label>
             <label className="field-label">
@@ -149,12 +149,13 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
       </div>
       {demo ? (
         <p className="meta-note">
-          Сохранённые прогнозы доступны за 2025 год для ОПС, вошедших в тестовую выборку.
+          Синтетическая сеть v2. Прогнозы Ridge + LightGBM доступны за 2025 год,
+          при известной синтетической погоде месяца. Для примера прогноза выберите OPS-0004.
         </p>
       ) : (
         <p className="meta-note">
           Сравнение рассчитывается по закрытым показаниям за выбранный месяц.
-          Режим прогноза доступен в <Link to="/analytics/benefit-demo">сценарном калькуляторе</Link>.
+          Прогноз доступен в <Link to="/analytics/benefit-demo">демонстрационной сети</Link>.
         </p>
       )}
       {!valid && <p role="status">Укажите месяц и корректный код отделения.</p>}

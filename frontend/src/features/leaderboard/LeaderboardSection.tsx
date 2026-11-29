@@ -401,25 +401,7 @@ export function LeaderboardSection({
           </select>
         </div>
 
-        <div className="field-group">
-          <label htmlFor={`lb-cohort-${mode}`} className="field-label">
-            Эталон группы (отделение)
-          </label>
-          <select
-            id={`lb-cohort-${mode}`}
-            className="field-select"
-            value={effectiveCohortBranchId}
-            onChange={(event) => {
-              onFiltersChange({ cohortBranchId: event.target.value, page: 1 });
-            }}
-          >
-            {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.postal_code} · {branch.area_m2} м²
-              </option>
-            ))}
-          </select>
-        </div>
+
 
         {filters.level !== "country" ? (
           <div className="field-group">
@@ -475,7 +457,49 @@ export function LeaderboardSection({
           </div>
         ) : null}
 
-        <div className="field-group">
+
+
+        {mode === "full" ? (
+          <div className="field-group">
+            <label htmlFor="lb-search-full" className="field-label">
+              Поиск (индекс или город)
+            </label>
+            <input
+              id="lb-search-full"
+              type="search"
+              className="field-input"
+              placeholder="Например, 170001"
+              value={filters.q}
+              onChange={(event) => {
+                onFiltersChange({ q: event.target.value, page: 1 });
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="leaderboard-actions">
+        <details className="filter-disclosure comparison-settings">
+          <summary className="secondary-button">Настройки сравнения</summary>
+          <div className="filter-grid filter-disclosure-panel">        <div className="field-group">
+          <label htmlFor={`lb-cohort-${mode}`} className="field-label">
+            Эталон группы (отделение)
+          </label>
+          <select
+            id={`lb-cohort-${mode}`}
+            className="field-select"
+            value={effectiveCohortBranchId}
+            onChange={(event) => {
+              onFiltersChange({ cohortBranchId: event.target.value, page: 1 });
+            }}
+          >
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.postal_code} · {branch.area_m2} м²
+              </option>
+            ))}
+          </select>
+        </div>        <div className="field-group">
           <label htmlFor={`lb-direction-${mode}`} className="field-label">
             Направление
           </label>
@@ -497,28 +521,12 @@ export function LeaderboardSection({
             ))}
           </select>
         </div>
-
-        {mode === "full" ? (
-          <div className="field-group">
-            <label htmlFor="lb-search-full" className="field-label">
-              Поиск (индекс или город)
-            </label>
-            <input
-              id="lb-search-full"
-              type="search"
-              className="field-input"
-              placeholder="Например, 170001"
-              value={filters.q}
-              onChange={(event) => {
-                onFiltersChange({ q: event.target.value, page: 1 });
-              }}
-            />
           </div>
-        ) : null}
-      </div>
-
+        </details>
       {mode === "full" ? (
-        <div className="button-row" style={{ marginBottom: 14 }}>
+        <details className="action-menu">
+          <summary className="secondary-button">Скачать рейтинг</summary>
+          <div className="action-menu-content">
           <button
             type="button"
             className="secondary-button"
@@ -542,8 +550,10 @@ export function LeaderboardSection({
           <Link to="/reports?dataset=leaderboard" className="secondary-button">
             Расширенный экспорт
           </Link>
-        </div>
+          </div>
+        </details>
       ) : null}
+      </div>
 
       {exportError ? (
         <div className="alert-box alert-danger" role="alert">
@@ -635,14 +645,14 @@ export function LeaderboardSection({
                 )}
               </div>
             </div>
-          ) : (
+          ) : user.branch_ids.length > 0 ? (
             <div className="notification-item" style={{ marginBottom: 14 }}>
               <strong>Моё отделение: не включено в текущий рейтинг</strong>
               <span className="meta-note" style={{ marginTop: 0 }}>
                 Причина: {formatLeaderboardReason(leaderboard.my_entry_reason)}
               </span>
             </div>
-          )}
+          ) : null}
 
           {leaderboard.status === "insufficient" ? (
             <div className="alert-box alert-warning" role="status">
@@ -777,7 +787,7 @@ export function LeaderboardSection({
       ) : null}
 
       {mode === "full" && methodologyQuery.data ? (
-        <details className="details-block" open>
+        <details className="details-block">
           <summary className="details-summary">
             Методология рейтинга (v{methodologyQuery.data.version})
           </summary>

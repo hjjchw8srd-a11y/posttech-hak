@@ -372,6 +372,16 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     expect(screen.getByText(/Известно по части рекомендаций: 3000\.00 ₽/)).toBeInTheDocument();
     expect(screen.queryByText(/^0 ₽$/)).not.toBeInTheDocument();
 
+    const resourcesCard = screen.getByRole("heading", { name: "Расходы по ресурсам" }).closest("article")!;
+    const partialResource = within(resourcesCard).getByText("Вода").closest("details")!;
+    const partialSummary = partialResource.querySelector("summary")!;
+    expect(partialSummary).toHaveTextContent(/12\s300\s₽/);
+    expect(partialSummary).toHaveTextContent("Неполный итог");
+    expect(partialSummary).not.toHaveTextContent("Недостаточно данных");
+    expect(within(partialResource).getByRole("link", { name: "Проверить данные: Вода" })).toHaveAttribute(
+      "href", `/analytics?month=2026-10&resource_id=${RESOURCE_WATER.id}&tab=consumption`,
+    );
+
     const summaryTable = await screen.findByRole("table", {
       name: "Табличное резюме динамики расходов",
     });

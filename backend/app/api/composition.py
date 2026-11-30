@@ -16,6 +16,7 @@ from app.api.routes.resources import router as resources_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
 from app.domain.clock import SystemClock
+from app.seed.demo_users import ensure_demo_engineer
 from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
 from app.storage.dataset_base import DatasetBase
@@ -64,8 +65,11 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
             uow.read_snapshot()
         application.state.uow = uow
     if settings.state_file is not None and settings.state_file.is_file():
-        catalog_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)
-        ensure_equipment_types(catalog_uow, application.state.clock.now())
+        seed_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)
+        now = application.state.clock.now()
+        ensure_equipment_types(seed_uow, now)
+        if settings.demo_mode:
+            ensure_demo_engineer(seed_uow, now)
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

@@ -100,6 +100,8 @@ def _create_branch(
             "branch_type_id": branch_type_id,
             "address": f"ул. Приёмочная, {postal_code}",
             "area_m2": area_m2,
+            "heated_area_m2": "30",
+            "placement_type": "embedded",
             "floors": 1,
             "weekly_open_hours": weekly_open_hours,
             "timezone": timezone,
@@ -697,8 +699,7 @@ def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
             f"/api/v1/leaderboard?level=country&month=2026-10&resource_id={elec_id}"
             f"&metric=intensity_area&cohort_branch_id={emp['branch_ids'][0]}"
         )
-        assert emp_lb.status_code == 200
-        assert emp_lb.json()["status"] == "insufficient"
+        assert emp_lb.status_code == 403
 
         _login_role(client, "network_owner")
         branch_types = client.get("/api/v1/catalogs/branch-types?limit=10&offset=0").json()["items"]

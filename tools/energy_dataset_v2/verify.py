@@ -3,6 +3,7 @@ import pandas as pd
 
 from tools.energy_dataset.config import FORBIDDEN_PUBLIC_COLUMNS, PUBLIC_TABLE_SCHEMAS
 
+from .gas_personnel import NEW_KEYS, PAY_COMPONENTS, PERSONNEL_TARGET, ROLES
 from .rating_inputs import CALCULATOR_FIELDS, RATING_FIELDS, pair_candidates
 from .simulate import ACTION_COLUMNS, END, GAS_KWH_M3, KWH_GCAL, SCHEDULE, START
 from .tables import UNITS
@@ -19,11 +20,13 @@ KEYS = {'locations': ['location_id'], 'branches': ['branch_id'], 'rooms': ['room
         'claim_payments': ['payment_id']}
 PRIVATE_FIELDS = {'event_code', 'reference_load_gcal', 'entry_load_gcal', 'efficiency_factor', 'measurement_noise',
                   'capacity_factor', 'true_underheat', 'demo_branch', 'normalization_coefficient',
-                  'scenario_role', 'true_saving_gcal', 'expected_leader_branch_id'}
+                  'scenario_role', 'true_saving_gcal', 'expected_leader_branch_id', 'effective_gas_efficiency'}
 
 
 def verifies_relations(public):
-    for name, keys in KEYS.items():
+    for name, keys in (KEYS | NEW_KEYS).items():
+        if name not in public:
+            continue
         table = public[name]
         assert not table[keys].isna().any().any(), name
         assert not table.duplicated(keys).any(), name
@@ -70,7 +73,10 @@ def verifies_finance(public, sim):
     assert np.allclose(billed, public['monthly_invoices'].set_index(['branch_id', 'month']).sort_index().total_cost_rub)
     assert set(meter.loc[meter.resource.eq('gas'), 'branch_id']) == set(sim.branches.loc[sim.branches.heating_type.eq('own_boiler_gas'), 'branch_id'])
     gas = sim.months.loc[sim.months.heating_type.eq('own_boiler_gas')]
-    assert np.allclose(gas.heat_gcal*KWH_GCAL, gas.gas_m3*GAS_KWH_M3*gas.boiler_efficiency_pct.astype(float)/100, rtol=0, atol=.006)
+    efficiency = (gas.effective_gas_efficiency if 'effective_gas_efficiency' in gas
+                  else gas.boiler_efficiency_pct.astype(float)/100)
+    assert efficiency.between(.5, 1).all()
+    assert np.allclose(gas.heat_gcal*KWH_GCAL, gas.gas_m3*GAS_KWH_M3*efficiency, rtol=0, atol=.006)
     heat = public['heat_intervals']
     assert np.allclose(heat.end_reading_gcal-heat.start_reading_gcal, heat.consumption_gcal, rtol=0, atol=1e-6)
     events = public['contractual_events']
@@ -166,11 +172,28 @@ def verifies_demos(demo, frame):
 
 
 def verify(sim, public, frame, demo, clean, recovered):
-    assert set(public) == set(KEYS)
+    assert set(public) in (set(KEYS), set(KEYS | NEW_KEYS))
     assert len(sim.branches) == 2000 and len(frame) == 72000
     assert len(sim.locations) == 100
     verifies_relations(public)
     verifies_finance(public, sim)
+    if 'personnel_payroll' in public:
+        plan = public['personnel_plan']
+        actual = public['personnel_payroll']
+        assert len(plan) == len(actual) == len(frame)
+        assert plan[['branch_id', 'month']].equals(actual[['branch_id', 'month']])
+        assert plan.rates_known_on.le(plan.rates_effective_from).all() and plan.rates_effective_from.le(plan.month).all()
+        headcounts = plan[[f'planned_headcount_{role}' for role in ROLES]]
+        assert headcounts.ge(0).all().all()
+        assert headcounts.sum(axis=1).eq(plan.planned_headcount).all()
+        assert plan.planned_headcount.ge(sim.months.employees_per_shift).all()
+        assert actual[PAY_COMPONENTS].ge(0).all().all()
+        assert (actual[PERSONNEL_TARGET] * 100).round().eq(actual[PAY_COMPONENTS].sum(axis=1)).all()
+        equipment = public['gas_equipment']
+        assert equipment.boiler_id.isin(sim.boilers.boiler_id).all()
+        assert equipment.boiler_installed_on.le(equipment.last_maintenance_on).all()
+        assert equipment.last_maintenance_on.le(equipment.month).all()
+        assert equipment.meter_installed_on.le(equipment.month).all()
     verifies_rooms_and_actions(sim, public, frame)
     verifies_demos(demo, frame)
     pd.testing.assert_frame_equal(clean.reset_index(drop=True), recovered)

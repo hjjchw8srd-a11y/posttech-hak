@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router";
 import { useAuth } from "../auth/authContext";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { fetchAllBranches } from "../branches/branchesApi";
 import "../branches/feature-layout.css";
@@ -21,7 +22,10 @@ export function ResourcesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const branchIdFilter = searchParams.get("branch_id") ?? "";
-  const [activeTab, setActiveTab] = useState<ResourcesTabKey>("readings");
+  const [activeTab, setActiveTab] = useState<ResourcesTabKey>(() =>
+    searchParams.get("tab") === "visitors" ? "visitors" : "readings",
+  );
+  const monthParam = searchParams.get("month") ?? "";
 
   const scope = useMemo(
     () => ({
@@ -81,27 +85,9 @@ export function ResourcesPage() {
           <label htmlFor="resources-branch-filter" className="field-label">
             Отделение
           </label>
-          <select
-            id="resources-branch-filter"
-            className="field-select"
-            value={branchIdFilter}
-            onChange={(event) => {
-              const next = new URLSearchParams(searchParams);
-              if (event.target.value) {
-                next.set("branch_id", event.target.value);
-              } else {
-                next.delete("branch_id");
-              }
-              setSearchParams(next);
-            }}
-          >
-            <option value="">Все доступные отделения</option>
-            {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.postal_code} · {branch.address}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect id="resources-branch-filter" value={branchIdFilter}
+ options={[{ value: "", label: "Все доступные отделения" }, ...branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))]}
+ onChange={value => { const next = new URLSearchParams(searchParams); if (value) next.set("branch_id", value); else next.delete("branch_id"); setSearchParams(next); }} />
         </div>
       </div>
 
@@ -153,6 +139,7 @@ export function ResourcesPage() {
         <>
           {activeTab === "readings" ? (
             <MetersReadingsTab
+              key={branchIdFilter}
               scope={scope}
               roleCode={user.role_code}
               branchIdFilter={branchIdFilter}
@@ -179,6 +166,7 @@ export function ResourcesPage() {
               scope={scope}
               roleCode={user.role_code}
               branchIdFilter={branchIdFilter}
+              initialVisitorMonth={/^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : undefined}
               branches={branches}
               branchesById={branchesById}
               resourceTypes={resourceTypes}

@@ -40,6 +40,12 @@ def build_access_scope(user: UserRecord, snapshot: ReadSnapshot) -> AccessScope:
         if (
             (role_code == RoleCode.EMPLOYEE and item.id == primary_branch_id)
             or (network_id is not None and item.network_id == network_id)
+            or (
+                role_code == RoleCode.ENGINEER
+                and item.archived_at is None
+                and item.network_id == user.network_id
+                and item.id in user.branch_ids
+            )
         )
     )
     settlements = {item.id: item.region_id for item in snapshot.settlements}

@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -10,6 +11,8 @@ import { invalidateAnalyticsQueries, scopedQueryKey, type QueryScopeContext } fr
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDateTime } from "../../shared/lib/format";
 import type { RoleCode } from "../../shared/lib/roles";
+import { Pagination } from "../../shared/ui/Pagination";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import type { BranchSchema } from "../branches/branchesApi";
 import {
@@ -32,47 +35,12 @@ import {
 
 const TARIFFS_VISITORS_PAGE_LIMIT = 50;
 
-interface ListPaginationBarProps {
-  page: number;
-  totalPages: number;
-  total: number;
-  onPrev: () => void;
-  onNext: () => void;
-}
-
-function ListPaginationBar({ page, totalPages, total, onPrev, onNext }: ListPaginationBarProps) {
-  return (
-    <div className="pagination-bar">
-      <span className="meta-note">
-        Страница {page} из {totalPages} (всего: {total})
-      </span>
-      <div className="button-row">
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={page <= 1}
-          onClick={onPrev}
-        >
-          Назад
-        </button>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={page >= totalPages}
-          onClick={onNext}
-        >
-          Вперёд
-        </button>
-      </div>
-    </div>
-  );
-}
-
 interface TariffsVisitorsTabProps {
   mode: "tariffs" | "visitors";
   scope: QueryScopeContext;
   roleCode: RoleCode;
   branchIdFilter: string;
+  initialVisitorMonth?: string;
   branches: readonly BranchSchema[];
   branchesById: ReadonlyMap<string, BranchSchema>;
   resourceTypes: readonly ResourceTypeSchema[];
@@ -84,6 +52,7 @@ export function TariffsVisitorsTab({
   scope,
   roleCode,
   branchIdFilter,
+  initialVisitorMonth,
   branches,
   branchesById,
   resourceTypes,
@@ -92,6 +61,9 @@ export function TariffsVisitorsTab({
   const client = useApiClient();
   const queryClient = useQueryClient();
 
+  const [tariffSearchDraft, setTariffSearchDraft] = useState("");
+  const [tariffSearch, setTariffSearch] = useState("");
+  const [tariffResourceFilter, setTariffResourceFilter] = useState("");
   const [isTariffOpen, setIsTariffOpen] = useState(false);
   const [editingTariff, setEditingTariff] = useState<TariffSchema | null>(null);
   const [tariffBranchId, setTariffBranchId] = useState(branchIdFilter);
@@ -106,7 +78,7 @@ export function TariffsVisitorsTab({
   const [isVisitorOpen, setIsVisitorOpen] = useState(false);
   const [editingVisitor, setEditingVisitor] = useState<VisitorSchema | null>(null);
   const [visitorBranchId, setVisitorBranchId] = useState(branchIdFilter);
-  const [visitorMonth, setVisitorMonth] = useState("2026-11");
+  const [visitorMonth, setVisitorMonth] = useState(initialVisitorMonth ?? "2026-11");
   const [visitorCount, setVisitorCount] = useState("");
   const [visitorError, setVisitorError] = useState<string | null>(null);
   const [visitorStale, setVisitorStale] = useState(false);
@@ -128,10 +100,12 @@ export function TariffsVisitorsTab({
   const tariffFilter = useMemo(
     () => ({
       branch_id: branchIdFilter || undefined,
+      q: tariffSearch || undefined,
+      resource_id: tariffResourceFilter || undefined,
       limit: TARIFFS_VISITORS_PAGE_LIMIT,
       offset: (tariffPage - 1) * TARIFFS_VISITORS_PAGE_LIMIT,
     }),
-    [branchIdFilter, tariffPage],
+    [branchIdFilter, tariffPage, tariffSearch, tariffResourceFilter],
   );
   const visitorFilter = useMemo(
     () => ({
@@ -360,24 +334,7 @@ export function TariffsVisitorsTab({
     const tariffTotal = tariffsQuery.data?.total ?? items.length;
     const tariffTotalPages = Math.max(1, Math.ceil(tariffTotal / TARIFFS_VISITORS_PAGE_LIMIT));
 
-    const handlePrevTariffPage = () => {
-      setPagination((prev) => ({
-        branchId: branchIdFilter,
-        tariffPage: Math.max(1, (prev.branchId === branchIdFilter ? prev.tariffPage : 1) - 1),
-        visitorPage: prev.branchId === branchIdFilter ? prev.visitorPage : 1,
-      }));
-    };
-
-    const handleNextTariffPage = () => {
-      setPagination((prev) => ({
-        branchId: branchIdFilter,
-        tariffPage: Math.min(
-          tariffTotalPages,
-          (prev.branchId === branchIdFilter ? prev.tariffPage : 1) + 1,
-        ),
-        visitorPage: prev.branchId === branchIdFilter ? prev.visitorPage : 1,
-      }));
-    };
+    const goToTariffPage = (page: number) => setPagination(prev => ({ branchId: branchIdFilter, tariffPage: page, visitorPage: prev.branchId === branchIdFilter ? prev.visitorPage : 1 }));
 
     return (
       <section className="surface-card" aria-labelledby="tariffs-heading">
@@ -415,26 +372,15 @@ export function TariffsVisitorsTab({
                     <label htmlFor="tariff-branch" className="field-label">
                       Отделение *
                     </label>
-                    <select
-                      id="tariff-branch"
-                      className="field-select"
-                      value={tariffBranchId || branchIdFilter || branches[0]?.id || ""}
-                      onChange={(event) => {
-                        setTariffBranchId(event.target.value);
-                      }}
-                    >
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.postal_code} · {b.address}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect id="tariff-branch" value={tariffBranchId || branchIdFilter || branches[0]?.id || ""}
+ options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
+ onChange={setTariffBranchId} />
                   </div>
                   <div className="field-group">
                     <label htmlFor="tariff-resource" className="field-label">
                       Ресурс *
                     </label>
-                    <select
+                    <SelectField
                       id="tariff-resource"
                       className="field-select"
                       value={tariffResourceId}
@@ -450,7 +396,7 @@ export function TariffsVisitorsTab({
                             {rt.name} ({rt.unit_label})
                           </option>
                         ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </>
               ) : null}
@@ -544,6 +490,28 @@ export function TariffsVisitorsTab({
           </form>
         ) : null}
 
+        <form className="filter-grid list-search" onSubmit={event => {
+          event.preventDefault(); setTariffSearch(tariffSearchDraft.trim()); goToTariffPage(1);
+        }}>
+          <div className="field-group">
+            <label htmlFor="tariff-search" className="field-label">Поиск тарифа по ресурсу или ставке</label>
+            <input id="tariff-search" type="search" className="field-input" maxLength={200} placeholder="Например, газ или 6.45"
+              value={tariffSearchDraft} onChange={event => setTariffSearchDraft(event.target.value)} />
+          </div>
+          <div className="field-group">
+            <label htmlFor="tariff-resource-filter" className="field-label">Ресурс тарифа</label>
+            <SearchableSelect id="tariff-resource-filter" value={tariffResourceFilter}
+              options={[{ value: "", label: "Все ресурсы" }, ...resourceTypes.map(resource => ({ value: resource.id, label: resource.name }))]}
+              onChange={value => { setTariffResourceFilter(value); goToTariffPage(1); }} />
+          </div>
+          <div className="button-row filter-panel-actions">
+            <button type="button" className="secondary-button" onClick={() => {
+              setTariffSearchDraft(""); setTariffSearch(""); setTariffResourceFilter(""); goToTariffPage(1);
+            }}>Сбросить</button>
+            <button type="submit" className="action-button">Применить</button>
+          </div>
+        </form>
+
         {tariffsQuery.isPending ? (
           <LoadingState title="Загрузка тарифов" description="Получаем историю ставок…" />
         ) : tariffsQuery.isError ? (
@@ -556,18 +524,17 @@ export function TariffsVisitorsTab({
           />
         ) : items.length === 0 && tariffTotal === 0 ? (
           <EmptyState
-            title="Тарифы не заданы"
-            description="Для выбранной области тарифы ещё не добавлены."
+            title="Тарифы не найдены"
+            description="Измените поиск, ресурс или выбранное отделение."
           />
         ) : items.length === 0 ? (
           <div>
             <p className="meta-note">На этой странице тарифов нет. Перейдите на предыдущую страницу.</p>
-            <ListPaginationBar
+            <Pagination
               page={tariffPage}
               totalPages={tariffTotalPages}
               total={tariffTotal}
-              onPrev={handlePrevTariffPage}
-              onNext={handleNextTariffPage}
+              onPageChange={goToTariffPage}
             />
           </div>
         ) : (
@@ -624,12 +591,11 @@ export function TariffsVisitorsTab({
                 </tbody>
               </table>
             </div>
-            <ListPaginationBar
+            <Pagination
               page={tariffPage}
               totalPages={tariffTotalPages}
               total={tariffTotal}
-              onPrev={handlePrevTariffPage}
-              onNext={handleNextTariffPage}
+              onPageChange={goToTariffPage}
             />
           </>
         )}
@@ -641,24 +607,7 @@ export function TariffsVisitorsTab({
   const visitorTotal = visitorsQuery.data?.total ?? visitors.length;
   const visitorTotalPages = Math.max(1, Math.ceil(visitorTotal / TARIFFS_VISITORS_PAGE_LIMIT));
 
-  const handlePrevVisitorPage = () => {
-    setPagination((prev) => ({
-      branchId: branchIdFilter,
-      tariffPage: prev.branchId === branchIdFilter ? prev.tariffPage : 1,
-      visitorPage: Math.max(1, (prev.branchId === branchIdFilter ? prev.visitorPage : 1) - 1),
-    }));
-  };
-
-  const handleNextVisitorPage = () => {
-    setPagination((prev) => ({
-      branchId: branchIdFilter,
-      tariffPage: prev.branchId === branchIdFilter ? prev.tariffPage : 1,
-      visitorPage: Math.min(
-        visitorTotalPages,
-        (prev.branchId === branchIdFilter ? prev.visitorPage : 1) + 1,
-      ),
-    }));
-  };
+  const goToVisitorPage = (page: number) => setPagination(prev => ({ branchId: branchIdFilter, visitorPage: page, tariffPage: prev.branchId === branchIdFilter ? prev.tariffPage : 1 }));
 
   return (
     <section className="surface-card" aria-labelledby="visitors-heading">
@@ -673,7 +622,7 @@ export function TariffsVisitorsTab({
             onClick={() => {
               setEditingVisitor(null);
               setVisitorBranchId(branchIdFilter || branches[0]?.id || "");
-              setVisitorMonth("2026-11");
+              setVisitorMonth(initialVisitorMonth ?? "2026-11");
               setVisitorCount("");
               setVisitorError(null);
               setVisitorStale(false);
@@ -693,20 +642,9 @@ export function TariffsVisitorsTab({
                 <label htmlFor="visitor-branch" className="field-label">
                   Отделение *
                 </label>
-                <select
-                  id="visitor-branch"
-                  className="field-select"
-                  value={visitorBranchId || branchIdFilter || branches[0]?.id || ""}
-                  onChange={(event) => {
-                    setVisitorBranchId(event.target.value);
-                  }}
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.postal_code} · {b.address}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect id="visitor-branch" value={visitorBranchId || branchIdFilter || branches[0]?.id || ""}
+ options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
+ onChange={setVisitorBranchId} />
               </div>
             ) : null}
 
@@ -803,12 +741,11 @@ export function TariffsVisitorsTab({
       ) : visitors.length === 0 ? (
         <div>
           <p className="meta-note">На этой странице записей посещаемости нет. Перейдите на предыдущую страницу.</p>
-          <ListPaginationBar
+          <Pagination
             page={visitorPage}
             totalPages={visitorTotalPages}
             total={visitorTotal}
-            onPrev={handlePrevVisitorPage}
-            onNext={handleNextVisitorPage}
+            onPageChange={goToVisitorPage}
           />
         </div>
       ) : (
@@ -856,12 +793,11 @@ export function TariffsVisitorsTab({
               </tbody>
             </table>
           </div>
-          <ListPaginationBar
+          <Pagination
             page={visitorPage}
             totalPages={visitorTotalPages}
             total={visitorTotal}
-            onPrev={handlePrevVisitorPage}
-            onNext={handleNextVisitorPage}
+            onPageChange={goToVisitorPage}
           />
         </>
       )}

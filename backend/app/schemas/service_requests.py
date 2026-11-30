@@ -1,0 +1,113 @@
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+from app.schemas.resources import UtcDatetime
+from app.schemas.custom_fields import CustomValueDTO
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class WorkflowModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RequestEvent(WorkflowModel):
+    id: UUID
+    at: AwareDatetime
+    actor_id: UUID
+    actor_name: ShortText = ""
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    recipients: tuple[UUID, ...] = ()
+    read_by: tuple[UUID, ...] = ()
+
+
+class RequestPhoto(WorkflowModel):
+    id: UUID
+    stage: Literal["before", "after"]
+
+
+class RequestData(WorkflowModel):
+    description: Text
+    priority: Literal["normal", "urgent", "emergency"] = "normal"
+    urgency_reason: ShortText = ""
+    status: Literal["submitted", "clarification", "accepted", "rejected"] = "submitted"
+    task_id: UUID | None = None
+    assigned_user_id: UUID | None = None
+    assigned_user_name: ShortText = ""
+    work_status: Literal["assigned", "in_progress", "waiting", "review", "completed"] | None = None
+    due_at: AwareDatetime | None = None
+    result: ShortText = ""
+    materials: ShortText = ""
+    measurements: ShortText = ""
+    minutes_spent: int | None = Field(default=None, ge=0, le=100000, strict=True)
+    wait_reason: ShortText = ""
+    resume_at: AwareDatetime | None = None
+    photos: tuple[RequestPhoto, ...] = Field(default=(), max_length=8)
+    events: tuple[RequestEvent, ...] = ()
+
+
+class ServiceRequestDTO(WorkflowModel):
+    id: UUID
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    branch_id: UUID
+    author_id: UUID
+    title: str
+    equipment_id: UUID | None
+    data: RequestData
+
+
+class ServiceRequestListDTO(WorkflowModel):
+    items: list[ServiceRequestDTO]
+    total: int
+    limit: int
+    offset: int
+
+
+class RequestCreateDTO(WorkflowModel):
+    branch_id: UUID
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+    equipment_id: UUID | None = None
+    description: Text
+    priority: Literal["normal", "urgent", "emergency"] = "normal"
+    urgency_reason: ShortText = ""
+
+
+class RequestCommandDTO(WorkflowModel):
+    custom_values: list[CustomValueDTO] = Field(default_factory=list)
+    action: Literal[
+        "accept",
+        "clarify",
+        "reject",
+        "resubmit",
+        "start",
+        "wait",
+        "resume",
+        "save",
+        "submit",
+        "return",
+        "finish",
+        "read",
+    ]
+    note: ShortText = ""
+    description: ShortText | None = None
+    assigned_user_id: UUID | None = None
+    maintenance_type_id: UUID | None = None
+    due_at: UtcDatetime | None = None
+    result: ShortText | None = None
+    materials: ShortText | None = None
+    measurements: ShortText | None = None
+    minutes_spent: int | None = Field(default=None, ge=0, le=100000, strict=True)
+    resume_at: UtcDatetime | None = None
+
+
+class RequestAssigneeDTO(WorkflowModel):
+    id: UUID
+    display_name: str
+    branch_ids: list[UUID]

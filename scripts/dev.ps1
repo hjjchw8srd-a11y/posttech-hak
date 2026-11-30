@@ -131,31 +131,35 @@ try {
 
     $backendDir = Join-Path $ProjectRoot 'backend'
     $frontendDir = Join-Path $ProjectRoot 'frontend'
-    $seedMain = Join-Path $ProjectRoot 'backend\app\seed\__main__.py'
+    $seedMain = Join-Path $ProjectRoot 'backend\app\seed\dataset.py'
     $stateFile = Join-Path $ProjectRoot 'data\demo-state.json'
     $backupFile = Join-Path $ProjectRoot 'data\demo-state.backup.json'
-    $seedArgs = @('-m', 'app.seed', '--seed', '20261125', '--as-of', '2026-11-25T09:00:00Z')
+    $datasetIndex = Join-Path $ProjectRoot 'data\dataset-2.1.zip'
+    $seedArgs = @('-m', 'app.seed.dataset')
+    $usePostgresMetadata = $env:OPS_METADATA_RUNTIME -match '^(true|1|yes|on|y|t)$'
 
-    if (Test-Path $seedMain) {
-        if ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))) {
-            Write-Host '==> Первичная генерация синтетических данных (seed)'
-            if ($null -ne $SeedCommandRunner) {
-                & $SeedCommandRunner $venvPython $seedArgs $backendDir
-            } else {
-                $previousPythonPath = $env:PYTHONPATH
-                $env:PYTHONPATH = $backendDir
-                try {
-                    & $venvPython @seedArgs
-                    if ($LASTEXITCODE -ne 0) {
-                        throw "Ошибка генерации демонстрационных данных (код $LASTEXITCODE)."
-                    }
-                } finally {
-                    $env:PYTHONPATH = $previousPythonPath
+    if ($usePostgresMetadata -and (-not (Test-Path $datasetIndex))) {
+        throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'
+    }
+
+    if (-not $usePostgresMetadata -and (Test-Path $seedMain) -and
+        (((Test-Path $stateFile) -and (Test-Path $datasetIndex)) -or
+            ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))))) {
+        Write-Host '==> Проверка данных ОПС из поставки 2.1'
+        if ($null -ne $SeedCommandRunner) {
+            & $SeedCommandRunner $venvPython $seedArgs $backendDir
+        } else {
+            $previousPythonPath = $env:PYTHONPATH
+            $env:PYTHONPATH = $backendDir
+            try {
+                & $venvPython @seedArgs
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Ошибка подготовки данных ОПС (код $LASTEXITCODE)."
                 }
+            } finally {
+                $env:PYTHONPATH = $previousPythonPath
             }
         }
-    } else {
-        Write-Host 'Модуль seed (BE-01) ещё не добавлен: backend запускается в режиме health-only.'
     }
 
     $backendUrl = "http://${urlHost}:${BackendPort}"
@@ -172,6 +176,7 @@ try {
             BACKEND_HOST = $normalizedHost
             BACKEND_PORT = "$BackendPort"
             FRONTEND_ORIGIN = $frontendUrl
+            DATASET_INDEX = $datasetIndex
         }
     }
 
@@ -183,6 +188,8 @@ try {
             VITE_BACKEND_TARGET = $backendUrl
             VITE_FRONTEND_HOST = $normalizedHost
             VITE_FRONTEND_PORT = "$FrontendPort"
+            VITE_DATASET_VERSION = '2.1'
+            OPS_METADATA_DSN = ''
         }
     }
 

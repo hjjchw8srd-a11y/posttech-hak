@@ -84,6 +84,8 @@ def can_sign_in(user: UserRecord, snapshot: ReadSnapshot) -> bool:
         return False
     if user.role_code == RoleCode.NETWORK_OWNER:
         return any(item.id == user.network_id for item in snapshot.networks)
+    if user.role_code == RoleCode.ENGINEER:
+        return bool(build_access_scope(user, snapshot).allowed_branch_ids)
     return user.role_code == RoleCode.EMPLOYEE and any(
         item.id == user.primary_branch_id and item.archived_at is None for item in snapshot.branches
     )

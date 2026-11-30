@@ -1,3 +1,5 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
+import { chooseOption, fieldValue } from "../shared/chooseOption";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -17,7 +19,7 @@ import type { ResourceTypeSchema } from "../../features/resources/resourcesApi";
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const REGION_TVER: RegionSchema = {
   id: "11111111-1111-4111-8111-111111111101",
@@ -237,13 +239,13 @@ describe("FE-04 ReportsPage", () => {
 
     const regionSelect = screen.getByLabelText("Регион");
     const settlementSelect = screen.getByLabelText("Населённый пункт");
-    await user.selectOptions(regionSelect, REGION_TVER.id);
-    await user.selectOptions(settlementSelect, SETTLEMENT_TVER.id);
-    await user.selectOptions(regionSelect, REGION_PSKOV.id);
-    expect((settlementSelect as HTMLSelectElement).value).toBe("");
+    await chooseOption(user, regionSelect, REGION_TVER.id);
+    await chooseOption(user, settlementSelect, SETTLEMENT_TVER.id);
+    await chooseOption(user, regionSelect, REGION_PSKOV.id);
+    expect(fieldValue(settlementSelect)).toBe("");
 
-    await user.selectOptions(screen.getByLabelText("Формат файла *"), "xlsx");
-    await user.selectOptions(screen.getByLabelText("Ресурс"), RESOURCE_ELEC.id);
+    await chooseOption(user, screen.getByLabelText("Формат файла *"), "xlsx");
+    await chooseOption(user, screen.getByLabelText("Ресурс"), RESOURCE_ELEC.id);
     await user.click(screen.getByRole("button", { name: "Скачать Excel (.xlsx)" }));
 
     expect(
@@ -256,12 +258,12 @@ describe("FE-04 ReportsPage", () => {
     expect(requestedUrls[0]?.searchParams.get("settlement_id")).toBeNull();
     expect(requestedUrls[0]?.searchParams.get("resource_id")).toBe(RESOURCE_ELEC.id);
 
-    await user.selectOptions(screen.getByLabelText("Набор данных *"), "leaderboard");
-    await user.selectOptions(screen.getByLabelText("Формат файла *"), "csv");
-    await user.selectOptions(screen.getByLabelText("Уровень рейтинга *"), "city");
-    await user.selectOptions(screen.getByLabelText("Регион"), REGION_TVER.id);
-    await user.selectOptions(screen.getByLabelText("Населённый пункт"), SETTLEMENT_TVER.id);
-    await user.selectOptions(screen.getByLabelText("Направление *"), "attention");
+    await chooseOption(user, screen.getByLabelText("Набор данных *"), "leaderboard");
+    await chooseOption(user, screen.getByLabelText("Формат файла *"), "csv");
+    await chooseOption(user, screen.getByLabelText("Уровень рейтинга *"), "city");
+    await chooseOption(user, screen.getByLabelText("Регион"), REGION_TVER.id);
+    await chooseOption(user, screen.getByLabelText("Населённый пункт"), SETTLEMENT_TVER.id);
+    await chooseOption(user, screen.getByLabelText("Направление *"), "attention");
 
     await user.click(screen.getByRole("button", { name: "Скачать CSV (UTF-8)" }));
     expect(

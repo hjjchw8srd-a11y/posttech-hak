@@ -7,6 +7,7 @@ export type AppSectionKey =
   | "overview"
   | "branches"
   | "readings"
+  | "requests"
   | "maintenance"
   | "analytics"
   | "rating"
@@ -22,6 +23,7 @@ export interface NavItemConfig {
 
 export const ROLE_LABELS: Readonly<Record<RoleCode, string>> = {
   employee: "Сотрудник отделения",
+  engineer: "Инженер",
   network_owner: "Владелец сети ОПС",
 };
 
@@ -31,17 +33,19 @@ const STANDARD_USER_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   "readings",
   "maintenance",
   "analytics",
-  "rating",
   "reports",
 ]);
 
 const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   ...STANDARD_USER_SECTIONS,
+  "rating",
+  "requests",
   "admin",
 ]);
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
   employee: STANDARD_USER_SECTIONS,
+  engineer: new Set<AppSectionKey>(["branches", "requests", "maintenance"]),
   network_owner: ADMIN_SECTIONS,
 };
 
@@ -63,6 +67,12 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     path: "/readings",
     label: "Ресурсы и показания",
     description: "Приборы, ввод и импорт показаний, история тарифов.",
+  },
+  {
+    key: "requests",
+    path: "/requests",
+    label: "Заявки",
+    description: "Неисправности, рассмотрение и назначение работ.",
   },
   {
     key: "maintenance",
@@ -105,12 +115,15 @@ export function canAccessSection(roleCode: RoleCode, section: AppSectionKey): bo
 }
 
 export function getAccessibleNavItems(roleCode: RoleCode): readonly NavItemConfig[] {
-  return NAV_ITEMS.filter((item) => canAccessSection(roleCode, item.key));
+  const items = NAV_ITEMS.filter((item) => canAccessSection(roleCode, item.key));
+  if (roleCode !== "engineer") return items;
+  return items.map(item => item.key === "branches" ? { ...item, label: "Мои ОПС" }
+    : item.key === "maintenance" ? { ...item, label: "Работы", path: "/work-orders" } : item);
 }
 
 export function formatUserScopeSummary(user: UserSchema): string {
   if (user.role_code === "network_owner") {
     return "Своя сеть ОПС";
   }
-  return "Назначенное отделение";
+  return user.role_code === "engineer" ? "Назначенные отделения" : "Назначенное отделение";
 }

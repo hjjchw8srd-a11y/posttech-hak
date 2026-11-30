@@ -1,4 +1,6 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { workflowHandlers } from "../shared/workflowHandlers";
+import { chooseOption, fieldValue } from "../shared/chooseOption";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -25,7 +27,7 @@ import type { ResourceTypeSchema } from "../../features/resources/resourcesApi";
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const REGION_TVER: RegionSchema = {
   id: "11111111-1111-4111-8111-111111111101",
@@ -138,11 +140,11 @@ const MANAGER_USER: UserPayload = {
   active: true,
 };
 
-function setupCommonCatalogHandlers() {
+function setupCommonCatalogHandlers(user = MANAGER_USER) {
   return [
     http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
     http.get("/api/v1/auth/me", () =>
-      HttpResponse.json(MANAGER_USER, { headers: { ETag: '"1"' } }),
+      HttpResponse.json(user, { headers: { ETag: '"1"' } }),
     ),
     http.get("/api/v1/notifications", () =>
       HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0, revision: 1 }),
@@ -185,6 +187,112 @@ function setupCommonCatalogHandlers() {
     ),
   ];
 }
+
+it("loads a staff member's own forecast at the latest available month without loading the leaderboard", async () => {
+  const leaderboardRequest = vi.fn(() => new HttpResponse(null, { status: 403 }));
+  server.use(
+    ...setupCommonCatalogHandlers({
+      ...MANAGER_USER,
+      role_code: "employee",
+      primary_branch_id: BRANCH_1.id,
+    }),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json({
+      branch_code: "OPS-0304",
+      dataset_version: "2.1",
+      months: ["2025-11", "2025-12"],
+      passport: {},
+      items: [
+        { resource: "gas", unit: "m3", actual: "0", cost_rub: "0", forecast: "34.2", forecast_source: "gas" },
+        { resource: "personnel", unit: "RUB", actual: "114223.69", cost_rub: "114223.69", forecast: null, forecast_source: null },
+      ],
+    })),
+    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
+    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
+    http.get("/api/v1/leaderboard", leaderboardRequest),
+  );
+
+  renderAnalyticsApp(["/"]);
+  const panel = (await screen.findByRole("heading", { name: "Факт и прогноз ОПС OPS-0304" }))
+    .closest("section")!;
+  expect(screen.getByLabelText("Период")).toHaveValue("2025-12");
+  expect(within(panel).getByText("0 м³")).toBeInTheDocument();
+  expect(within(panel).getByText("34,2 м³")).toBeInTheDocument();
+  expect(within(panel).getByText("Нет прогноза")).toBeInTheDocument();
+  expect(screen.queryByText("Краткий рейтинг отделений")).not.toBeInTheDocument();
+  expect(leaderboardRequest).not.toHaveBeenCalled();
+});
+
+it.each([RESOURCE_ELEC, RESOURCE_WATER])("shows the receipt month's overspend for $code before optional forecasting", async (resource) => {
+  const month = "2025-12";
+  let releaseCatalog = () => {};
+  const catalogReady = new Promise<void>((resolve) => { releaseCatalog = resolve; });
+  let stored = false;
+  const quote = {
+    resource_type_id: resource.id, month, quantity: "650", cost_rub: "124.55", version: 1,
+  };
+  const save = vi.fn(async ({ request }: { request: Request }) => {
+    expect(new URL(request.url).searchParams.get("month")).toBe(month);
+    expect(await request.json()).toEqual({ quantity: "650", cost_rub: "124.55" });
+    stored = true;
+    return HttpResponse.json(quote);
+  });
+  const calculate = vi.fn(() => HttpResponse.json({
+    month: "2026-01", quantity: "34.2", unit: "kwh", cost_rub: "120.22", reason: null,
+  }));
+  const expectation = (request: Request, electric: boolean) => {
+    const params = new URL(request.url).searchParams;
+    const result = {
+      month: params.get("month"),
+      quantity: "500",
+      actual_quantity: stored && params.get("month") === month ? "650" : null,
+    };
+    if (!electric) expect(params.get("resource_type_id")).toBe(resource.id);
+    return HttpResponse.json(electric
+      ? { ...result, deviation_kwh: result.actual_quantity ? "150" : null, equipment_kwh: "0", equipment: [] }
+      : { ...result, unit: resource.unit, deviation_quantity: result.actual_quantity ? "150" : null });
+  };
+  server.use(
+    ...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json(null)),
+    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
+    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipts`, () => HttpResponse.json(stored ? [quote] : [])),
+    http.put(`/api/v1/branches/${BRANCH_1.id}/receipts/${resource.id}`, save),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/electricity-expectation`, ({ request }) => expectation(request, true)),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipt-expectation`, ({ request }) => expectation(request, false)),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipt-forecast`, calculate),
+  );
+  server.use(http.get("/api/v1/catalogs/resource-types", async () => {
+    await catalogReady;
+    return HttpResponse.json({ items: [RESOURCE_ELEC, RESOURCE_WATER], revision: 1 });
+  }));
+  const user = userEvent.setup();
+  renderAnalyticsApp(["/"]);
+  await user.click(await screen.findByText("Квитанция за месяц"));
+  await user.click(screen.getByRole("button", { name: "Загрузить таблицу" }));
+  const upload = screen.getByLabelText("Файл таблицы (Excel или CSV)");
+  expect(upload).toBeDisabled();
+  releaseCatalog();
+  await waitFor(() => expect(upload).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("Месяц квитанции"), { target: { value: month } });
+  await chooseOption(user, screen.getByLabelText("Ресурс квитанции"), resource.id);
+
+  const cost = await screen.findByRole("textbox", { name: "Начислено, ₽" });
+  await user.type(cost, "124,55");
+  await user.type(screen.getByRole("textbox", { name: `Расход за месяц, ${resource.unit_label}` }), "650");
+  await user.click(screen.getByRole("button", { name: "Подтвердить данные квитанции" }));
+  await screen.findByText("Данные квитанции сохранены.");
+  expect(await screen.findByText(`Перерасход за месяц — 150 ${resource.unit_label}`)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: `${resource.name} за ${month}` })).toBeInTheDocument();
+  expect(calculate).not.toHaveBeenCalled();
+
+  await user.click(screen.getByText("Прогноз на следующий месяц", { exact: true }));
+  await user.click(screen.getByRole("button", { name: "Рассчитать прогноз на следующий месяц" }));
+  expect(await screen.findByText("Прогноз на 2026-01")).toBeInTheDocument();
+  expect(screen.getByText(`34,2 ${resource.unit_label}`, { exact: false })).toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(calculate).toHaveBeenCalledTimes(1);
+});
 
 function renderAnalyticsApp(initialEntries: string[]) {
   const apiClient = createApiClient({ retryDelaysMs: [0, 0] });
@@ -398,7 +506,8 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
 
     expect(screen.getByText(/Электроэнергия выше ожидаемого на 25%/)).toBeInTheDocument();
     expect(screen.getByText(/Возможна работа освещения вне рабочего графика/)).toBeInTheDocument();
-    expect(screen.getByText(/\(observed - expected\) \* tariff_price/)).toBeInTheDocument();
+    expect(screen.getByText(/Как оцениваем экономию/)).toBeInTheDocument();
+    expect(screen.queryByText(/round_half_up/)).not.toBeInTheDocument();
     expect(screen.getByText(/Неизменная ставка тарифа 6\.00 RUB/)).toBeInTheDocument();
 
     expect(await screen.findByText("Отдельно (вне ТОП-10)")).toBeInTheDocument();
@@ -535,14 +644,14 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     const user = userEvent.setup();
     renderAnalyticsApp(["/analytics"]);
 
-    expect(await screen.findByText("1500 кВт·ч", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/1\s500 кВт·ч/, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Отсутствует показание на границе смены тарифа/)).toBeInTheDocument();
 
     const regionSelect = screen.getByLabelText("Регион");
     const settlementSelect = screen.getByLabelText("Населённый пункт");
 
-    await user.selectOptions(regionSelect, REGION_TVER.id);
-    await user.selectOptions(settlementSelect, SETTLEMENT_TVER.id);
+    await chooseOption(user, regionSelect, REGION_TVER.id);
+    await chooseOption(user, settlementSelect, SETTLEMENT_TVER.id);
     await waitFor(() => {
       expect(seenConsumptionQueries).toContainEqual({
         regionId: REGION_TVER.id,
@@ -551,8 +660,8 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
       });
     });
 
-    await user.selectOptions(regionSelect, REGION_PSKOV.id);
-    expect((settlementSelect as HTMLSelectElement).value).toBe("");
+    await chooseOption(user, regionSelect, REGION_PSKOV.id);
+    expect(fieldValue(settlementSelect)).toBe("");
     await waitFor(() => {
       const last = seenConsumptionQueries[seenConsumptionQueries.length - 1];
       expect(last).toEqual({

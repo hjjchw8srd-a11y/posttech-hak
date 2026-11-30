@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -29,9 +29,12 @@ async function assertPortFree(port: number): Promise<void> {
   });
 }
 
-async function waitForUrl(url: string, timeoutMs = 30_000): Promise<void> {
+async function waitForUrl(url: string, timeoutMs = 30_000, child?: ChildProcess): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (child && (child.exitCode !== null || child.signalCode !== null)) {
+      throw new Error(`Server exited before ${url} became available (${child.exitCode ?? child.signalCode}).`);
+    }
     try {
       const response = await fetch(url);
       if (response.ok) {
@@ -77,11 +80,18 @@ export class E2EStack {
   private backendProc: ChildProcess | null = null;
   private frontendProc: ChildProcess | null = null;
 
-  constructor() {
+  constructor(
+    private readonly options: { dataset?: boolean; backendPort?: number; frontendPort?: number } = {},
+  ) {
     this.dataDir = mkdtempSync(join(tmpdir(), "postcode-e2e-"));
     this.stateFile = join(this.dataDir, "demo-state.json");
     this.mediaDir = join(this.dataDir, "media");
   }
+
+  private get backendPort() { return this.options.backendPort ?? 8000; }
+  private get frontendPort() { return this.options.frontendPort ?? 5173; }
+  get origin() { return `http://127.0.0.1:${this.frontendPort}`; }
+  private get backendOrigin() { return `http://127.0.0.1:${this.backendPort}`; }
 
   private backendEnv(): NodeJS.ProcessEnv {
     return {
@@ -93,17 +103,21 @@ export class E2EStack {
       MEDIA_DIR: this.mediaDir,
       DEMO_MODE: "true",
       BACKEND_HOST: "127.0.0.1",
-      BACKEND_PORT: "8000",
-      FRONTEND_ORIGIN: "http://127.0.0.1:5173",
+      BACKEND_PORT: String(this.backendPort),
+      FRONTEND_ORIGIN: this.origin,
+      ...(this.options.dataset ? { DATASET_INDEX: join(this.dataDir, "dataset-2.1.zip") } : {}),
       PYTHONIOENCODING: "utf-8",
     };
   }
 
   async start(): Promise<void> {
-    await assertPortFree(8000);
-    await assertPortFree(5173);
+    await assertPortFree(this.backendPort);
+    await assertPortFree(this.frontendPort);
 
-    execFileSync(
+    if (this.options.dataset) {
+      copyFileSync(join(REPO_ROOT, "data", "demo-state.json"), this.stateFile);
+      copyFileSync(join(REPO_ROOT, "data", "dataset-2.1.zip"), join(this.dataDir, "dataset-2.1.zip"));
+    } else execFileSync(
       PYTHON_EXE,
       ["-m", "app.seed", "--seed", "20261125", "--as-of", "2026-11-25T09:00:00Z"],
       {
@@ -117,39 +131,50 @@ export class E2EStack {
 
     this.frontendProc = spawn(
       process.execPath,
-      [VITE_BIN, "--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+      [VITE_BIN, "--host", "127.0.0.1", "--port", String(this.frontendPort), "--strictPort"],
       {
         cwd: FRONTEND_DIR,
         env: {
           ...process.env,
           VITE_FRONTEND_HOST: "127.0.0.1",
-          VITE_FRONTEND_PORT: "5173",
-          VITE_BACKEND_TARGET: "http://127.0.0.1:8000",
+          VITE_FRONTEND_PORT: String(this.frontendPort),
+          VITE_BACKEND_TARGET: this.backendOrigin,
         },
         stdio: "pipe",
       },
     );
+    this.frontendProc.stdout?.resume();
+    this.frontendProc.stderr?.resume();
 
-    await waitForUrl("http://127.0.0.1:5173");
+    await waitForUrl(this.origin);
   }
 
   private async startBackend(): Promise<void> {
     this.backendProc = spawn(
       PYTHON_EXE,
-      ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+      ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", String(this.backendPort)],
       {
         cwd: BACKEND_DIR,
         env: this.backendEnv(),
         stdio: "pipe",
       },
     );
-    await waitForUrl("http://127.0.0.1:8000/api/v1/health");
+    this.backendProc.stdout?.resume();
+    let startupLog = "";
+    this.backendProc.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+      startupLog = (startupLog + chunk).slice(-6000);
+    });
+    try {
+      await waitForUrl(`${this.backendOrigin}/api/v1/health`, this.options.dataset ? 90_000 : 30_000, this.backendProc);
+    } catch (error) {
+      throw new Error(`${String(error)}\n${startupLog}`, { cause: error });
+    }
   }
 
   async restartBackend(): Promise<void> {
     killProcessTree(this.backendProc);
     this.backendProc = null;
-    await waitForUrlDown("http://127.0.0.1:8000/api/v1/health");
+    await waitForUrlDown(`${this.backendOrigin}/api/v1/health`);
     await this.startBackend();
   }
 

@@ -24,6 +24,7 @@ from app.domain.common import (
     HeatingKind,
     NetworkRecord,
     RoleCode,
+    TaskStatus,
 )
 from app.main import create_app
 from app.seed.config import DEFAULT_AS_OF_ISO
@@ -160,6 +161,8 @@ def test_branches_crud_filters_sort_pagination_and_restart_persistence(
             "branch_type_id": str(branch_type.id),
             "address": "  Тверь, ул. Тестовая, д. 99  ",
             "area_m2": "175.5",
+            "heated_area_m2": "30",
+            "placement_type": "embedded",
             "floors": 2,
             "weekly_open_hours": "44",
             "timezone": "Europe/Moscow",
@@ -286,7 +289,7 @@ def test_branches_crud_filters_sort_pagination_and_restart_persistence(
             f"/api/v1/branches/{seeded_with_meter.id}",
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{seeded_with_meter.version}"'},
         )
-        assert blocked_archive.status_code == 409
+        assert blocked_archive.status_code == 403
         assert_matches_openapi("Error", blocked_archive.json())
 
         raw_token = client.cookies.get(test_settings.session_cookie_name)
@@ -384,6 +387,8 @@ def test_branch_history_dimension_lock_and_fk_move_scope(test_settings: Settings
                 "branch_type_id": str(snap.branch_types[0].id),
                 "address": "Тверь, новое отделение",
                 "area_m2": "110",
+                "heated_area_m2": "30",
+                "placement_type": "embedded",
                 "floors": 1,
                 "weekly_open_hours": "40",
                 "timezone": "Europe/Moscow",
@@ -544,6 +549,60 @@ def test_shared_catalogs_and_audit_are_protected(test_settings: Settings, role: 
         )
 
 
+def test_equipment_presets_extend_old_snapshots_without_changing_records(
+    test_settings: Settings,
+) -> None:
+    from app.seed.equipment_types import EQUIPMENT_TYPE_PRESETS, ensure_equipment_types
+
+    _, clock, uow, _ = build_registry_test_app(test_settings, seed_initial=False)
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
+    legacy = replace(snapshot, equipment_types=snapshot.equipment_types[:4])
+    uow.write_initial_snapshot(legacy)
+    ensure_equipment_types(uow, clock.now())
+    expanded = uow.read_snapshot()
+    assert {item.code for item in expanded.equipment_types} == {
+        code for code, _ in EQUIPMENT_TYPE_PRESETS
+    }
+    assert expanded.users == legacy.users
+    assert expanded.branches == legacy.branches
+    assert expanded.equipment == legacy.equipment
+    assert expanded.meter_readings == legacy.meter_readings
+    assert expanded.equipment_types[:4] == legacy.equipment_types
+    ensure_equipment_types(uow, clock.now())
+    assert uow.read_snapshot() == expanded
+
+
+def test_branch_search_matches_region_city_and_street_without_scope_leaks(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    snapshot = uow.read_snapshot()
+    employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
+    branch = next(item for item in snapshot.branches if item.id == employee.primary_branch_id)
+    city = next(item for item in snapshot.settlements if item.id == branch.settlement_id)
+    region = next(item for item in snapshot.regions if item.id == city.region_id)
+    other_city = next(item for item in snapshot.settlements if item.region_id != region.id)
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        found = client.get("/api/v1/branches", params={"q": region.name, "limit": 100})
+        assert found.status_code == 200
+        expected = {
+            str(item.id)
+            for item in snapshot.branches
+            if any(
+                s.id == item.settlement_id and s.region_id == region.id
+                for s in snapshot.settlements
+            )
+        }
+        assert {item["id"] for item in found.json()["items"]} == expected
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
+        for query in (city.name, region.name, "Демонстрационная"):
+            response = client.get("/api/v1/branches", params={"q": query})
+            assert response.status_code == 200
+            assert [item["id"] for item in response.json()["items"]] == [str(branch.id)]
+        assert client.get("/api/v1/branches", params={"q": other_city.name}).json()["items"] == []
+
+
 def test_responsibility_assignment_preserves_permissions_and_audits(
     test_settings: Settings,
 ) -> None:
@@ -628,15 +687,19 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
     foreign_branch = next(b for b in snapshot.branches if b.id != employee.primary_branch_id)
     other_network = NetworkRecord(uuid4(), "Вторая тестовая сеть")
     other_owner = replace(owner, id=uuid4(), network_id=other_network.id)
-    uow.write_initial_snapshot(replace(
-        snapshot,
-        users=(*snapshot.users, other_owner),
-        networks=(*snapshot.networks, other_network),
-        branches=tuple(
-            replace(b, network_id=other_network.id, responsible_user_ids=(other_owner.id,))
-            if b.id == foreign_branch.id else b for b in snapshot.branches
-        ),
-    ))
+    uow.write_initial_snapshot(
+        replace(
+            snapshot,
+            users=(*snapshot.users, other_owner),
+            networks=(*snapshot.networks, other_network),
+            branches=tuple(
+                replace(b, network_id=other_network.id, responsible_user_ids=(other_owner.id,))
+                if b.id == foreign_branch.id
+                else b
+                for b in snapshot.branches
+            ),
+        )
+    )
     before = uow.read_snapshot()
     with TestClient(app) as own_client, TestClient(app) as other_client:
         login_as_role(own_client, uow, RoleCode.NETWORK_OWNER)
@@ -647,11 +710,13 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
         assert other_client.get(own_path + "/responsible-users").status_code == 404
         options = own_client.get(own_path + "/responsible-users").json()
         assert {row["id"] for row in options["candidates"]} == {
-            str(employee.id), str(owner.id),
+            str(employee.id),
+            str(owner.id),
         }
         branch = own_client.get(own_path).json()
         forbidden = own_client.patch(
-            own_path, json={"responsible_user_ids": [str(other_owner.id)]},
+            own_path,
+            json={"responsible_user_ids": [str(other_owner.id)]},
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{branch["version"]}"'},
         )
         assert forbidden.status_code == 422
@@ -662,12 +727,16 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
             headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
         )
         assert photo.status_code == 201
-        photo_path = f'/api/v1/photos/{photo.json()["id"]}'
+        photo_path = f"/api/v1/photos/{photo.json()['id']}"
         assert own_client.get(photo_path + "/metadata").status_code == 404
         assert own_client.get(photo_path).status_code == 404
-        assert own_client.delete(
-            photo_path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
-        ).status_code == 404
+        assert (
+            own_client.delete(
+                photo_path,
+                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+            ).status_code
+            == 404
+        )
         assert other_client.get(photo_path + "/metadata").status_code == 200
 
 
@@ -719,3 +788,188 @@ def test_responsibility_rejects_ineligible_inactive_and_multiple_users(
             ).status_code
             == 422
         )
+
+
+def branch_creation_payload(snapshot: Any, postal_code: str = "179996") -> dict[str, Any]:
+    return {
+        "postal_code": postal_code,
+        "settlement_id": str(snapshot.settlements[0].id),
+        "branch_type_id": str(snapshot.branch_types[0].id),
+        "address": "Синтетическое тестовое ОПС, ул. Проверочная, 1",
+        "area_m2": "120",
+        "heated_area_m2": "100",
+        "placement_type": "embedded",
+        "floors": 1,
+        "weekly_open_hours": "40",
+        "timezone": "Europe/Moscow",
+        "schedule": [
+            {"weekday": day, "open": "09:00", "close": "17:00"} for day in range(1, 6)
+        ],
+        "responsible_user_ids": [],
+        "heating_kind": "central",
+        "custom_values": [
+            {"definition_id": str(field.id), "value": True}
+            for field in snapshot.custom_field_definitions
+            if field.entity_type.value == "branch" and field.required
+        ],
+    }
+
+
+def test_only_creator_owner_can_archive_branch_and_creator_cannot_be_forged(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    snapshot = uow.read_snapshot()
+    owner = next(user for user in snapshot.users if user.role_code == RoleCode.NETWORK_OWNER)
+    other_owner = replace(owner, id=uuid4(), display_name="Второй руководитель той же сети")
+    uow.write_initial_snapshot(
+        replace(snapshot, users=(*snapshot.users, other_owner)), allow_overwrite=True
+    )
+    payload = branch_creation_payload(snapshot)
+    headers = {"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())}
+    with TestClient(app) as client, TestClient(app) as second:
+        owner_id = login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        login_as_role(second, uow, RoleCode.NETWORK_OWNER, index=1)
+        forged = client.post(
+            "/api/v1/branches",
+            json=payload | {"created_by_user_id": str(other_owner.id)},
+            headers=headers,
+        )
+        assert forged.status_code == 422
+        created = client.post("/api/v1/branches", json=payload, headers=headers)
+        assert created.status_code == 201, created.text
+        branch_id = created.json()["id"]
+        assert created.json()["created_by_user_id"] == str(owner_id)
+        path = f"/api/v1/branches/{branch_id}"
+        replayed = client.post("/api/v1/branches", json=payload, headers=headers)
+        assert replayed.json() == created.json()
+        assert second.get(path).status_code == 200
+        before = uow.read_snapshot()
+        denied = second.delete(path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'})
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "BRANCH_DELETE_NOT_CREATOR"
+        assert uow.read_snapshot() == before
+        forged_patch = client.patch(
+            path,
+            json={"created_by_user_id": str(other_owner.id)},
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+        )
+        assert forged_patch.status_code == 422
+        reassigned = client.patch(
+            path,
+            json={"responsible_user_ids": [str(other_owner.id)]},
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+        )
+        assert reassigned.status_code == 200
+        assert reassigned.json()["created_by_user_id"] == str(owner_id)
+        assert (
+            second.delete(path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"2"'}).status_code
+            == 403
+        )
+        assert (
+            client.delete(path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'}).status_code
+            == 412
+        )
+        assert (
+            client.delete(path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"2"'}).status_code
+            == 204
+        )
+        assert client.get(path).status_code == 404
+        assert client.get("/api/v1/branches?q=179996").json()["total"] == 0
+        archived = next(
+            branch for branch in uow.read_snapshot().branches if str(branch.id) == branch_id
+        )
+        assert archived.archived_at is not None
+        assert archived.created_by_user_id == owner_id
+        assert uow.read_snapshot().users == before.users
+        login_as_role(client, uow, RoleCode.EMPLOYEE)
+        assert client.post("/api/v1/branches", json=payload, headers=headers).status_code == 403
+        assert (
+            client.delete(path, headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"3"'}).status_code
+            == 403
+        )
+
+
+def test_legacy_branch_creator_comes_from_creation_audit_after_restart(
+    test_settings: Settings,
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    payload = branch_creation_payload(uow.read_snapshot(), "179995")
+    with TestClient(app) as client:
+        owner_id = login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        created = client.post(
+            "/api/v1/branches",
+            json=payload,
+            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+        )
+        assert created.status_code == 201
+        branch_id = created.json()["id"]
+    assert test_settings.state_file is not None
+    raw = json.loads(test_settings.state_file.read_text(encoding="utf-8"))
+    for branch in raw["collections"]["branches"]:
+        branch.pop("created_by_user_id", None)
+    test_settings.state_file.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    app, _, uow, _ = build_registry_test_app(test_settings, seed_initial=False)
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        assert client.get(f"/api/v1/branches/{branch_id}").json()["created_by_user_id"] == str(
+            owner_id
+        )
+        assert client.get("/api/v1/branches?q=179995").json()["items"][0][
+            "created_by_user_id"
+        ] == str(owner_id)
+        assert (
+            client.delete(
+                f"/api/v1/branches/{branch_id}",
+                headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'},
+            ).status_code
+            == 204
+        )
+
+
+@pytest.mark.parametrize("dependency", ["meter", "task"])
+def test_creator_cannot_archive_ops_with_active_dependencies(
+    test_settings: Settings, dependency: str
+) -> None:
+    app, _, uow, _ = build_registry_test_app(test_settings)
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        created = client.post(
+            "/api/v1/branches",
+            json=branch_creation_payload(uow.read_snapshot()),
+            headers={"Origin": ALLOWED_ORIGIN, "Idempotency-Key": str(uuid4())},
+        )
+        assert created.status_code == 201
+        branch_id = UUID(created.json()["id"])
+        snapshot = uow.read_snapshot()
+        if dependency == "meter":
+            meter = replace(
+                snapshot.meters[0],
+                id=uuid4(),
+                branch_id=branch_id,
+                retired_at=None,
+                equipment_id=None,
+                replacement_of_id=None,
+                archived_at=None,
+            )
+            snapshot = replace(snapshot, meters=(*snapshot.meters, meter))
+        else:
+            task = replace(
+                snapshot.maintenance_tasks[0],
+                id=uuid4(),
+                branch_id=branch_id,
+                status=TaskStatus.PLANNED,
+                series_id=None,
+                recurrence_days=None,
+                archived_at=None,
+            )
+            snapshot = replace(snapshot, maintenance_tasks=(*snapshot.maintenance_tasks, task))
+        uow.write_initial_snapshot(snapshot, allow_overwrite=True)
+        denied = client.delete(
+            f"/api/v1/branches/{branch_id}", headers={"Origin": ALLOWED_ORIGIN, "If-Match": '"1"'}
+        )
+        assert denied.status_code == 409
+        assert denied.json()["error"]["code"] == (
+            "BRANCH_HAS_ACTIVE_METERS" if dependency == "meter" else "BRANCH_HAS_ACTIVE_TASKS"
+        )
+        assert uow.read_snapshot() == snapshot

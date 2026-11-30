@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -11,6 +12,8 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDateTime } from "../../shared/lib/format";
 import type { RoleCode } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { Pagination } from "../../shared/ui/Pagination";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import type { BranchSchema } from "../branches/branchesApi";
 import {
@@ -61,6 +64,8 @@ export function MetersReadingsTab({
   const client = useApiClient();
   const queryClient = useQueryClient();
 
+  const [meterSearch, setMeterSearch] = useState("");
+  const [meterPage, setMeterPage] = useState(1);
   const [meterFilter, setMeterFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -324,12 +329,25 @@ export function MetersReadingsTab({
   const totalReadings = readingsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalReadings / READINGS_LIMIT));
 
+  const filteredMeters = useMemo(() => {
+    const query = meterSearch.trim().toLocaleLowerCase("ru-RU").replaceAll("ё", "е");
+    return meters.filter(meter => {
+      const resource = resourceTypesById.get(meter.resource_type_id);
+      const branch = branchesById.get(meter.branch_id);
+      return `${meter.serial_number ?? "Б/Н"} ${resource?.name ?? ""} ${branch?.postal_code ?? ""} ${branch?.address ?? ""}`
+        .toLocaleLowerCase("ru-RU").replaceAll("ё", "е").includes(query);
+    });
+  }, [meters, meterSearch, resourceTypesById, branchesById]);
+  const meterTotalPages = Math.max(1, Math.ceil(filteredMeters.length / 50));
+  const currentMeterPage = Math.min(meterPage, meterTotalPages);
+  const visibleMeters = filteredMeters.slice((currentMeterPage - 1) * 50, currentMeterPage * 50);
+
   return (
     <div>
       <section className="surface-card" aria-labelledby="meters-heading">
         <div className="feature-header">
           <h2 id="meters-heading" className="card-title">
-            Приборы учёта ({meters.length})
+            Приборы учёта ({filteredMeters.length})
           </h2>
           {canEditMeters ? (
             <button
@@ -361,26 +379,15 @@ export function MetersReadingsTab({
                     <label htmlFor="meter-branch" className="field-label">
                       Отделение *
                     </label>
-                    <select
-                      id="meter-branch"
-                      className="field-select"
-                      value={meterBranchId || branchIdFilter || branches[0]?.id || ""}
-                      onChange={(event) => {
-                        setMeterBranchId(event.target.value);
-                      }}
-                    >
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.postal_code} · {b.address}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect id="meter-branch" value={meterBranchId || branchIdFilter || branches[0]?.id || ""}
+ options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
+ onChange={setMeterBranchId} />
                   </div>
                   <div className="field-group">
                     <label htmlFor="meter-resource" className="field-label">
                       Ресурс *
                     </label>
-                    <select
+                    <SelectField
                       id="meter-resource"
                       className="field-select"
                       value={meterResourceId}
@@ -396,7 +403,7 @@ export function MetersReadingsTab({
                             {rt.name} ({rt.unit_label})
                           </option>
                         ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </>
               ) : null}
@@ -504,8 +511,18 @@ export function MetersReadingsTab({
           </form>
         ) : null}
 
-        {meters.length === 0 ? (
-          <p className="page-subtitle">В выбранной области приборы учёта отсутствуют.</p>
+        <div className="field-group list-search">
+          <label htmlFor="meter-search" className="field-label">Поиск прибора по номеру, ресурсу или отделению</label>
+          <SearchableSelect id="meter-search" value={meterSearch} allowFreeText placeholder="Введите номер прибора или ресурс"
+            options={Array.from(new Map(meters.map(meter => {
+              const resource = resourceTypesById.get(meter.resource_type_id)?.name ?? "Ресурс";
+              const value = meter.serial_number ?? resource;
+              return [value, { value, label: `${value} · ${resource} · ${branchesById.get(meter.branch_id)?.postal_code ?? ""}` }];
+            })).values())}
+            onChange={value => { setMeterSearch(value); setMeterPage(1); }} />
+        </div>
+        {filteredMeters.length === 0 ? (
+          <p className="page-subtitle">Приборы не найдены. Измените поиск или выбранное отделение.</p>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
@@ -520,7 +537,7 @@ export function MetersReadingsTab({
                 </tr>
               </thead>
               <tbody>
-                {meters.map((meter) => {
+                {visibleMeters.map((meter) => {
                   const branch = branchesById.get(meter.branch_id);
                   const rt = resourceTypesById.get(meter.resource_type_id);
                   return (
@@ -563,6 +580,7 @@ export function MetersReadingsTab({
             </table>
           </div>
         )}
+        <Pagination page={currentMeterPage} totalPages={meterTotalPages} total={filteredMeters.length} onPageChange={setMeterPage} />
       </section>
 
       <section className="surface-card" aria-labelledby="readings-heading">
@@ -595,25 +613,11 @@ export function MetersReadingsTab({
             <label htmlFor="reading-filter-meter" className="field-label">
               Прибор учёта
             </label>
-            <select
-              id="reading-filter-meter"
-              className="field-select"
-              value={meterFilter}
-              onChange={(event) => {
-                setMeterFilter(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Все приборы</option>
-              {meters.map((m) => {
-                const rt = resourceTypesById.get(m.resource_type_id);
-                return (
-                  <option key={m.id} value={m.id}>
-                    {m.serial_number ?? "Б/Н"} · {rt ? `${rt.name} (${rt.unit_label})` : "Ресурс"}
-                  </option>
-                );
-              })}
-            </select>
+            <SearchableSelect id="reading-filter-meter" value={meterFilter}
+ options={[{ value: "", label: "Все приборы" }, ...meters.map(meter => ({ value: meter.id,
+ label: `${meter.serial_number ?? "Б/Н"} · ${resourceTypesById.get(meter.resource_type_id)?.name ?? "Ресурс"}`,
+ searchText: branchesById.get(meter.branch_id)?.postal_code }))]}
+ onChange={value => { setMeterFilter(value); setPage(1); }} />
           </div>
 
           <div className="field-group">
@@ -641,24 +645,10 @@ export function MetersReadingsTab({
                   <label htmlFor="reading-meter" className="field-label">
                     Прибор *
                   </label>
-                  <select
-                    id="reading-meter"
-                    className="field-select"
-                    value={readingMeterId || meters[0]?.id || ""}
-                    onChange={(event) => {
-                      setReadingMeterId(event.target.value);
-                    }}
-                  >
-                    {meters.map((m) => {
-                      const rt = resourceTypesById.get(m.resource_type_id);
-                      return (
-                        <option key={m.id} value={m.id}>
-                          {m.serial_number ?? "Б/Н"} ·{" "}
-                          {rt ? `${rt.name} (${rt.unit_label})` : "Ресурс"}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <SearchableSelect id="reading-meter" value={readingMeterId || meters[0]?.id || ""}
+ options={meters.map(meter => ({ value: meter.id,
+ label: `${meter.serial_number ?? "Б/Н"} · ${resourceTypesById.get(meter.resource_type_id)?.name ?? "Ресурс"}`,
+ searchText: branchesById.get(meter.branch_id)?.postal_code }))} onChange={setReadingMeterId} />
                 </div>
               ) : null}
 
@@ -696,7 +686,7 @@ export function MetersReadingsTab({
                 <label htmlFor="reading-quality" className="field-label">
                   Тип значения
                 </label>
-                <select
+                <SelectField
                   id="reading-quality"
                   className="field-select"
                   value={readingQuality}
@@ -706,7 +696,7 @@ export function MetersReadingsTab({
                 >
                   <option value="actual">Фактическое</option>
                   <option value="estimated">Расчётное</option>
-                </select>
+                </SelectField>
               </div>
             </div>
 
@@ -832,33 +822,7 @@ export function MetersReadingsTab({
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="meta-note">
-                Страница {page} из {totalPages}
-              </span>
-              <div className="button-row">
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    setPage((p) => p - 1);
-                  }}
-                >
-                  Назад
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={page >= totalPages}
-                  onClick={() => {
-                    setPage((p) => p + 1);
-                  }}
-                >
-                  Вперёд
-                </button>
-              </div>
-            </div>
+            <Pagination page={page} totalPages={totalPages} total={totalReadings} onPageChange={setPage} />
           </>
         )}
       </section>

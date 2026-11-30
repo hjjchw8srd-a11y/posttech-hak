@@ -125,6 +125,9 @@ class UsersService:
                 branch_ids=branch_ids,
                 region_ids=region_ids,
                 active=payload.active,
+                network_id=auth.scope.network_id
+                if payload.role_code == RoleCode.ENGINEER
+                else None,
             )
             tx.users.add(record, auth.scope)
             dto = UserDTO.from_record(record)
@@ -197,7 +200,7 @@ class UsersService:
                 else list(existing.region_ids)
             )
 
-            if existing.role_code != RoleCode.EMPLOYEE:
+            if existing.role_code not in (RoleCode.EMPLOYEE, RoleCode.ENGINEER):
                 raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
 
             new_branch_ids, new_region_ids = self._validate_user_scope(
@@ -215,6 +218,7 @@ class UsersService:
                 branch_ids=new_branch_ids,
                 region_ids=new_region_ids,
                 active=new_active,
+                network_id=auth.scope.network_id if new_role == RoleCode.ENGINEER else None,
                 updated_at=now,
             )
             updated = tx.users.update(candidate, auth.scope, expected_version=expected_version)
@@ -262,7 +266,7 @@ class UsersService:
                 raise NotFoundError("NOT_FOUND", "Пользователь не найден.")
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия пользователя устарела.")
-            if existing.role_code != RoleCode.EMPLOYEE:
+            if existing.role_code not in (RoleCode.EMPLOYEE, RoleCode.ENGINEER):
                 raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
 
             before_dict = UserDTO.from_record(existing).model_dump(mode="json")
@@ -358,16 +362,22 @@ class UsersService:
         raw_branch_ids: list[UUID],
         raw_region_ids: list[UUID],
     ) -> tuple[tuple[UUID, ...], tuple[UUID, ...]]:
-        if role_code != RoleCode.EMPLOYEE:
-            raise ForbiddenError("FORBIDDEN", "Владелец управляет профилями сотрудников.")
-        if len(raw_branch_ids) != 1 or raw_region_ids:
-            raise ValidationDomainError("INVALID_SCOPE", "Выберите одно отделение сотрудника.")
-        branch_id = raw_branch_ids[0]
-        if scope.network_id is None or not any(
-            item.id == branch_id
-            and item.network_id == scope.network_id
-            and item.archived_at is None
-            for item in snapshot.branches
+        if role_code not in (RoleCode.EMPLOYEE, RoleCode.ENGINEER):
+            raise ForbiddenError(
+                "FORBIDDEN", "Владелец управляет профилями сотрудников и инженеров."
+            )
+        if (
+            raw_region_ids
+            or not raw_branch_ids
+            or (role_code == RoleCode.EMPLOYEE and len(raw_branch_ids) != 1)
         ):
+            raise ValidationDomainError("INVALID_SCOPE", "Выберите отделения согласно роли.")
+        branch_ids = tuple(dict.fromkeys(raw_branch_ids))
+        allowed = {
+            item.id
+            for item in snapshot.branches
+            if item.network_id == scope.network_id and item.archived_at is None
+        }
+        if scope.network_id is None or not allowed.issuperset(branch_ids):
             raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
-        return (branch_id,), ()
+        return branch_ids, ()

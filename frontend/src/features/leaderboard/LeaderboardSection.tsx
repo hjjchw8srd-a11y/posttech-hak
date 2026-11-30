@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -10,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import type { BranchSchema, RegionSchema, SettlementSchema } from "../branches/branchesApi";
 import { useAuth } from "../auth/authContext";
+import { MonthInput } from "../analytics/MonthInput";
 import { formatDeviation, formatReduction } from "../analytics/analyticsApi";
 import {
   downloadExportDataset,
@@ -21,7 +23,7 @@ import {
   fetchLeaderboardMethodology,
   formatDeltaRank,
   formatLeaderboardReason,
-  formatScoreUpTo6Decimals,
+  formatLeaderboardScore,
   getLeaderboardMetricUnit,
   getLeaderboardMetrics,
   LEADERBOARD_DIRECTION_LABELS,
@@ -342,14 +344,10 @@ export function LeaderboardSection({
             <label htmlFor={`lb-month-${mode}`} className="field-label">
               Месяц (закрытый период)
             </label>
-            <input
+            <MonthInput
               id={`lb-month-${mode}`}
-              type="month"
-              className="field-input"
               value={filters.month}
-              onChange={(event) => {
-                onFiltersChange({ month: event.target.value, page: 1 });
-              }}
+              onChange={(month) => onFiltersChange({ month, page: 1 })}
             />
           </div>
         ) : null}
@@ -358,7 +356,7 @@ export function LeaderboardSection({
           <label htmlFor={`lb-resource-${mode}`} className="field-label">
             Ресурс
           </label>
-          <select
+          <SelectField
             id={`lb-resource-${mode}`}
             className="field-select"
             value={effectiveResourceId}
@@ -375,14 +373,14 @@ export function LeaderboardSection({
                 {rt.name} ({rt.unit_label})
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <div className="field-group">
           <label htmlFor={`lb-metric-${mode}`} className="field-label">
             Метрика сравнения
           </label>
-          <select
+          <SelectField
             id={`lb-metric-${mode}`}
             className="field-select"
             value={effectiveMetric}
@@ -398,7 +396,7 @@ export function LeaderboardSection({
                 {LEADERBOARD_METRIC_LABELS[metricKey]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
 
@@ -408,7 +406,7 @@ export function LeaderboardSection({
             <label htmlFor={`lb-region-${mode}`} className="field-label">
               Регион
             </label>
-            <select
+            <SelectField
               id={`lb-region-${mode}`}
               className="field-select"
               value={effectiveRegionId}
@@ -426,7 +424,7 @@ export function LeaderboardSection({
                   {region.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         ) : null}
 
@@ -435,7 +433,7 @@ export function LeaderboardSection({
             <label htmlFor={`lb-settlement-${mode}`} className="field-label">
               Населённый пункт
             </label>
-            <select
+            <SelectField
               id={`lb-settlement-${mode}`}
               className="field-select"
               value={validSettlementId}
@@ -453,7 +451,7 @@ export function LeaderboardSection({
                   {settlement.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         ) : null}
 
@@ -485,7 +483,7 @@ export function LeaderboardSection({
           <label htmlFor={`lb-cohort-${mode}`} className="field-label">
             Эталон группы (отделение)
           </label>
-          <select
+          <SelectField
             id={`lb-cohort-${mode}`}
             className="field-select"
             value={effectiveCohortBranchId}
@@ -498,12 +496,12 @@ export function LeaderboardSection({
                 {branch.postal_code} · {branch.area_m2} м²
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>        <div className="field-group">
           <label htmlFor={`lb-direction-${mode}`} className="field-label">
             Направление
           </label>
-          <select
+          <SelectField
             id={`lb-direction-${mode}`}
             className="field-select"
             value={filters.direction}
@@ -519,7 +517,7 @@ export function LeaderboardSection({
                 {LEADERBOARD_DIRECTION_LABELS[dirKey]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
           </div>
         </details>
@@ -630,7 +628,7 @@ export function LeaderboardSection({
                     <span title={leaderboard.my_entry.score}>
                       {effectiveMetric === "deviation_pct" ? formatDeviation(leaderboard.my_entry.score)
                         : effectiveMetric === "reduction_pct" ? formatReduction(leaderboard.my_entry.score)
-                          : `${formatScoreUpTo6Decimals(leaderboard.my_entry.score)} ${metricUnit}`}
+                          : `${formatLeaderboardScore(leaderboard.my_entry.score)} ${metricUnit}`}
                     </span>{" "}
                     · Δ места: {formatDeltaRank(leaderboard.my_entry.delta_rank)}
                     {leaderboard.my_entry.history_reason
@@ -717,7 +715,7 @@ export function LeaderboardSection({
                           </td>
                           <td className="num-cell" title={row.score}>
                             {effectiveMetric === "deviation_pct" ? formatDeviation(row.score)
-                              : effectiveMetric === "reduction_pct" ? formatReduction(row.score) : formatScoreUpTo6Decimals(row.score)}
+                              : effectiveMetric === "reduction_pct" ? formatReduction(row.score) : formatLeaderboardScore(row.score)}
                           </td>
                           <td
                             className="num-cell"

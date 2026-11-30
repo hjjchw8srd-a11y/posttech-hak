@@ -1,11 +1,11 @@
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar, Literal, Self
 from uuid import UUID
 from zoneinfo import ZoneInfoNotFoundError
 
-from pydantic import BeforeValidator, Field, WithJsonSchema, field_serializer
+from pydantic import BeforeValidator, Field, WithJsonSchema, field_serializer, model_validator
 
 from app.domain.clock import format_utc_datetime, resolve_timezone
 from app.domain.common import (
@@ -18,6 +18,7 @@ from app.domain.common import (
     TaskRecord,
     TaskStatus,
 )
+from app.domain.equipment_energy import EnergyProfile, EnergyRevision
 from app.schemas.custom_fields import (
     DECIMAL_JSON_SCHEMA,
     BaseEntityDTO,
@@ -109,6 +110,7 @@ WeekdayInt = Annotated[int, BeforeValidator(validate_weekday)]
 TimeHHMMStr = Annotated[str, BeforeValidator(validate_hhmm)]
 TimezoneStr = Annotated[str, BeforeValidator(validate_timezone_name)]
 OptionalInstalledDate = Annotated[date | None, BeforeValidator(validate_optional_installed_on)]
+PlacementType = Literal["embedded", "detached"]
 
 
 class ScheduleDTO(StrictDTO):
@@ -188,10 +190,14 @@ class BranchResponsibilityDTO(StrictDTO):
 
 class BranchDTO(BaseEntityDTO):
     postal_code: str
+    dataset_code: str | None = None
+    created_by_user_id: UUID | None = Field(default=None, json_schema_extra={"readOnly": True})
     settlement_id: UUID
     branch_type_id: UUID
     address: str
     area_m2: Decimal
+    heated_area_m2: str | None = None
+    placement_type: PlacementType | None = None
     floors: int = Field(ge=1)
     weekly_open_hours: Decimal
     timezone: str
@@ -205,7 +211,9 @@ class BranchDTO(BaseEntityDTO):
         return format_decimal_str(value)
 
     @classmethod
-    def from_record(cls, record: BranchRecord) -> "BranchDTO":
+    def from_record(
+        cls, record: BranchRecord, *, created_by_user_id: UUID | None = None
+    ) -> "BranchDTO":
         return cls(
             id=record.id,
             version=record.version,
@@ -213,10 +221,17 @@ class BranchDTO(BaseEntityDTO):
             updated_at=record.updated_at,
             archived_at=record.archived_at,
             postal_code=record.postal_code,
+            dataset_code=record.dataset_code,
+            created_by_user_id=created_by_user_id or record.created_by_user_id,
             settlement_id=record.settlement_id,
             branch_type_id=record.branch_type_id,
             address=record.address,
             area_m2=record.area_m2,
+            heated_area_m2=(
+                format_decimal_str(record.heated_area_m2)
+                if record.heated_area_m2 is not None else None
+            ),
+            placement_type=record.placement_type,
             floors=record.floors,
             weekly_open_hours=record.weekly_open_hours,
             timezone=record.timezone,
@@ -233,6 +248,8 @@ class BranchCreateDTO(StrictDTO):
     branch_type_id: UUID
     address: TrimmedAddress
     area_m2: PositiveDecimalStr
+    heated_area_m2: PositiveDecimalStr
+    placement_type: PlacementType
     floors: FloorsInt
     weekly_open_hours: WeeklyOpenHoursStr
     timezone: TimezoneStr
@@ -240,6 +257,14 @@ class BranchCreateDTO(StrictDTO):
     responsible_user_ids: list[UUID]
     heating_kind: HeatingKind
     custom_values: list[CustomValueDTO] | None = None
+
+    @model_validator(mode="after")
+    def validate_passport(self) -> Self:
+        if self.heated_area_m2 > self.area_m2:
+            raise ValueError("Отапливаемая площадь не может превышать общую.")
+        if not self.schedule:
+            raise ValueError("Укажите график работы отделения.")
+        return self
 
     def model_post_init(self, __context: Any) -> None:
         if "custom_values" in self.model_fields_set and self.custom_values is None:
@@ -252,6 +277,8 @@ class BranchPatchDTO(StrictPatchDTO):
     branch_type_id: UUID | None = None
     address: TrimmedAddress | None = None
     area_m2: PositiveDecimalStr | None = None
+    heated_area_m2: PositiveDecimalStr | None = None
+    placement_type: PlacementType | None = None
     floors: FloorsInt | None = None
     weekly_open_hours: WeeklyOpenHoursStr | None = None
     timezone: TimezoneStr | None = None
@@ -275,6 +302,8 @@ class EquipmentDTO(BaseEntityDTO):
     equipment_type_id: UUID
     serial_number: str | None
     installed_on: date | None
+    energy_history: tuple[EnergyRevision, ...] = ()
+    replaces_equipment_id: UUID | None = None
 
     @field_serializer("installed_on")
     def serialize_installed_on(self, value: date | None) -> str | None:
@@ -293,6 +322,8 @@ class EquipmentDTO(BaseEntityDTO):
             equipment_type_id=record.equipment_type_id,
             serial_number=record.serial_number,
             installed_on=record.installed_on,
+            energy_history=record.energy_history,
+            replaces_equipment_id=record.replaces_equipment_id,
         )
 
 
@@ -302,6 +333,8 @@ class EquipmentCreateDTO(StrictDTO):
     equipment_type_id: UUID
     serial_number: OptionalTrimmedName
     installed_on: OptionalInstalledDate
+    energy: EnergyProfile | None = None
+    replaces_equipment_id: UUID | None = None
     custom_values: list[CustomValueDTO] | None = None
 
     def model_post_init(self, __context: Any) -> None:
@@ -316,6 +349,7 @@ class EquipmentPatchDTO(StrictPatchDTO):
     equipment_type_id: UUID | None = None
     serial_number: OptionalTrimmedName = None
     installed_on: OptionalInstalledDate = None
+    energy: EnergyProfile | None = None
     custom_values: list[CustomValueDTO] | None = None
 
 

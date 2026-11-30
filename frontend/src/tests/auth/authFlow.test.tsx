@@ -1,3 +1,4 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -16,7 +17,7 @@ import {
 } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const ADMIN_USER: UserPayload = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -378,6 +379,11 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     expect(await screen.findByRole("heading", { name: "Обзор" })).toBeInTheDocument();
 
     cleanup();
+    renderAppWithMemoryRouter(["/rating"]);
+    expect(await screen.findByText("Доступ запрещён · 403")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Рейтинг" })).not.toBeInTheDocument();
+
+    cleanup();
     renderAppWithMemoryRouter(["/unknown-section"]);
     expect(await screen.findByText("Не найдено · 404")).toBeInTheDocument();
   });
@@ -538,7 +544,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
         .getQueryCache()
         .getAll()
         .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
 
     logoutBehavior = "fail-429";
     await user.click(screen.getByRole("button", { name: "Повторить выход" }));

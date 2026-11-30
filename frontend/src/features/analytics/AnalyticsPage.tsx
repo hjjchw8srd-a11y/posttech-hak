@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -6,6 +7,8 @@ import { ApiClientError } from "../../shared/api/client";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { MonthInput } from "./MonthInput";
+import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import {
@@ -32,6 +35,7 @@ import {
   QUALITY_TONES,
   UNIT_LABELS,
 } from "./analyticsApi";
+import { useBranchDataset } from "./branchDataset";
 import { RecommendationCard } from "./RecommendationCard";
 
 type AnalyticsTabKey = "consumption" | "anomalies" | "recommendations";
@@ -68,7 +72,7 @@ export function AnalyticsPage() {
   }, []);
 
   const activeTab = parseAnalyticsTab(searchParams.get("tab"));
-  const monthParam = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
+  const requestedMonth = searchParams.get("month");
   const regionParam = searchParams.get("region_id") ?? "";
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
@@ -77,8 +81,6 @@ export function AnalyticsPage() {
   const sortParam = searchParams.get("sort") ?? defaultSortForTab(activeTab);
   const rawPage = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-
-  const isMonthValid = isValidIsoMonth(monthParam);
 
   const scope = useMemo(
     () => ({
@@ -118,6 +120,13 @@ export function AnalyticsPage() {
     [settlementsQuery.data?.items],
   );
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
+  const datasetBranchId = branches.find((branch) => branch.dataset_code)?.id;
+  const datasetCalendar = useBranchDataset(datasetBranchId);
+  const latestDatasetMonth = datasetCalendar.data?.months.at(-1);
+  const resolvingDefaultMonth = requestedMonth === null &&
+    (branchesQuery.isPending || (Boolean(datasetBranchId) && datasetCalendar.isPending));
+  const monthParam = requestedMonth ?? latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
+  const isMonthValid = isValidIsoMonth(monthParam);
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
     [resourceTypesQuery.data?.items],
@@ -200,7 +209,7 @@ export function AnalyticsPage() {
     ],
   );
 
-  const canRunQuery = Boolean(user) && isMonthValid && !isStaleSettlementMismatch;
+  const canRunQuery = Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth;
 
   const consumptionQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-consumption", listQueryFilters),
@@ -384,17 +393,11 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-month" className="field-label">
               Месяц
             </label>
-            <input
+            <MonthInput
               id="analytics-month"
-              type="month"
-              className="field-input"
-              value={monthParam}
-              onChange={(event) => {
-                updateParams({
-                  month: event.target.value || DEFAULT_ANALYTICS_MONTH,
-                  page: "1",
-                });
-              }}
+              value={resolvingDefaultMonth ? "" : monthParam}
+              disabled={resolvingDefaultMonth}
+              onChange={(month) => updateParams({ month, page: "1" })}
             />
           </div>
 
@@ -402,7 +405,7 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-region" className="field-label">
               Регион
             </label>
-            <select
+            <SelectField
               id="analytics-region"
               className="field-select"
               value={regionParam}
@@ -421,14 +424,14 @@ export function AnalyticsPage() {
                   {region.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-settlement" className="field-label">
               Населённый пункт
             </label>
-            <select
+            <SelectField
               id="analytics-settlement"
               className="field-select"
               value={validSettlementParam}
@@ -447,14 +450,14 @@ export function AnalyticsPage() {
                   {settlement.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-branch" className="field-label">
               Отделение
             </label>
-            <select
+            <SelectField
               id="analytics-branch"
               className="field-select"
               value={validBranchParam}
@@ -468,14 +471,14 @@ export function AnalyticsPage() {
                   {branch.postal_code} · {branch.address}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
             <label htmlFor="analytics-resource" className="field-label">
               Ресурс
             </label>
-            <select
+            <SelectField
               id="analytics-resource"
               className="field-select"
               value={resourceParam}
@@ -489,7 +492,7 @@ export function AnalyticsPage() {
                   {rt.name} ({rt.unit_label})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
@@ -512,7 +515,7 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-sort" className="field-label">
               Сортировка
             </label>
-            <select
+            <SelectField
               id="analytics-sort"
               className="field-select"
               value={sortParam}
@@ -536,10 +539,16 @@ export function AnalyticsPage() {
                   <option value="potential_saving_rub">Потенциал экономии (по возрастанию)</option>
                 </>
               )}
-            </select>
+            </SelectField>
           </div>
         </div>
       </section>
+
+      {isMonthValid ? <DatasetPeriodNotice
+        month={monthParam}
+        months={datasetCalendar.data?.months}
+        onSelect={(month) => updateParams({ month, page: "1" })}
+      /> : null}
 
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">
@@ -721,10 +730,10 @@ export function AnalyticsPage() {
                           <td>{rt ? rt.name : item.resource_id}</td>
                           <td>{item.month}</td>
                           <td className="num-cell">
-                            {item.observed} {unit}
+                            {formatMetricOrMissing(item.observed, unit)}
                           </td>
                           <td className="num-cell">
-                            {item.expected} {unit}
+                            {formatMetricOrMissing(item.expected, unit)}
                           </td>
                           <td className="num-cell">{formatDeviation(item.deviation_pct)}</td>
                           <td>{item.method}</td>

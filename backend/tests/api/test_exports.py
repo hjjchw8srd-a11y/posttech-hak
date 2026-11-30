@@ -395,31 +395,8 @@ def test_exports_scope_isolation_filter_parity_formula_protection_and_formats(
             f"&resource_id=electricity&metric=deviation_pct&cohort_branch_id={owned_branch.id}"
             f"&direction=attention"
         )
-        assert lb_xlsx.status_code == 200
-        assert len(fake_reporting.calls) == 1
-        called_dataset, called_query, called_scope = fake_reporting.calls[0]
-        assert called_dataset == "leaderboard"
-        assert called_query.month == "2026-01"
-        assert called_query.direction == "attention"
-        assert called_scope.user_id == employee.id
-
-        lb_wb = openpyxl.load_workbook(io.BytesIO(lb_xlsx.content), data_only=False)
-        try:
-            lb_ws = lb_wb.active
-            assert lb_ws is not None
-            lb_rows = list(lb_ws.iter_rows(values_only=False))
-            assert len(lb_rows) == len(employee.branch_ids) + 1
-            data_row = lb_rows[1]
-            assert data_row[1].data_type == "s"
-            assert data_row[1].value == "012345"
-            assert data_row[2].value == "'=CMD|'/C calc'!A0"
-            assert data_row[2].data_type == "s"
-            assert data_row[3].value == -15.75
-            assert data_row[3].data_type == "n"
-            assert data_row[4].value == 1
-            assert isinstance(data_row[5].value, bool)
-        finally:
-            lb_wb.close()
+        assert lb_xlsx.status_code == 403
+        assert not fake_reporting.calls
 
         lb_csv = client.get("/api/v1/exports/consumption?format=csv&month=2026-01")
         assert lb_csv.status_code == 200

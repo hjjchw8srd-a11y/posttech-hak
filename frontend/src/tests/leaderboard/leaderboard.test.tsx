@@ -1,3 +1,5 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
+import { chooseOption, fieldValue } from "../shared/chooseOption";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -21,7 +23,7 @@ import type { ResourceTypeSchema } from "../../features/resources/resourcesApi";
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const REGION_TVER: RegionSchema = {
   id: "11111111-1111-4111-8111-111111111101",
@@ -332,7 +334,7 @@ describe("FE-04 LeaderboardPage", () => {
     );
 
     const fullScoreCell = within(rows[1]!).getByTitle("14.123456789");
-    expect(fullScoreCell).toHaveTextContent("14.123456…");
+    expect(fullScoreCell).toHaveTextContent("14,12");
     expect(within(rows[1]!).getByText("—")).toBeInTheDocument();
     expect(within(rows[2]!).getByText("+2")).toBeInTheDocument();
     expect(screen.getByText(/Методология рейтинга \(v1\)/)).toBeInTheDocument();
@@ -342,8 +344,8 @@ describe("FE-04 LeaderboardPage", () => {
       expect(requestedUrls[requestedUrls.length - 1]?.searchParams.get("offset")).toBe("25");
     });
 
-    await user.selectOptions(screen.getByLabelText("Эталон группы (отделение)"), BRANCH_COHORT_2.id);
-    await user.selectOptions(screen.getByLabelText("Направление"), "attention");
+    await chooseOption(user, screen.getByLabelText("Эталон группы (отделение)"), BRANCH_COHORT_2.id);
+    await chooseOption(user, screen.getByLabelText("Направление"), "attention");
     await waitFor(() => {
       const last = requestedUrls[requestedUrls.length - 1];
       expect(last?.searchParams.get("cohort_branch_id")).toBe(BRANCH_COHORT_2.id);
@@ -360,12 +362,12 @@ describe("FE-04 LeaderboardPage", () => {
     });
 
     const beforeSwitchCount = requestedUrls.length;
-    await user.selectOptions(screen.getByLabelText("Регион"), REGION_PSKOV.id);
-    expect((screen.getByLabelText("Населённый пункт") as HTMLSelectElement).value).toBe("");
+    await chooseOption(user, screen.getByLabelText("Регион"), REGION_PSKOV.id);
+    expect(fieldValue(screen.getByLabelText("Населённый пункт"))).toBe("");
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(requestedUrls).toHaveLength(beforeSwitchCount);
 
-    await user.selectOptions(screen.getByLabelText("Населённый пункт"), SETTLEMENT_PSKOV.id);
+    await chooseOption(user, screen.getByLabelText("Населённый пункт"), SETTLEMENT_PSKOV.id);
     await waitFor(() => {
       const last = requestedUrls[requestedUrls.length - 1];
       expect(last?.searchParams.get("region_id")).toBe(REGION_PSKOV.id);
@@ -375,7 +377,7 @@ describe("FE-04 LeaderboardPage", () => {
     await user.click(screen.getByRole("button", { name: "Россия (доступная сеть)" }));
     expect(screen.queryByLabelText("Регион")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Населённый пункт")).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Метрика сравнения"), "deviation_pct");
+    await chooseOption(user, screen.getByLabelText("Метрика сравнения"), "deviation_pct");
     await waitFor(() => {
       const last = requestedUrls[requestedUrls.length - 1];
       expect(last?.searchParams.get("level")).toBe("country");
@@ -482,7 +484,7 @@ describe("FE-04 LeaderboardPage", () => {
     await waitFor(() => expect(requests.length).toBeGreaterThan(0));
     const metric = kind === "water" ? "intensity_visitors" : "intensity_area";
     expect(requests.every((url) => url.searchParams.get("metric") === metric)).toBe(true);
-    expect(screen.getByLabelText("Метрика сравнения")).toHaveValue(metric);
+    expect(fieldValue(screen.getByLabelText("Метрика сравнения"))).toBe(metric);
     expect(screen.queryByRole("option", { name: kind === "water" ? "Удельное потребление на м²" : "Отклонение от ожидаемого (%)" })).not.toBeInTheDocument();
   });
 

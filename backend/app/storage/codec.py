@@ -28,6 +28,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NetworkRecord,
     NotificationKind,
     NotificationRecord,
@@ -45,6 +46,7 @@ from app.domain.common import (
     SettlementRecord,
     StorageCorruptedError,
     TariffRecord,
+    ServiceRequestRecord,
     TaskRecord,
     TaskStatus,
     UserRecord,
@@ -52,6 +54,7 @@ from app.domain.common import (
     freeze_mapping,
     thaw_value,
 )
+from app.domain.equipment_energy import EnergyRevision
 
 DECIMAL_PATTERN = re.compile(r"^-?[0-9]+(\.[0-9]{1,6})?$")
 
@@ -81,6 +84,8 @@ COLLECTION_NAMES = (
     "import_previews",
     "idempotency_records",
     "media",
+    "monthly_receipts",
+    "service_requests",
 )
 
 
@@ -330,11 +335,22 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 {
                     **serialize_base(item),
                     "postal_code": item.postal_code,
+                    **(
+                        {"dataset_code": item.dataset_code} if item.dataset_code is not None else {}
+                    ),
+                    "created_by_user_id": str(item.created_by_user_id)
+                    if item.created_by_user_id is not None
+                    else None,
                     "network_id": str(item.network_id) if item.network_id is not None else None,
                     "settlement_id": str(item.settlement_id),
                     "branch_type_id": str(item.branch_type_id),
                     "address": item.address,
                     "area_m2": format_decimal_str(item.area_m2),
+                    **(
+                        {"heated_area_m2": format_decimal_str(item.heated_area_m2)}
+                        if item.heated_area_m2 is not None else {}
+                    ),
+                    **({"placement_type": item.placement_type} if item.placement_type else {}),
                     "floors": item.floors,
                     "weekly_open_hours": format_decimal_str(item.weekly_open_hours),
                     "timezone": item.timezone,
@@ -356,6 +372,20 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "equipment_type_id": str(item.equipment_type_id),
                     "serial_number": item.serial_number,
                     "installed_on": item.installed_on.isoformat() if item.installed_on else None,
+                    **(
+                        {
+                            "energy_history": [
+                                rev.model_dump(mode="json") for rev in item.energy_history
+                            ]
+                        }
+                        if item.energy_history
+                        else {}
+                    ),
+                    **(
+                        {"replaces_equipment_id": str(item.replaces_equipment_id)}
+                        if item.replaces_equipment_id
+                        else {}
+                    ),
                 }
                 for item in snapshot.equipment
             ],
@@ -396,6 +426,11 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "valid_to": format_utc_datetime(item.valid_to) if item.valid_to else None,
                     "price_per_unit": format_decimal_str(item.price_per_unit),
                     "currency": item.currency,
+                    **(
+                        {"fixed_monthly_rub": format_decimal_str(item.fixed_monthly_rub)}
+                        if item.fixed_monthly_rub
+                        else {}
+                    ),
                 }
                 for item in snapshot.tariffs
             ],
@@ -407,6 +442,13 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "visitors": item.visitors,
                 }
                 for item in snapshot.visitor_statistics
+            ],
+            "service_requests": [
+                {**serialize_base(item), "branch_id": str(item.branch_id),
+                 "author_id": str(item.author_id), "title": item.title,
+                 "equipment_id": str(item.equipment_id) if item.equipment_id else None,
+                 "data": thaw_value(item.data)}
+                for item in snapshot.service_requests
             ],
             "maintenance_tasks": [
                 {
@@ -518,6 +560,21 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 }
                 for item in snapshot.idempotency_records
             ],
+            "monthly_receipts": [
+                {
+                    **serialize_base(item),
+                    "branch_id": str(item.branch_id),
+                    "resource_type_id": str(item.resource_type_id),
+                    "month": item.month,
+                    "quantity": (
+                        None if item.quantity is None else format_decimal_str(item.quantity)
+                    ),
+                    "cost_rub": (
+                        None if item.cost_rub is None else format_decimal_str(item.cost_rub)
+                    ),
+                }
+                for item in snapshot.monthly_receipts
+            ],
             "media": [
                 {
                     **serialize_base(item),
@@ -594,7 +651,10 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
             "STORAGE_CORRUPTED", "Набор коллекций снимка не соответствует модели данных."
         )
     require_keys(
-        collections, set(COLLECTION_NAMES), "collections", optional=frozenset({"networks"})
+        collections,
+        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests"},
+        "collections",
+        optional=frozenset({"networks", "monthly_receipts", "service_requests"}),
     )
     for name in collections:
         if not isinstance(collections[name], list):
@@ -644,6 +704,9 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         _decode_idempotency(item) for item in collections["idempotency_records"]
     )
     media = tuple(_decode_media(item) for item in collections["media"])
+    receipts = tuple(
+        _decode_monthly_receipt(item) for item in collections.get("monthly_receipts", ())
+    )
 
     return ReadSnapshot(
         schema_version=schema_version,
@@ -668,6 +731,7 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         meter_readings=meter_readings,
         tariffs=tariffs,
         visitor_statistics=visitor_statistics,
+        service_requests=tuple(_decode_service_request(item) for item in collections.get("service_requests", ())),
         maintenance_tasks=maintenance_tasks,
         maintenance_logs=maintenance_logs,
         custom_field_definitions=custom_field_definitions,
@@ -678,6 +742,38 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         import_previews=import_previews,
         idempotency_records=idempotency_records,
         media=media,
+        monthly_receipts=receipts,
+    )
+
+
+def _decode_monthly_receipt(item: Any) -> MonthlyReceiptRecord:
+    collection = "monthly_receipts"
+    record_id, version, created_at, updated_at, archived_at = parse_base_fields(item, collection)
+    require_keys(
+        item,
+        {
+            "id", "version", "created_at", "updated_at", "archived_at",
+            "branch_id", "resource_type_id", "month", "quantity", "cost_rub",
+        },
+        collection,
+    )
+    return MonthlyReceiptRecord(
+        id=record_id,
+        version=version,
+        created_at=created_at,
+        updated_at=updated_at,
+        archived_at=archived_at,
+        branch_id=parse_uuid(item["branch_id"], f"{collection}.branch_id"),
+        resource_type_id=parse_uuid(item["resource_type_id"], f"{collection}.resource_type_id"),
+        month=parse_str(item["month"], f"{collection}.month"),
+        quantity=(
+            None if item["quantity"] is None
+            else parse_decimal(item["quantity"], f"{collection}.quantity")
+        ),
+        cost_rub=(
+            None if item["cost_rub"] is None
+            else parse_decimal(item["cost_rub"], f"{collection}.cost_rub")
+        ),
     )
 
 
@@ -904,7 +1000,9 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
-        optional=frozenset({"network_id"}),
+        optional=frozenset({
+            "network_id", "dataset_code", "heated_area_m2", "placement_type", "created_by_user_id",
+        }),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -931,11 +1029,22 @@ def _decode_branch(item: Any) -> BranchRecord:
     return BranchRecord(
         *base,
         postal_code=parse_str(item["postal_code"], "branches.postal_code"),
+        dataset_code=parse_optional_str(item.get("dataset_code"), "branches.dataset_code"),
+        created_by_user_id=(
+            parse_uuid(item["created_by_user_id"], "branches.created_by_user_id")
+            if item.get("created_by_user_id") is not None
+            else None
+        ),
         network_id=_parse_network_id(item, "branches"),
         settlement_id=parse_uuid(item["settlement_id"], "branches.settlement_id"),
         branch_type_id=parse_uuid(item["branch_type_id"], "branches.branch_type_id"),
         address=parse_str(item["address"], "branches.address"),
         area_m2=parse_decimal(item["area_m2"], "branches.area_m2"),
+        heated_area_m2=(
+            parse_decimal(item["heated_area_m2"], "branches.heated_area_m2")
+            if "heated_area_m2" in item else None
+        ),
+        placement_type=parse_optional_str(item.get("placement_type"), "branches.placement_type"),
         floors=parse_int(item["floors"], "branches.floors", minimum=1),
         weekly_open_hours=parse_decimal(item["weekly_open_hours"], "branches.weekly_open_hours"),
         timezone=parse_str(item["timezone"], "branches.timezone"),
@@ -965,6 +1074,7 @@ def _decode_equipment(item: Any) -> EquipmentRecord:
             "installed_on",
         },
         "equipment",
+        optional=frozenset({"energy_history", "replaces_equipment_id"}),
     )
     return EquipmentRecord(
         *base,
@@ -973,6 +1083,12 @@ def _decode_equipment(item: Any) -> EquipmentRecord:
         equipment_type_id=parse_uuid(item["equipment_type_id"], "equipment.equipment_type_id"),
         serial_number=parse_optional_str(item["serial_number"], "equipment.serial_number"),
         installed_on=parse_optional_date(item["installed_on"], "equipment.installed_on"),
+        energy_history=tuple(
+            EnergyRevision.model_validate(rev) for rev in item.get("energy_history", ())
+        ),
+        replaces_equipment_id=parse_optional_uuid(
+            item.get("replaces_equipment_id"), "equipment.replaces_equipment_id"
+        ),
     )
 
 
@@ -1060,6 +1176,7 @@ def _decode_tariff(item: Any) -> TariffRecord:
             "currency",
         },
         "tariffs",
+        optional=frozenset({"fixed_monthly_rub"}),
     )
     currency = parse_str(item["currency"], "tariffs.currency")
     if currency != "RUB":
@@ -1072,6 +1189,9 @@ def _decode_tariff(item: Any) -> TariffRecord:
         valid_to=parse_optional_dt(item["valid_to"], "tariffs.valid_to"),
         price_per_unit=parse_decimal(item["price_per_unit"], "tariffs.price_per_unit"),
         currency="RUB",
+        fixed_monthly_rub=parse_decimal(
+            item.get("fixed_monthly_rub", "0"), "tariffs.fixed_monthly_rub"
+        ),
     )
 
 
@@ -1454,4 +1574,19 @@ def _decode_media(item: Any) -> MediaRecord:
         mime="image/jpeg",
         size=parse_int(item["size"], "media.size", minimum=0),
         sha256=parse_str(item["sha256"], "media.sha256"),
+    )
+
+
+def _decode_service_request(item: Any) -> ServiceRequestRecord:
+    base = parse_base_fields(item, "service_requests")
+    require_keys(item, {"id", "version", "created_at", "updated_at", "archived_at", "branch_id", "author_id", "title", "equipment_id", "data"}, "service_requests")
+    if not isinstance(item["data"], dict):
+        raise StorageCorruptedError("STORAGE_CORRUPTED", "Некорректные данные заявки.")
+    return ServiceRequestRecord(
+        *base,
+        branch_id=parse_uuid(item["branch_id"], "service_requests.branch_id"),
+        author_id=parse_uuid(item["author_id"], "service_requests.author_id"),
+        title=parse_str(item["title"], "service_requests.title"),
+        equipment_id=parse_optional_uuid(item.get("equipment_id"), "service_requests.equipment_id"),
+        data=freeze_mapping(item["data"]),
     )

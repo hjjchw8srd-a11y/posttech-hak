@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from functools import lru_cache
 from typing import Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -19,6 +20,7 @@ FIXED_TIMEZONE_OFFSETS: dict[str, int] = {
 }
 
 
+@lru_cache(maxsize=128)
 def resolve_timezone(tz_name: str) -> tzinfo:
     try:
         return ZoneInfo(tz_name)

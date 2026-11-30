@@ -1,0 +1,91 @@
+{
+  "heating_month_intensity_gcal_per_m2": {
+    "0": 0.001767776245814457,
+    "0.05": 0.008790026820307472,
+    "0.5": 0.036703964635999446,
+    "0.95": 0.10301801399729636,
+    "1": 0.23802311055590256
+  },
+  "analogue_counts": {
+    "0": 25876,
+    "1": 14762,
+    "2": 5599,
+    "3": 3152,
+    "4": 1177,
+    "5": 594,
+    "6": 154,
+    "7": 154,
+    "8": 50,
+    "9": 50,
+    "10": 25
+  },
+  "event_counts_all_regular_months": {
+    "ordinary": 59253,
+    "chronic_loss": 6754,
+    "weather_peak": 2719,
+    "door_fault": 2250,
+    "capacity_limit": 664
+  },
+  "observed_passport_versions": 2577,
+  "interventions": {
+    "curtain_working": 145,
+    "has_vestibule": 145,
+    "weather_control": 145,
+    "balanced": 145
+  },
+  "locations": 100,
+  "regions": 30,
+  "climate_profiles": 11,
+  "intensity_extremes": [
+    {
+      "branch_id": "OPS-1852",
+      "month": "2025-06-01T00:00:00.000",
+      "heat_gcal": 0.359,
+      "heated_area_m2": 203.08,
+      "active_degree_days": 55.14,
+      "event_code": "ordinary",
+      "heating_type": "central_water",
+      "intensity": 0.0017677762
+    },
+    {
+      "branch_id": "OPS-1914",
+      "month": "2025-01-01T00:00:00.000",
+      "heat_gcal": 15.243,
+      "heated_area_m2": 64.04,
+      "active_degree_days": 1730.27,
+      "event_code": "door_fault",
+      "heating_type": "own_boiler_gas",
+      "intensity": 0.2380231106
+    }
+  ],
+  "synthetic": true,
+  "seed": 20261128,
+  "private_peer_pairs_directed": 41577,
+  "private_leader_rows": 9240,
+  "gas_personnel_quality": {
+    "gas": {
+      "rows": 19620,
+      "applicable_cells": 39240,
+      "inserted_defects": {
+        "missing": 589,
+        "decimal_comma": 23,
+        "revision": 23,
+        "out_of_range": 23
+      },
+      "remaining_missing": 612,
+      "events": 157
+    },
+    "personnel": {
+      "rows": 72000,
+      "applicable_cells": 144000,
+      "inserted_defects": {
+        "missing": 2160,
+        "decimal_comma": 84,
+        "revision": 84,
+        "out_of_range": 84
+      },
+      "remaining_missing": 2244,
+      "events": 576
+    }
+  }
+}

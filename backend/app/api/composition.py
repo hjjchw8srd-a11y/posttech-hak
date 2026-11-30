@@ -11,14 +11,23 @@ from app.api.routes.imports import router as imports_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.api.routes.maintenance import router as maintenance_router
 from app.api.routes.media import router as media_router
+from app.api.routes.receipts import router as receipts_router
 from app.api.routes.resources import router as resources_router
+from app.api.routes.service_requests import router as service_requests_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
 from app.domain.clock import SystemClock
+from app.seed.demo_users import ensure_demo_engineer
+from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
+from app.storage.codec import decode_snapshot_bytes
+from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
+from app.storage.json_uow import JsonUnitOfWork
+from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 API_V1_ROUTERS = (
     auth_router,
+    service_requests_router,
     users_router,
     branches_router,
     catalogs_router,
@@ -27,6 +36,7 @@ API_V1_ROUTERS = (
     resources_router,
     maintenance_router,
     imports_router,
+    receipts_router,
     exports_router,
     analytics_router,
     leaderboard_router,
@@ -39,6 +49,40 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
 
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
+    dataset_index = settings.dataset_index
+    if dataset_index is None and settings.state_file is not None:
+        adjacent_index = settings.state_file.with_name(DATASET_ARCHIVE_NAME)
+        if adjacent_index.is_file():
+            if settings.ops_metadata_runtime:
+                dataset_index = adjacent_index
+            elif settings.state_file.is_file():
+                stored = decode_snapshot_bytes(settings.state_file.read_bytes())
+                if stored.seed_version == DATASET_SEED_VERSION:
+                    dataset_index = adjacent_index
+    if dataset_index is not None or settings.ops_metadata_runtime:
+        assert settings.state_file is not None
+        runtime = None
+        if settings.ops_metadata_runtime:
+            assert settings.ops_metadata_dsn is not None
+            runtime = OpsMetadataRuntime(
+                settings.ops_metadata_dsn.get_secret_value(),
+                settings.state_file,
+            )
+        uow = JsonUnitOfWork(
+            settings.state_file,
+            clock=application.state.clock,
+            dataset_base=DatasetBase(dataset_index) if dataset_index else None,
+            ops_metadata=runtime,
+        )
+        if runtime is not None:
+            uow.read_snapshot()
+        application.state.uow = uow
+    if settings.state_file is not None and settings.state_file.is_file():
+        seed_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)
+        now = application.state.clock.now()
+        ensure_equipment_types(seed_uow, now)
+        if settings.demo_mode:
+            ensure_demo_engineer(seed_uow, now)
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

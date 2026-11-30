@@ -1,3 +1,4 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -21,7 +22,7 @@ import {
 import { createApiClient, type NotificationPayload, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 function enforceLimit100(request: Request) {
   const url = new URL(request.url);
@@ -199,6 +200,45 @@ function renderMaintenanceApp(initialEntries: string[] = ["/maintenance"]) {
 }
 
 describe("FE-03 MaintenancePage (calendar date-range API filters, custom values, completion & notifications)", () => {
+  it("jumps to a task page and resets pagination after searching and selecting a branch", async () => {
+    const branch2 = { ...BRANCH_1, id: "55555555-5555-4555-8555-555555555502", postal_code: "170002" };
+    const tasks = Array.from({ length: 55 }, (_, index) => ({
+      ...TASK_ASSIGNED_TO_EMP, id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+      title: `Проверочная работа ${index + 1}`, branch_id: index === 54 ? branch2.id : BRANCH_1.id,
+    }));
+    const requests: Array<{ branch: string | null; offset: number }> = [];
+    const list = (items: unknown[]) => HttpResponse.json({ items, total: items.length, limit: 100, offset: 0, revision: 1 });
+    server.use(
+      http.get("/api/v1/health", () => HttpResponse.json({ status: "ok", is_demo: true })),
+      http.get("/api/v1/auth/me", () => HttpResponse.json(MAINTENANCE_USER)),
+      http.get("/api/v1/notifications", () => list([])),
+      http.get("/api/v1/users", () => list([MAINTENANCE_USER, EMPLOYEE_USER])),
+      http.get("/api/v1/branches", () => list([BRANCH_1, branch2])),
+      http.get("/api/v1/catalogs/maintenance-types", () => list([])),
+      http.get("/api/v1/catalogs/contractors", () => list([])),
+      http.get("/api/v1/custom-fields", () => list([])),
+      http.get("/api/v1/tasks", ({ request }) => {
+        const check = enforceLimit100(request);
+        const branch = check.url.searchParams.get("branch_id");
+        requests.push({ branch, offset: check.offset });
+        const filtered = tasks.filter(task => !branch || task.branch_id === branch);
+        return HttpResponse.json({ items: filtered.slice(check.offset, check.offset + check.limit), total: filtered.length,
+          limit: check.limit, offset: check.offset, revision: 1 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderMaintenanceApp();
+    await screen.findByText("Проверочная работа 1");
+    await user.clear(screen.getByRole("spinbutton", { name: "Страница" }));
+    await user.type(screen.getByRole("spinbutton", { name: "Страница" }), "2{Enter}");
+    expect(await screen.findByText("Проверочная работа 55")).toBeVisible();
+    expect(requests.at(-1)?.offset).toBe(50);
+    await user.type(screen.getByLabelText("Отделение", { exact: true }), "170002");
+    await user.click(screen.getByRole("option", { name: /170002/ }));
+    await waitFor(() => expect(requests.at(-1)).toEqual({ branch: branch2.id, offset: 0 }));
+    expect(await screen.findByText("Страница 1 из 1 (всего: 1)")).toBeVisible();
+  });
+
   it("passes date-range API filters in calendar mode, creates task atomically with dynamic custom_values, and blocks double submit", async () => {
     let tasks: TaskSchema[] = [TASK_ASSIGNED_TO_EMP];
     const taskQueryRanges: Array<{ from: string | null; to: string | null }> = [];

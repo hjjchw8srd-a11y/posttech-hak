@@ -8,6 +8,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { useReducedMotion } from "../../shared/lib/useReducedMotion";
+
 import { QUALITY_LABELS, type CostPeriodSchema } from "./analyticsApi";
 
 const tooltipMoney = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
@@ -25,6 +27,7 @@ interface DynamicsChartPoint {
 }
 
 export default function OverviewCharts({ dynamics }: OverviewChartsProps) {
+  const reducedMotion = useReducedMotion();
   const chartData: DynamicsChartPoint[] = dynamics.map((item) => {
     const parsed = item.cost_rub !== null ? Number(item.cost_rub) : null;
     return {
@@ -65,7 +68,7 @@ export default function OverviewCharts({ dynamics }: OverviewChartsProps) {
               return [`${tooltipMoney.format(Number(payload.rawCostRub))} (${payload.qualityLabel})`, "Расходы"];
             }}
           />
-          <Line dataKey="chartCostRub" name="Расходы, ₽" stroke="#0055bb" strokeWidth={2} dot={{ r: 3, fill: "#fff", strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+          <Line dataKey="chartCostRub" name="Расходы, ₽" stroke="#0055bb" strokeWidth={2} dot={{ r: 3, fill: "#fff", strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={!reducedMotion} animationDuration={700} animationEasing="ease-out" />
         </LineChart>
       </ResponsiveContainer>
     </div>

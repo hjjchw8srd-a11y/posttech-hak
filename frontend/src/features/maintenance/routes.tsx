@@ -1,10 +1,10 @@
 import type { RouteObject } from "react-router";
 
-import { MaintenancePage } from "./MaintenancePage";
+import { MaintenanceEntry } from "./MaintenanceEntry";
 
 export const maintenanceRouteObjects: RouteObject[] = [
   {
     path: "maintenance",
-    element: <MaintenancePage />,
+    element: <MaintenanceEntry />,
   },
 ];

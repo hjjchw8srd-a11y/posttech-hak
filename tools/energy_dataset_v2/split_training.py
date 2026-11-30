@@ -8,7 +8,9 @@ import numpy as np
 import pandas as pd
 
 from .generate import BUNDLE_PREFIX
+from .gas_personnel import DIRTY_FIELDS, GAS_FIELDS, PERSONNEL_FIELDS, PERSONNEL_TARGET, SCHEMA, clean_inputs
 from .io import hash_file, read_archive, write_zip
+from .simulate import CLIMATES
 from .tables import UNITS
 
 
@@ -79,13 +81,7 @@ def resource_data(intervals, inputs, resource, demo_ids):
         raise ValueError(f'{resource}: missing or invalid consumption')
     if not rows.month.dt.is_month_start.all() or not rows.end_date.eq(rows.month + pd.offsets.MonthBegin()).all():
         raise ValueError(f'{resource}: expected complete calendar months')
-    rows = rows.sort_values(KEY, ignore_index=True)
-    by_branch = rows.groupby('branch_id', sort=False)
-    count = by_branch.cumcount()
-    prior_sum = by_branch[TARGET].cumsum().groupby(rows.branch_id).shift()
-    rows['history_observation_count'] = count
-    rows['prior_consumption_mean'] = prior_sum.div(count.where(count.gt(0)))
-    rows['previous_month_consumption'] = by_branch[TARGET].shift().where(by_branch.end_date.shift().eq(rows.month))
+    rows = add_history_and_split(rows, TARGET)
     rows = rows.merge(inputs, on=KEY, how='left', validate='1:1')
     columns = COMMON + STATIC[resource].split() + WEATHER[resource] + EXTRA[resource] + HISTORY
     required = columns[:-2]
@@ -93,12 +89,104 @@ def resource_data(intervals, inputs, resource, demo_ids):
         raise ValueError(f'{resource}: missing required forecast inputs')
     if resource == 'gas' and not rows.heating_type.eq('own_boiler_gas').all():
         raise ValueError('Gas intervals found at an OPS without gas equipment')
-    rows['split'] = np.select([rows.month.le(TRAIN_LAST), rows.month.le(VALIDATION_LAST)],
-                              ['train', 'validation'], default='test')
     return rows[KEY + columns], rows[KEY + ['split', TARGET, 'unit']]
 
 
-def feature_registry(columns_by_resource):
+def add_history_and_split(rows, target):
+    rows = rows.sort_values(KEY, ignore_index=True)
+    by_branch = rows.groupby('branch_id', sort=False)
+    count = by_branch.cumcount()
+    prior_sum = by_branch[target].cumsum().groupby(rows.branch_id).shift()
+    rows[HISTORY[0]] = count
+    rows[HISTORY[1]] = prior_sum.div(count.where(count.gt(0)))
+    consecutive = (by_branch.month.shift() + pd.offsets.MonthBegin()).eq(rows.month)
+    rows[HISTORY[2]] = by_branch[target].shift().where(consecutive)
+    rows['split'] = np.select([rows.month.le(TRAIN_LAST), rows.month.le(VALIDATION_LAST)],
+                              ['train', 'validation'], default='test')
+    return rows
+
+
+def forecast_weather(runs, daily, locations):
+    days = daily[['location_id', 'date', 't_mean_c']].copy()
+    days['date'] = pd.to_datetime(days.date)
+    days = days.merge(locations[['location_id', 'climate_profile']], on='location_id', validate='m:1')
+    days['month'] = days.date.dt.to_period('M').dt.to_timestamp()
+    days['day_in_month'] = days.date.dt.day
+    normal = days.climate_profile.map({key: value[0] for key, value in CLIMATES.items()})
+    amplitude = days.climate_profile.map({key: value[1] for key, value in CLIMATES.items()})
+    days['normal'] = normal - amplitude * np.cos(2 * np.pi * (days.date.dt.dayofyear - 19) / 365.25)
+    days['anomaly'] = days.t_mean_c - days.normal
+    prior = days.loc[days.date.dt.is_month_end, ['location_id', 'month', 'anomaly']].copy()
+    prior['month'] += pd.offsets.MonthBegin()
+    days = days.merge(prior, on=['location_id', 'month'], how='left', validate='m:1', suffixes=('', '_prior'))
+    days['forecast'] = days.normal + days.anomaly_prior.fillna(0) * .73 ** days.day_in_month
+    days = days.sort_values(['location_id', 'date'])
+    expected = days.groupby(['location_id', 'month']).forecast.transform(
+        lambda values: values.rolling(5, min_periods=1).mean())
+    weather = days.assign(hdd=(18 - days.forecast).clip(lower=0), heating=expected.lt(10)).groupby(
+        ['location_id', 'month'], as_index=False).agg(avg_temp_c=('forecast', 'mean'), t_min_c=('forecast', 'min'),
+        t_max_c=('forecast', 'max'), hdd_18=('hdd', 'sum'), heating_days=('heating', 'sum'))
+    weather['t_min_c'] -= 4
+    weather['t_max_c'] += 4
+    return runs.merge(weather, on=['location_id', 'month'], how='left', validate='m:1')
+
+
+def apply_raw_inputs(source, archive, resource):
+    fields = DIRTY_FIELDS[resource]
+    raw = pd.read_csv(archive.open(f'raw/{resource}_inputs.csv'), keep_default_na=False)
+    cleaned = clean_inputs(raw, fields)
+    values = source.drop(columns=fields).merge(cleaned, on=KEY, how='outer', validate='1:1', indicator=True)
+    if not values.pop('_merge').eq('both').all():
+        raise ValueError(f'{resource}: raw input keys differ from the published keys')
+    for field in fields:
+        values[f'{field}_missing'] = values[field].isna().astype(int)
+    return values
+
+
+def extended_data(public, archive, inputs, gas_features, demo_ids):
+    gas = public['gas_equipment'].copy()
+    gas['month'] = pd.to_datetime(gas.month)
+    gas = apply_raw_inputs(gas, archive, 'gas')
+    versions = public['passport_history'][['branch_id', 'effective_from', 'effective_to', 'weather_control']].copy()
+    versions[['effective_from', 'effective_to']] = versions[['effective_from', 'effective_to']].apply(pd.to_datetime)
+    gas = pd.merge_asof(gas.sort_values('month'), versions.sort_values('effective_from'), left_on='month',
+                        right_on='effective_from', by='branch_id', direction='backward')
+    if not gas.month.lt(gas.effective_to).all():
+        raise ValueError('Gas equipment requires a valid passport version')
+    realized = gas_features[KEY + WEATHER['gas']]
+    gas_features = gas_features.drop(columns=WEATHER['gas']).merge(
+        inputs[KEY + ['location_id']], on=KEY, validate='1:1')
+    gas_features = forecast_weather(gas_features, public['weather_daily'], public['locations']).drop(columns='location_id')
+    gas_fields = [*GAS_FIELDS, *(f'{field}_missing' for field in DIRTY_FIELDS['gas'])]
+    gas_features = gas_features.merge(gas[KEY + gas_fields], on=KEY, how='left', validate='1:1')
+    if gas_features.boiler_condition.isna().any():
+        raise ValueError('Missing gas equipment records')
+
+    plan = public['personnel_plan'].copy()
+    plan['month'] = pd.to_datetime(plan.month)
+    if not (pd.to_datetime(plan.rates_known_on).le(pd.to_datetime(plan.rates_effective_from)) &
+            pd.to_datetime(plan.rates_effective_from).le(plan.month)).all():
+        raise ValueError('Personnel rates were unavailable at the forecast cutoff')
+    plan = apply_raw_inputs(plan, archive, 'personnel')
+    payroll = public['personnel_payroll'][KEY + [PERSONNEL_TARGET]].copy()
+    payroll['month'] = pd.to_datetime(payroll.month)
+    require_unique(payroll, KEY, 'personnel payroll')
+    rows = payroll.loc[~payroll.branch_id.isin(demo_ids) & payroll[PERSONNEL_TARGET].ne('')].copy()
+    rows[PERSONNEL_TARGET] = pd.to_numeric(rows[PERSONNEL_TARGET], errors='raise')
+    if rows.empty or not (np.isfinite(rows[PERSONNEL_TARGET]) & rows[PERSONNEL_TARGET].ge(0)).all():
+        raise ValueError('Invalid personnel target')
+    rows = add_history_and_split(rows, PERSONNEL_TARGET)
+    rows['unit'] = 'RUB'
+    personnel_fields = [*PERSONNEL_FIELDS, *(f'{field}_missing' for field in DIRTY_FIELDS['personnel'])]
+    common = [*COMMON, 'object_type']
+    personnel = rows.merge(plan[KEY + personnel_fields], on=KEY, how='left', validate='1:1').merge(
+        inputs[KEY + common], on=KEY, how='left', validate='1:1')
+    if personnel[common + ['planned_headcount']].isna().any().any():
+        raise ValueError('Missing personnel plan or branch record')
+    return gas_features, realized, personnel[KEY + common + personnel_fields + HISTORY], rows[KEY + ['split', PERSONNEL_TARGET, 'unit']]
+
+
+def feature_registry(columns_by_resource, extended=False):
     metadata = Path(__file__).parent
     crosswalk = pd.read_csv(metadata/'xlsx_feature_crosswalk.csv', keep_default_na=False)
     groups = pd.read_csv(metadata/'training_feature_categories.csv')
@@ -121,12 +209,17 @@ def feature_registry(columns_by_resource):
     records = []
     for resource, columns in columns_by_resource.items():
         for field in columns:
-            category, description = labels[field]
-            availability = ('prior_readings' if field in HISTORY else 'location_weather' if field in WEATHER[resource]
+            category, description = labels.get(field, ('Газовое оборудование' if resource == 'gas' else 'План персонала', field))
+            availability = ('prior_readings' if field in HISTORY else 'weather_at_forecast_cutoff'
+                            if extended and resource == 'gas' and field in WEATHER['gas']
+                            else 'location_weather' if field in WEATHER.get(resource, ())
                             else 'effective_passport' if resource == 'electricity' and field in EXTRA[resource]
+                            else 'gas_equipment_at_cutoff' if resource == 'gas' and field not in labels
+                            else 'personnel_plan_at_cutoff' if resource == 'personnel' and field not in labels
                             else 'postal_calendar_or_plan' if field in COMMON[:-1] or field == 'planned_door_open_minutes_day'
                             else 'branch_passport')
-            records.append((resource, field, category, description, availability, field not in HISTORY[1:]))
+            required = field not in HISTORY[1:] and field not in DIRTY_FIELDS.get(resource, ())
+            records.append((resource, field, category, description, availability, required))
     return pd.DataFrame(records, columns=['resource', 'field', 'category', 'description', 'source', 'required'])
 
 
@@ -158,8 +251,10 @@ def export(public_path, private_path, output, evaluation_output=None):
         raise ValueError('Evaluation output requires --private-eval')
     with ZipFile(public_path) as archive:
         source_manifest = json.loads(archive.read('manifest.json'))
-    if source_manifest.get('schema_version') != '2.0-network':
-        raise ValueError('Expected public network schema 2.0-network')
+    source_schema = source_manifest.get('schema_version')
+    if source_schema not in ('2.0-network', SCHEMA):
+        raise ValueError(f'Unsupported public network schema {source_schema}')
+    extended = source_schema == SCHEMA
     public = read_archive(public_path, BUNDLE_PREFIX)
     private = read_archive(private_path) if private_path else None
     demo_ids = set(private['demo_cases'].branch_id) if private is not None else set()
@@ -172,8 +267,18 @@ def export(public_path, private_path, output, evaluation_output=None):
         columns_by_resource[resource] = list(features)[len(KEY):]
         stats[resource] = {'rows': len(targets), 'branches': targets.branch_id.nunique(),
                            'unit': UNITS[resource], 'rows_by_split': targets.split.value_counts().to_dict()}
-    frames['feature_catalog'] = feature_registry(columns_by_resource)
-    manifest = {'schema_version': 'resource-training-1', 'source_schema': '2.0-network',
+    if extended:
+        with ZipFile(public_path) as archive:
+            gas, realized, personnel, payroll = extended_data(public, archive, inputs, frames['gas/features'], demo_ids)
+        gas = gas[KEY + columns_by_resource['gas'] + [column for column in gas if column not in KEY + columns_by_resource['gas']]]
+        frames.update({'gas/features': gas, 'personnel/features': personnel, 'personnel/targets': payroll,
+                       'diagnostics/gas_realized_weather': realized})
+        columns_by_resource.update(gas=list(gas)[len(KEY):], personnel=list(personnel)[len(KEY):])
+        stats['personnel'] = {'rows': len(payroll), 'branches': payroll.branch_id.nunique(), 'unit': 'RUB',
+                              'target': PERSONNEL_TARGET, 'rows_by_split': payroll.split.value_counts().to_dict()}
+    frames['feature_catalog'] = feature_registry(columns_by_resource, extended)
+    manifest = {'schema_version': 'resource-training-2' if extended else 'resource-training-1',
+                'source_schema': source_schema,
                 'synthetic': source_manifest['synthetic'], 'public_source_sha256': hash_file(public_path),
                 'excluded_demo_branches': len(demo_ids), 'key_columns': KEY,
                 'target': TARGET, 'last_train_month': TRAIN_LAST, 'last_validation_month': VALIDATION_LAST,

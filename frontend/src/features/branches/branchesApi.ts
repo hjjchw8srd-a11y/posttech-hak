@@ -38,9 +38,18 @@ export const HEATING_KIND_LABELS: Readonly<Record<HeatingKind, string>> = {
   electric: "Электрическое",
   other: "Прочее",
 };
+export const PLACEMENT_LABELS = { embedded: "Встроенное помещение", detached: "Отдельное здание" } as const;
 
 export function canWriteBranches(role: RoleCode): boolean {
   return role === "network_owner";
+}
+
+export function canDeleteBranch(role: RoleCode, userId: string, branch: BranchSchema): boolean {
+  return role === "network_owner" && !branch.archived_at && !branch.dataset_code && branch.created_by_user_id === userId;
+}
+
+export function archiveBranch(client: ApiClient, id: string, etag: string | number): Promise<void> {
+  return client.request<void>({ method: "DELETE", path: `/branches/${id}`, ifMatch: etag });
 }
 
 export function canWriteEquipment(role: RoleCode): boolean {

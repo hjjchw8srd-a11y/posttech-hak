@@ -1,3 +1,5 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
+import { chooseOption } from "../shared/chooseOption";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -22,7 +24,7 @@ import type {
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const REGION_TVER: RegionSchema = {
   id: "11111111-1111-4111-8111-111111111101",
@@ -121,6 +123,7 @@ const EQUIPMENT_1: EquipmentSchema = {
   equipment_type_id: EQUIPMENT_TYPE_BOILER.id,
   serial_number: "SN-100",
   installed_on: "2024-05-12",
+  energy_history: [],
 };
 
 const BRANCH_CUSTOM_FIELDS: CustomFieldSchema[] = [
@@ -579,6 +582,80 @@ function setupCommonHandlers(
 }
 
 describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
+  it.each([
+    ["BRANCH_HAS_ACTIVE_METERS", "Перейти к приборам учёта", "/readings"],
+    ["BRANCH_HAS_ACTIVE_TASKS", "Перейти к регламентным работам", "/maintenance"],
+  ])("links to the records blocking branch archival: %s", async (code, label, path) => {
+    setupCommonHandlers(MAINTENANCE_USER);
+    server.use(
+      http.get("/api/v1/branches/:id", () => HttpResponse.json(
+        { ...BRANCH_1, created_by_user_id: MAINTENANCE_USER.id }, { headers: { ETag: '"2"' } },
+      )),
+      http.delete("/api/v1/branches/:id", () => HttpResponse.json({
+        error: {
+          code, message: "Сначала закройте зависимые записи.", details: [],
+          request_id: "00000000-0000-4000-8000-000000000409",
+        },
+      }, { status: 409 })),
+    );
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Удалить ОПС" }));
+    await user.click(screen.getByRole("button", { name: "Подтвердить удаление ОПС" }));
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("link", { name: label })).toHaveAttribute("href", `${path}?branch_id=${BRANCH_1.id}`);
+  });
+
+  it.each(["foreign", "employee", "seeded"])("hides branch deletion for %s objects or users", async kind => {
+    const activeUser = kind === "employee" ? EMPLOYEE_USER : MAINTENANCE_USER;
+    setupCommonHandlers(activeUser);
+    server.use(http.get("/api/v1/branches/:id", () => HttpResponse.json({
+      ...BRANCH_1,
+      created_by_user_id: kind === "foreign" ? EMPLOYEE_USER.id : activeUser.id,
+      dataset_code: kind === "seeded" ? "OPS-0001" : null,
+    }, { headers: { ETag: '"2"' } })));
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await screen.findByRole("heading", { name: /Отделение 170000/ });
+    expect(screen.queryByRole("button", { name: "Удалить ОПС" })).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])("confirms own branch deletion, invalidates lists and retries a stale version: %s", async staleFirst => {
+    setupCommonHandlers(MAINTENANCE_USER);
+    const user = userEvent.setup();
+    let version = 2;
+    const deleted: Array<string | null> = [];
+    server.use(
+      http.get("/api/v1/branches/:id", () => HttpResponse.json({ ...BRANCH_1, created_by_user_id: MAINTENANCE_USER.id, version }, { headers: { ETag: `"${version}"` } })),
+      http.delete("/api/v1/branches/:id", ({ request }) => {
+        deleted.push(request.headers.get("If-Match"));
+        if (staleFirst && deleted.length === 1) {
+          version = 3;
+          return HttpResponse.json({ error: { code: "STALE_VERSION", message: "Версия отделения устарела.", details: [], request_id: "00000000-0000-4000-8000-000000000412" } }, { status: 412 });
+        }
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { queryClient } = renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await user.click(await screen.findByRole("button", { name: "Удалить ОПС" }));
+    const dialog = screen.getByRole("dialog", { name: "Удалить ОПС 170000?" });
+    expect(within(dialog).getByRole("button", { name: "Отмена" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    expect(deleted).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Удалить ОПС" }));
+    await user.click(screen.getByRole("button", { name: "Подтвердить удаление ОПС" }));
+    if (staleFirst) {
+      expect(await screen.findByRole("alert")).toHaveTextContent("Версия отделения устарела.");
+      expect(screen.getByRole("button", { name: "Подтвердить удаление ОПС" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Обновить паспорт" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Подтвердить удаление ОПС" })).toBeEnabled());
+      await user.click(screen.getByRole("button", { name: "Подтвердить удаление ОПС" }));
+    }
+    expect(await screen.findByRole("status")).toHaveTextContent("ОПС удалено из рабочих списков");
+    expect(deleted).toEqual(staleFirst ? ['"2"', '"3"'] : ['"2"']);
+    const detail = queryClient.getQueryCache().findAll().find(query => query.queryKey.includes("branch-detail"));
+    expect(detail?.state.isInvalidated).toBe(true);
+  });
+
   it.each([false, true])("assigns and clears responsibility with a current version, stale first: %s", async (staleFirst) => {
     setupCommonHandlers(REG_MANAGER_USER);
     let branch = { ...BRANCH_1, responsible_user_ids: [] as string[] };
@@ -606,21 +683,21 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
     const panel = await screen.findByRole("region", { name: "Ответственный за отделение" });
     await user.click(await within(panel).findByRole("button", { name: "Назначить / изменить ответственного" }));
-    await user.selectOptions(within(panel).getByLabelText("Ответственный"), REG_MANAGER_USER.id);
+    await chooseOption(user, within(panel).getByLabelText("Ответственный"), REG_MANAGER_USER.id);
     await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
     if (staleFirst) {
       expect(await within(panel).findByRole("alert")).toHaveTextContent("Версия отделения устарела");
       expect(within(panel).getByRole("button", { name: "Сохранить ответственного" })).toBeDisabled();
       await user.click(within(panel).getByRole("button", { name: "Обновить версию карточки" }));
       await waitFor(() => expect(within(panel).getByRole("button", { name: "Сохранить ответственного" })).toBeEnabled());
-      expect(within(panel).getByLabelText("Ответственный")).toHaveValue(REG_MANAGER_USER.id);
+      expect(within(panel).getByLabelText("Ответственный")).toHaveValue(REG_MANAGER_USER.display_name);
       await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
     }
     expect(await within(panel).findByRole("status")).toHaveTextContent("Права доступа не изменены");
     expect(assignments[0]).toEqual({ ids: [REG_MANAGER_USER.id], etag: `"${BRANCH_1.version + Number(staleFirst)}"` });
     expect(within(panel).getByText(REG_MANAGER_USER.display_name)).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: "Назначить / изменить ответственного" }));
-    await user.selectOptions(within(panel).getByLabelText("Ответственный"), "");
+    await chooseOption(user, within(panel).getByLabelText("Ответственный"), "");
     await user.click(within(panel).getByRole("button", { name: "Сохранить ответственного" }));
     await waitFor(() => expect(assignments[1]).toEqual({ ids: [], etag: `"${BRANCH_1.version + Number(staleFirst) + 1}"` }));
   });
@@ -635,27 +712,30 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(within(table).getByText("Тверь")).toBeInTheDocument();
     expect(within(table).queryByText(SETTLEMENT_TVER.id)).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Регион"), REGION_PSKOV.id);
+    await user.type(screen.getByLabelText("Регион"), "Псковская");
+    await user.click(screen.getByRole("option", { name: REGION_PSKOV.name }));
     await waitFor(() => {
       expect(state.settlementRequests).toContain(REGION_PSKOV.id);
     });
     const settlementSelect = screen.getByLabelText("Населённый пункт");
-    expect(within(settlementSelect).getByRole("option", { name: "Псков" })).toBeInTheDocument();
+    await user.click(settlementSelect);
+    expect(screen.getByRole("option", { name: "Псков" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Добавить отделение" }));
-    await user.selectOptions(screen.getByLabelText("Регион *"), REGION_PSKOV.id);
-    await waitFor(() => {
-      expect(
-        within(screen.getByLabelText("Населённый пункт *")).getByRole("option", {
-          name: "Псков",
-        }),
-      ).toBeInTheDocument();
-    });
-    await user.selectOptions(screen.getByLabelText("Населённый пункт *"), SETTLEMENT_PSKOV.id);
-    await user.selectOptions(screen.getByLabelText("Тип отделения *"), BRANCH_TYPE_CITY.id);
+    await chooseOption(user, screen.getByLabelText("Регион *"), REGION_PSKOV.id);
+    await chooseOption(user, screen.getByLabelText("Населённый пункт *"), SETTLEMENT_PSKOV.id);
+    await chooseOption(user, screen.getByLabelText("Тип отделения *"), BRANCH_TYPE_CITY.id);
     await user.type(screen.getByLabelText("Почтовый индекс *"), "180000");
     await user.type(screen.getByLabelText("Адрес *"), "г. Псков, Октябрьский пр-т, 5");
     await user.type(screen.getByLabelText("Площадь, м² *"), "95");
+    await user.click(screen.getByRole("button", { name: "Создать отделение" }));
+    expect(screen.getByText("Укажите отапливаемую площадь больше 0 и не больше общей.")).toBeInTheDocument();
+    expect(screen.getByText("Выберите размещение отделения.")).toBeInTheDocument();
+    expect(state.createdBranchPayloads).toHaveLength(0);
+    await user.type(screen.getByLabelText("Отапливаемая площадь, м² *"), "80");
+    await chooseOption(user, screen.getByLabelText("Размещение *"), "embedded");
+    await user.type(screen.getByLabelText("Этажей *"), "1");
+    await chooseOption(user, screen.getByLabelText("Отопление *"), "central");
 
     await user.click(screen.getByRole("button", { name: "Создать отделение" }));
     expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();
@@ -665,6 +745,9 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     await user.type(screen.getByLabelText("Примечание по зданию *"), "Охраняемый двор");
     await user.click(screen.getByRole("button", { name: "Создать отделение" }));
     expect(await screen.findByRole("link", { name: "180000" })).toBeInTheDocument();
+    expect(state.createdBranchPayloads[0]).toMatchObject({
+      heated_area_m2: "80", placement_type: "embedded", weekly_open_hours: "45",
+    });
     expect(state.createdBranchPayloads[0]?.custom_values).toEqual([
       { definition_id: BRANCH_CUSTOM_FIELDS[0]!.id, value: "Охраняемый двор" },
     ]);
@@ -693,7 +776,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     await user.clear(powerInput);
     await user.type(powerInput, "42.5");
     await user.type(dateInput, "2026-10-01");
-    await user.selectOptions(boolSelect, "true");
+    await chooseOption(user, boolSelect, "true");
 
     state.setBranchServerVersion(9);
     await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
@@ -710,7 +793,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     await user.clear(screen.getByLabelText("Примечание по зданию *"));
     await user.type(screen.getByLabelText("Примечание по зданию *"), "Сохранённое значение");
     await user.type(screen.getByLabelText("Выделенная мощность, кВт"), "50");
-    await user.selectOptions(screen.getByLabelText("Светодиодное освещение"), "true");
+    await chooseOption(user, screen.getByLabelText("Светодиодное освещение"), "true");
     await user.click(screen.getByRole("button", { name: "Сохранить параметры" }));
 
     expect(await screen.findByText("Дополнительные параметры сохранены.")).toBeInTheDocument();
@@ -748,7 +831,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     }));
     await user.click(screen.getByRole("tab", { name: "Аналитика" }));
     expect(await screen.findByText("3 Гкал")).toBeVisible();
-    await user.selectOptions(screen.getByLabelText("Устранить перерасход"), "50");
+    await chooseOption(user, screen.getByLabelText("Устранить перерасход"), "50");
     expect(await screen.findByText(/1\s500,00\s₽/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Открыть аналитику отделения" })).toHaveAttribute(
       "href",
@@ -885,6 +968,8 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     cleanup();
     setupCommonHandlers(EMPLOYEE_USER);
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await screen.findByRole("heading", { name: "Паспорт отделения" });
+    expect(screen.queryByRole("button", { name: "Закрыть ОПС" })).not.toBeInTheDocument();
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Оборудование" }));
     await screen.findByRole("button", { name: "Карточка / параметры" });
     expect(screen.queryByRole("button", { name: /Удалить оборудование:/ })).not.toBeInTheDocument();
@@ -940,22 +1025,17 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     renderBranchesApp(["/branches"]);
 
     const regionFilter = await screen.findByLabelText("Регион");
-    await within(regionFilter).findByRole("option", { name: REGION_TVER.name });
-    await user.selectOptions(regionFilter, REGION_TVER.id);
-    await waitFor(() => {
-      expect(
-        within(screen.getByLabelText("Населённый пункт")).getByRole("option", {
-          name: "Город-105",
-        }),
-      ).toBeInTheDocument();
-    });
+    await user.type(regionFilter, "Тверская");
+    await user.click(screen.getByRole("option", { name: REGION_TVER.name }));
+    await user.type(screen.getByLabelText("Населённый пункт"), "Город-105");
+    expect(await screen.findByRole("option", { name: "Город-105" })).toBeInTheDocument();
 
     await user.click(await screen.findByRole("link", { name: "170000" }));
     await user.click(await screen.findByRole("tab", { name: "Оборудование" }));
     await user.click(await screen.findByRole("button", { name: "Добавить оборудование" }));
 
     await user.type(screen.getByLabelText("Наименование *"), "Новый теплосчётчик");
-    await user.selectOptions(screen.getByLabelText("Тип оборудования *"), EQUIPMENT_TYPE_BOILER.id);
+    await chooseOption(user, screen.getByLabelText("Тип оборудования *"), EQUIPMENT_TYPE_BOILER.id);
 
     await user.click(screen.getByRole("button", { name: "Сохранить оборудование" }));
     expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();

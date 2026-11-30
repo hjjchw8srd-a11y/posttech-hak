@@ -21,7 +21,7 @@ export function DemoLoginPage() {
   const client = useApiClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const { status, isDemoMode, noticeMessage, login, clearNotice } = useAuth();
+  const { status, user, isDemoMode, noticeMessage, login, clearNotice } = useAuth();
 
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -43,6 +43,8 @@ export function DemoLoginPage() {
     (location.state as LoginLocationState | null)?.from,
   );
 
+  const engineerSelected = items.find((item) => item.id === effectiveSelectedId)?.role_code === "engineer";
+
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -57,7 +59,7 @@ export function DemoLoginPage() {
       setIsSubmitting(true);
       try {
         await login(effectiveSelectedId);
-        navigate(redirectTarget, { replace: true });
+        navigate(engineerSelected ? "/branches" : redirectTarget, { replace: true });
       } catch (error) {
         if (error instanceof ApiClientError) {
           setSubmitError(error.message);
@@ -68,11 +70,11 @@ export function DemoLoginPage() {
         setIsSubmitting(false);
       }
     },
-    [effectiveSelectedId, login, navigate, redirectTarget, status],
+    [effectiveSelectedId, engineerSelected, login, navigate, redirectTarget, status],
   );
 
   if (status === "authenticated") {
-    return <Navigate to={redirectTarget} replace />;
+    return <Navigate to={user?.role_code === "engineer" ? "/branches" : redirectTarget} replace />;
   }
 
   return (

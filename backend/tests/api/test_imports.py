@@ -145,6 +145,8 @@ def _create_clean_branch(
             "branch_type_id": str(branch_type.id),
             "address": "ул. Импортная, д. 1",
             "area_m2": "120",
+            "heated_area_m2": "30",
+            "placement_type": "embedded",
             "floors": 1,
             "weekly_open_hours": "40",
             "timezone": "Europe/Moscow",

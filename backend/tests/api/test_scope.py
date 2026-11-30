@@ -203,6 +203,7 @@ def login_as_role(
                 PermissionAction.USER_ADMIN_READ,
                 PermissionAction.USER_ADMIN_WRITE,
                 PermissionAction.AUDIT_READ,
+                PermissionAction.LEADERBOARD_READ,
             ],
         ),
         (

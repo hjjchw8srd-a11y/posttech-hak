@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import { requestAction, requestList, type ServiceRequest } from "../serviceRequests/workflowApi";
+import { scopedQueryKey } from "../../shared/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -31,7 +34,20 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
   const query = useQuery(notificationsQueryOptions(client, scope, NOTIFICATIONS_FILTER));
 
   const items = query.data?.items ?? [];
-  const unreadCount = items.filter((item) => item.read_at === null).length;
+  const workflow = user.role_code === "engineer" || user.role_code === "network_owner";
+  const workNotices = useQuery({ queryKey: scopedQueryKey(scope, "workflow-notifications"),
+    queryFn: ({ signal }) => requestList(client, { unread_only: true, limit: 20 }, signal),
+    enabled: workflow, refetchInterval: 30000 });
+  const readKeys = useRef(new Map<string, string>());
+  const readWork = useMutation({ mutationFn: (item: ServiceRequest) => {
+    const signature = `${item.id}:${item.version}`;
+    if (!readKeys.current.has(signature)) readKeys.current.set(signature, createIdempotencyKey());
+    return requestAction(client, item, { action: "read" }, readKeys.current.get(signature)!);
+  }, onSuccess: () => {
+    void queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "workflow-notifications") });
+    void queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "service-requests").slice(0, 3) });
+  } });
+  const unreadCount = items.filter((item) => item.read_at === null).length + (workNotices.data?.total ?? 0);
 
   const markReadMutation = useMutation({
     mutationFn: async (notification: NotificationPayload) => {
@@ -146,7 +162,17 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
             />
           ) : null}
 
-          {!query.isPending && !query.isError && items.length === 0 ? (
+          {workflow && workNotices.isError && <ErrorState error={workNotices.error} onRetry={() => void workNotices.refetch()} />}
+          {readWork.isError && <ErrorState error={readWork.error} onRetry={() => void workNotices.refetch()} />}
+          {workflow && workNotices.data?.items.map(item => {
+            const event = [...(item.data.events ?? [])].reverse().find(value => value.recipients?.includes(user.id) && !value.read_by?.includes(user.id));
+            return <div key={item.id} className="notification-item notification-item-unread">
+              <Link className="text-action" onClick={() => setIsOpen(false)} to={`${item.data.task_id ? "/work-orders" : "/requests"}/${item.id}`}>{item.title}</Link>
+              <p>{event?.text}</p>
+              <button className="secondary-button" disabled={readWork.isPending} onClick={() => readWork.mutate(item)}>Прочитано</button>
+            </div>;
+          })}
+          {!query.isPending && !query.isError && items.length === 0 && !workNotices.data?.total ? (
             <p className="page-subtitle">Новых уведомлений по обслуживанию нет.</p>
           ) : null}
 

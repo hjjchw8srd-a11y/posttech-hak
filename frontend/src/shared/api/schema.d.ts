@@ -935,6 +935,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/branches/{branch_id}/dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Паспорт поставки и месячные факты и прогнозы ОПС */
+        get: operations["getBranchDataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Branch Receipts */
+        get: operations["listBranchReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipts/{resource_type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Branch Receipt */
+        put: operations["saveBranchReceipt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipt-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast From Branch Receipt */
+        get: operations["forecastFromBranchReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/electricity-expectation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Electricity Expectation */
+        get: operations["getElectricityExpectation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/equipment-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Equipment Month */
+        post: operations["previewEquipmentMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipt-expectation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipt Expectation */
+        get: operations["getReceiptExpectation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Branch Receipt */
+        post: operations["previewBranchReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Requests */
+        get: operations["listServiceRequests"];
+        put?: never;
+        /** Create */
+        post: operations["createServiceRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignees */
+        get: operations["serviceRequestAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["getServiceRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Action */
+        post: operations["serviceRequestAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Photo */
+        post: operations["uploadWorkPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-requests/{id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Photo */
+        get: operations["getWorkPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1066,7 +1305,7 @@ export interface components {
             archived_at: string | null;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
@@ -1078,7 +1317,7 @@ export interface components {
         UserCreate: {
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
@@ -1086,7 +1325,7 @@ export interface components {
         UserPatch: {
             display_name?: string;
             /** @enum {string} */
-            role_code?: "employee" | "network_owner";
+            role_code?: "employee" | "engineer" | "network_owner";
             branch_ids?: string[];
             region_ids?: string[];
             active?: boolean;
@@ -1287,6 +1526,13 @@ export interface components {
             /** @enum {string} */
             heating_kind: "central" | "gas" | "electric" | "other";
             photo_ids: string[];
+            /** Dataset Code */
+            dataset_code?: string | null;
+            /** Heated Area M2 */
+            heated_area_m2?: string | null;
+            /** Placement Type */
+            placement_type?: ("embedded" | "detached") | null;
+            readonly created_by_user_id?: string | null;
         };
         BranchCreate: {
             postal_code: string;
@@ -1304,6 +1550,13 @@ export interface components {
             /** @enum {string} */
             heating_kind: "central" | "gas" | "electric" | "other";
             custom_values?: components["schemas"]["CustomValue"][];
+            /** Heated Area M2 */
+            heated_area_m2: string;
+            /**
+             * Placement Type
+             * @enum {string}
+             */
+            placement_type: "embedded" | "detached";
         };
         BranchPatch: {
             postal_code?: string;
@@ -1321,6 +1574,10 @@ export interface components {
             /** @enum {string} */
             heating_kind?: "central" | "gas" | "electric" | "other";
             custom_values?: components["schemas"]["CustomValue"][];
+            /** Heated Area M2 */
+            heated_area_m2?: string | null;
+            /** Placement Type */
+            placement_type?: ("embedded" | "detached") | null;
         };
         BranchList: {
             items: components["schemas"]["Branch"][];
@@ -1345,6 +1602,13 @@ export interface components {
             equipment_type_id: string;
             serial_number: string | null;
             installed_on: string | null;
+            /**
+             * Energy History
+             * @default []
+             */
+            energy_history: components["schemas"]["EnergyRevision"][];
+            /** Replaces Equipment Id */
+            replaces_equipment_id?: string | null;
         };
         EquipmentCreate: {
             /** Format: uuid */
@@ -1355,6 +1619,9 @@ export interface components {
             serial_number: string | null;
             installed_on: string | null;
             custom_values?: components["schemas"]["CustomValue"][];
+            energy?: components["schemas"]["EnergyProfile-Input"] | null;
+            /** Replaces Equipment Id */
+            replaces_equipment_id?: string | null;
         };
         EquipmentPatch: {
             name?: string;
@@ -1363,6 +1630,7 @@ export interface components {
             serial_number?: string | null;
             installed_on?: string | null;
             custom_values?: components["schemas"]["CustomValue"][];
+            energy?: components["schemas"]["EnergyProfile-Input"] | null;
         };
         EquipmentList: {
             items: components["schemas"]["Equipment"][];
@@ -1868,7 +2136,7 @@ export interface components {
             id: string;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             scope_label: string;
         };
         DemoUsers: {
@@ -2133,6 +2401,581 @@ export interface components {
             current: components["schemas"]["ResponsibleUserDTO"][];
             /** Candidates */
             candidates: components["schemas"]["ResponsibleUserDTO"][];
+        };
+        /** DatasetBranchDTO */
+        DatasetBranchDTO: {
+            /** Branch Code */
+            branch_code: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Months */
+            months: string[];
+            /** Passport */
+            passport: {
+                [key: string]: string;
+            };
+            /** Items */
+            items: components["schemas"]["DatasetResourceDTO"][];
+        };
+        /** DatasetResourceDTO */
+        DatasetResourceDTO: {
+            /** Resource */
+            resource: string;
+            /** Unit */
+            unit: string;
+            /** Actual */
+            actual: string | null;
+            /** Cost Rub */
+            cost_rub: string | null;
+            /** Forecast */
+            forecast: string | null;
+            /** Forecast Source */
+            forecast_source: string | null;
+        };
+        /** ReceiptDTO */
+        ReceiptDTO: {
+            /**
+             * Resource Type Id
+             * Format: uuid
+             */
+            resource_type_id: string;
+            /** Month */
+            month: string;
+            /** Quantity */
+            quantity: string | null;
+            /** Cost Rub */
+            cost_rub: string | null;
+            /** Version */
+            version: number;
+        };
+        /** ReceiptWriteDTO */
+        ReceiptWriteDTO: {
+            /** Quantity */
+            quantity?: string | null;
+            /** Cost Rub */
+            cost_rub?: string | null;
+            /** Expected Version */
+            expected_version?: number | null;
+        };
+        /** ReceiptForecastDTO */
+        ReceiptForecastDTO: {
+            /** Month */
+            month: string;
+            /** Calculated On */
+            calculated_on?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+            /** Cost Rub */
+            cost_rub?: string | null;
+            /** Unit */
+            unit: string;
+            /** Reason */
+            reason?: string | null;
+            /** Missing Months */
+            missing_months?: string[];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** ElectricityExpectationDTO */
+        ElectricityExpectationDTO: {
+            /** Peer Count */
+            peer_count?: number | null;
+            /** Peer Month */
+            peer_month?: string | null;
+            /**
+             * Peer Relaxed
+             * @default false
+             */
+            peer_relaxed: boolean;
+            /** Deviation Pct */
+            deviation_pct?: string | null;
+            /** Month */
+            month: string;
+            /** Equipment Kwh */
+            equipment_kwh: string;
+            /** Power Kw */
+            power_kw: {
+                [key: string]: string | null;
+            };
+            /** Power Change Kw */
+            power_change_kw: {
+                [key: string]: string;
+            };
+            /** Curtain Installed */
+            curtain_installed: boolean | null;
+            /** Led Share Needs Review */
+            led_share_needs_review: boolean;
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentContributionDTO"][];
+            /** Dataset Forecast Quantity */
+            dataset_forecast_quantity?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+            /** Actual Quantity */
+            actual_quantity?: string | null;
+            /** Deviation Kwh */
+            deviation_kwh?: string | null;
+            /** Calculated On */
+            calculated_on?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EnergyProfile */
+        "EnergyProfile-Input": {
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Power W */
+            power_w: number | string;
+            /** Quantity */
+            quantity: number;
+            /** Load Percent */
+            load_percent: number | string;
+            /**
+             * Schedule Mode
+             * @enum {string}
+             */
+            schedule_mode: "branch" | "continuous" | "custom";
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /** Hours Per Day */
+            hours_per_day?: number | string | null;
+            /** Included In Baseline */
+            included_in_baseline: boolean;
+            /** Retired On */
+            retired_on?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Inventory Number */
+            inventory_number?: string | null;
+        };
+        /** EnergyProfile */
+        "EnergyProfile-Output": {
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Power W */
+            power_w: string;
+            /** Quantity */
+            quantity: number;
+            /** Load Percent */
+            load_percent: string;
+            /**
+             * Schedule Mode
+             * @enum {string}
+             */
+            schedule_mode: "branch" | "continuous" | "custom";
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /** Hours Per Day */
+            hours_per_day?: string | null;
+            /** Included In Baseline */
+            included_in_baseline: boolean;
+            /** Retired On */
+            retired_on?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Inventory Number */
+            inventory_number?: string | null;
+        };
+        /** EnergyRevision */
+        EnergyRevision: {
+            profile: components["schemas"]["EnergyProfile-Output"];
+            /**
+             * Feature
+             * @enum {string}
+             */
+            feature: "installed_equipment_kw" | "lighting_kw" | "electric_heater_power_kw" | "curtain_power_kw";
+            /** Hours By Weekday */
+            hours_by_weekday: string[];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+        };
+        /** EquipmentContributionDTO */
+        EquipmentContributionDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kwh */
+            kwh: string;
+        };
+        /** EquipmentMonthDTO */
+        EquipmentMonthDTO: {
+            /** Month */
+            month: string;
+            /** Equipment Kwh */
+            equipment_kwh: string;
+            /** Power Kw */
+            power_kw: {
+                [key: string]: string | null;
+            };
+            /** Power Change Kw */
+            power_change_kw: {
+                [key: string]: string;
+            };
+            /** Curtain Installed */
+            curtain_installed: boolean | null;
+            /** Led Share Needs Review */
+            led_share_needs_review: boolean;
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentContributionDTO"][];
+        };
+        /** ReceiptExpectationDTO */
+        ReceiptExpectationDTO: {
+            /** Peer Count */
+            peer_count?: number | null;
+            /** Peer Month */
+            peer_month?: string | null;
+            /**
+             * Peer Relaxed
+             * @default false
+             */
+            peer_relaxed: boolean;
+            /** Deviation Pct */
+            deviation_pct?: string | null;
+            /** Month */
+            month: string;
+            /** Unit */
+            unit: string;
+            /** Dataset Forecast Quantity */
+            dataset_forecast_quantity?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+            /** Actual Quantity */
+            actual_quantity?: string | null;
+            /** Deviation Quantity */
+            deviation_quantity?: string | null;
+            /** Calculated On */
+            calculated_on?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ReceiptPreviewDTO */
+        ReceiptPreviewDTO: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "xlsx" | "pdf_text" | "ocr";
+            /** Branch Postal Code */
+            branch_postal_code: string;
+            /** Resource Type Id */
+            resource_type_id: string | null;
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["ReceiptPreviewFieldDTO"];
+            };
+            /** Image Base64 */
+            image_base64?: string | null;
+        };
+        /** ReceiptPreviewFieldDTO */
+        ReceiptPreviewFieldDTO: {
+            /** Value */
+            value: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "review" | "missing";
+            /** Message */
+            message?: string | null;
+        };
+        /** Body_previewBranchReceipt */
+        Body_previewBranchReceipt: {
+            /** File */
+            file: string;
+        };
+        /** ServiceRequestDTO */
+        ServiceRequestDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Title */
+            title: string;
+            /** Equipment Id */
+            equipment_id: string | null;
+            data: components["schemas"]["RequestData"];
+        };
+        /** RequestData */
+        RequestData: {
+            /** Description */
+            description: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "normal" | "urgent" | "emergency";
+            /**
+             * Urgency Reason
+             * @default
+             */
+            urgency_reason: string;
+            /**
+             * Status
+             * @default submitted
+             * @enum {string}
+             */
+            status: "submitted" | "clarification" | "accepted" | "rejected";
+            /** Task Id */
+            task_id?: string | null;
+            /** Assigned User Id */
+            assigned_user_id?: string | null;
+            /**
+             * Assigned User Name
+             * @default
+             */
+            assigned_user_name: string;
+            /** Work Status */
+            work_status?: ("assigned" | "in_progress" | "waiting" | "review" | "completed") | null;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Result
+             * @default
+             */
+            result: string;
+            /**
+             * Materials
+             * @default
+             */
+            materials: string;
+            /**
+             * Measurements
+             * @default
+             */
+            measurements: string;
+            /** Minutes Spent */
+            minutes_spent?: number | null;
+            /**
+             * Wait Reason
+             * @default
+             */
+            wait_reason: string;
+            /** Resume At */
+            resume_at?: string | null;
+            /**
+             * Photos
+             * @default []
+             */
+            photos: components["schemas"]["RequestPhoto"][];
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["RequestEvent"][];
+        };
+        /** RequestEvent */
+        RequestEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /**
+             * Actor Name
+             * @default
+             */
+            actor_name: string;
+            /** Text */
+            text: string;
+            /**
+             * Recipients
+             * @default []
+             */
+            recipients: string[];
+            /**
+             * Read By
+             * @default []
+             */
+            read_by: string[];
+        };
+        /** RequestPhoto */
+        RequestPhoto: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "before" | "after";
+        };
+        /** Body_uploadWorkPhoto */
+        Body_uploadWorkPhoto: {
+            /** File */
+            file: string;
+        };
+        /** RequestCommandDTO */
+        RequestCommandDTO: {
+            /** Custom Values */
+            custom_values?: components["schemas"]["CustomValueDTO"][];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "clarify" | "reject" | "resubmit" | "start" | "wait" | "resume" | "save" | "submit" | "return" | "finish" | "read";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Description */
+            description?: string | null;
+            /** Assigned User Id */
+            assigned_user_id?: string | null;
+            /** Maintenance Type Id */
+            maintenance_type_id?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Result */
+            result?: string | null;
+            /** Materials */
+            materials?: string | null;
+            /** Measurements */
+            measurements?: string | null;
+            /** Minutes Spent */
+            minutes_spent?: number | null;
+            /** Resume At */
+            resume_at?: string | null;
+        };
+        /** RequestAssigneeDTO */
+        RequestAssigneeDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Branch Ids */
+            branch_ids: string[];
+        };
+        /** RequestCreateDTO */
+        RequestCreateDTO: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Title */
+            title: string;
+            /** Equipment Id */
+            equipment_id?: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "normal" | "urgent" | "emergency";
+            /**
+             * Urgency Reason
+             * @default
+             */
+            urgency_reason: string;
+        };
+        /** ServiceRequestListDTO */
+        ServiceRequestListDTO: {
+            /** Items */
+            items: components["schemas"]["ServiceRequestDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** CustomValueDTO */
+        CustomValueDTO: {
+            /**
+             * Definition Id
+             * Format: uuid
+             */
+            definition_id: string;
+            /** Value */
+            value: string | boolean | null;
         };
     };
     responses: never;
@@ -15922,6 +16765,1384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Media"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getBranchDataset: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetBranchDTO"] | null;
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBranchReceipts: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveBranchReceipt: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+                resource_type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptWriteDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forecastFromBranchReceipt: {
+        parameters: {
+            query: {
+                resource_type_id: string;
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptForecastDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getElectricityExpectation: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectricityExpectationDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewEquipmentMonth: {
+        parameters: {
+            query: {
+                month: string;
+                equipment_type_id: string;
+                replaces_equipment_id?: string | null;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnergyProfile-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentMonthDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getReceiptExpectation: {
+        parameters: {
+            query: {
+                resource_type_id: string;
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptExpectationDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewBranchReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_previewBranchReceipt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptPreviewDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listServiceRequests: {
+        parameters: {
+            query?: {
+                branch_id?: string | null;
+                q?: string;
+                work_only?: boolean;
+                unread_only?: boolean;
+                equipment_id?: string | null;
+                view?: "all" | "pending" | "accepted" | "closed" | "active" | "completed";
+                month?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestListDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createServiceRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCreateDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    serviceRequestAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAssigneeDTO"][];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getServiceRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    serviceRequestAction: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCommandDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    uploadWorkPhoto: {
+        parameters: {
+            query?: {
+                stage?: "before" | "after";
+            };
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_uploadWorkPhoto"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 412 */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 428 */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getWorkPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             /** @description Ошибка HTTP 400 */

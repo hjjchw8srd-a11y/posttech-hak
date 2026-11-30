@@ -1,7 +1,11 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { EngineerMetersPanel } from "./EngineerMetersPanel";
+import { ElectricEquipmentForm } from "./ElectricEquipmentForm";
+import { OwnerReceiptComparison } from "../analytics/ReceiptMonthComparison";
 import { useAuth } from "../auth/authContext";
 import { BenefitCalculator } from "../analytics/BenefitCalculator";
 import {
@@ -14,7 +18,9 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
+  archiveBranch,
   canWriteBranches,
+  canDeleteBranch,
   canWriteCustomValues,
   canWriteEquipment,
   archiveEquipment,
@@ -30,6 +36,7 @@ import {
   fetchRegions,
   fetchSettlements,
   HEATING_KIND_LABELS,
+  PLACEMENT_LABELS,
   saveBranchCustomValues,
   saveEquipmentCustomValues,
   updateBranch,
@@ -53,9 +60,10 @@ import {
   DynamicCustomFieldsSection,
 } from "./DynamicCustomFieldsSection";
 import "./feature-layout.css";
+import { DeleteBranchDialog } from "./DeleteBranchDialog";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
 
-type DetailTab = "passport" | "equipment" | "resources" | "maintenance" | "analytics";
+type DetailTab = "meters" | "passport" | "equipment" | "resources" | "maintenance" | "analytics";
 
 interface BranchEditDraft {
   region_id: string;
@@ -64,6 +72,8 @@ interface BranchEditDraft {
   postal_code: string;
   address: string;
   area_m2: string;
+  heated_area_m2: string;
+  placement_type: keyof typeof PLACEMENT_LABELS | "";
   floors: string;
   weekly_open_hours: string;
   timezone: string;
@@ -98,6 +108,8 @@ function branchToDraft(
     postal_code: branch.postal_code,
     address: branch.address,
     area_m2: branch.area_m2,
+    heated_area_m2: branch.heated_area_m2 ?? "",
+    placement_type: branch.placement_type ?? "",
     floors: String(branch.floors),
     weekly_open_hours: branch.weekly_open_hours,
     timezone: branch.timezone,
@@ -107,11 +119,15 @@ function branchToDraft(
 
 export function BranchDetailPage() {
   const { branchId = "" } = useParams<{ branchId: string }>();
+  const navigate = useNavigate();
   const client = useApiClient();
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, handleSessionExpired } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<DetailTab>("passport");
+  const [activeTab, setActiveTab] = useState<DetailTab>(() => searchParams.get("tab") === "equipment" ? "equipment" : "passport");
   const [isEditingBranch, setIsEditingBranch] = useState(false);
   const [branchDraft, setBranchDraft] = useState<BranchEditDraft | null>(null);
   const [branchSaveError, setBranchSaveError] = useState<string | null>(null);
@@ -121,7 +137,9 @@ export function BranchDetailPage() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoUploadAttemptRef = useRef(createMutationAttempt());
 
-  const [isAddingEquipment, setIsAddingEquipment] = useState(false);
+  const [showExpectation, setShowExpectation] = useState(false);
+  const [energyEditing, setEnergyEditing] = useState<EquipmentSchema | null>(null);
+  const [isAddingEquipment, setIsAddingEquipment] = useState(() => searchParams.get("add_equipment") === "1");
   const [newEquipmentName, setNewEquipmentName] = useState("");
   const [newEquipmentTypeId, setNewEquipmentTypeId] = useState("");
   const [newEquipmentSerial, setNewEquipmentSerial] = useState("");
@@ -253,6 +271,26 @@ export function BranchDetailPage() {
     });
   }, [branchId, queryClient, scope]);
 
+  const branchDeleteMutation = useMutation({
+    mutationFn: () => archiveBranch(client, branchId, branchEtag),
+    onSuccess: async () => {
+      setIsDeleteOpen(false);
+      setIsDeleted(true);
+      await queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "branch-detail", { branchId }), refetchType: "none" });
+      await invalidateAnalyticsQueries(queryClient, scope);
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === scope.userId
+        && query.queryKey[1] === scope.scopeRevision
+        && ["branches", "meters", "readings", "tariffs", "visitors", "tasks"].includes(String(query.queryKey[2])) });
+    },
+  });
+
+  useEffect(() => {
+    if (!isDeleted) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => navigate("/branches", { replace: true, state: { branchDeleted: true } }), reduced ? 0 : 140);
+    return () => window.clearTimeout(timer);
+  }, [isDeleted, navigate]);
+
   const branchPatchMutation = useMutation({
     mutationFn: (payload: BranchPatchSchema) =>
       updateBranch(client, branchId, branchEtag, payload),
@@ -286,6 +324,7 @@ export function BranchDetailPage() {
         return;
       }
       const areaNormalized = branchDraft.area_m2.trim().replace(",", ".");
+      const heatedArea = branchDraft.heated_area_m2.trim().replace(",", ".");
       const floorsNum = Number(branchDraft.floors);
       if (!branchDraft.settlement_id || !branchDraft.branch_type_id) {
         setBranchSaveError("Выберите населённый пункт и тип отделения.");
@@ -299,6 +338,11 @@ export function BranchDetailPage() {
         setBranchSaveError("Проверьте площадь и этажность отделения.");
         return;
       }
+      if (heatedArea && (!Number.isFinite(Number(heatedArea)) || Number(heatedArea) <= 0
+        || Number(heatedArea) > Number(areaNormalized))) {
+        setBranchSaveError("Отапливаемая площадь должна быть больше 0 и не больше общей.");
+        return;
+      }
       setBranchSaveError(null);
       branchPatchMutation.mutate({
         postal_code: branchDraft.postal_code.trim(),
@@ -306,6 +350,8 @@ export function BranchDetailPage() {
         branch_type_id: branchDraft.branch_type_id,
         address: branchDraft.address.trim(),
         area_m2: areaNormalized,
+        heated_area_m2: heatedArea || undefined,
+        placement_type: branchDraft.placement_type || undefined,
         floors: floorsNum,
         weekly_open_hours: branchDraft.weekly_open_hours.trim().replace(",", "."),
         timezone: branchDraft.timezone.trim(),
@@ -527,6 +573,7 @@ export function BranchDetailPage() {
   const region = settlement ? regionsById.get(settlement.region_id) : undefined;
   const branchType = branchTypesById.get(branchData.branch_type_id);
   const canEditBranch = canWriteBranches(user.role_code);
+  const isEngineer = user.role_code === "engineer";
   const canEditEquipment = canWriteEquipment(user.role_code);
   const canEditBranchValues = canWriteCustomValues(user.role_code);
   const canEditEquipmentValues = canWriteCustomValues(user.role_code);
@@ -539,7 +586,7 @@ export function BranchDetailPage() {
   );
 
   return (
-    <div>
+    <div className={isDeleted ? "branch-detail branch-deleted" : "branch-detail"} inert={isDeleted}>
       <div className="feature-header">
         <div>
           <Link to="/branches" className="table-link">
@@ -554,19 +601,43 @@ export function BranchDetailPage() {
             {branchData.address}
           </p>
         </div>
-        <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
+        <div className="button-row">
+          <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
+          {canDeleteBranch(user.role_code, user.id, branchData) ? <button type="button" className="danger-button"
+            disabled={isDeleted || branchDeleteMutation.isPending}
+            onClick={() => { branchDeleteMutation.reset(); setIsDeleteOpen(true); }}>Удалить ОПС</button> : null}
+        </div>
       </div>
 
+      {isDeleteOpen && canDeleteBranch(user.role_code, user.id, branchData) ? <DeleteBranchDialog
+        postalCode={branchData.postal_code} pending={branchDeleteMutation.isPending}
+        error={branchDeleteMutation.error ? (branchDeleteMutation.error instanceof ApiClientError ? branchDeleteMutation.error.message : "Не удалось удалить ОПС. Попробуйте ещё раз.") : null}
+        errorAction={branchDeleteMutation.error instanceof ApiClientError && (
+          branchDeleteMutation.error.code === "BRANCH_HAS_ACTIVE_METERS"
+            ? <Link to={`/readings?branch_id=${branchId}`}>Перейти к приборам учёта</Link>
+            : branchDeleteMutation.error.code === "BRANCH_HAS_ACTIVE_TASKS"
+              ? <Link to={`/maintenance?branch_id=${branchId}`}>Перейти к регламентным работам</Link>
+              : null
+        )}
+        stale={branchDeleteMutation.error instanceof ApiClientError && branchDeleteMutation.error.kind === "precondition"}
+        onCancel={() => setIsDeleteOpen(false)} onConfirm={() => { if (!branchDeleteMutation.isPending) branchDeleteMutation.mutate(); }}
+        onReload={() => { void branchQuery.refetch().then(result => { if (!result.isError) branchDeleteMutation.reset(); }); }} /> : null}
+
+      {isEngineer && <div className="button-row list-search">
+        <Link className="secondary-button" to={`/requests?branch_id=${branchId}`}>Заявки ОПС</Link>
+        <Link className="secondary-button" to={`/work-orders?branch_id=${branchId}`}>Работы ОПС</Link>
+      </div>}
       <div className="tab-row" role="tablist" aria-label="Разделы карточки отделения">
         {(
           [
             ["passport", "Паспорт"],
             ["equipment", "Оборудование"],
+            ["meters", "Приборы учёта"],
             ["resources", "Ресурсы и показания"],
             ["maintenance", "Работы и журнал"],
             ["analytics", "Аналитика"],
           ] as const
-        ).map(([tabKey, label]) => (
+        ).filter(([tabKey]) => isEngineer ? ["passport", "equipment", "meters"].includes(tabKey) : tabKey !== "meters").map(([tabKey, label]) => (
           <button
             key={tabKey}
             type="button"
@@ -590,23 +661,25 @@ export function BranchDetailPage() {
                 Паспорт отделения
               </h2>
               {canEditBranch ? (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    if (isEditingBranch) {
-                      setIsEditingBranch(false);
-                      setBranchDraft(null);
-                      setBranchSaveError(null);
-                      setBranchStaleConflict(false);
-                    } else {
-                      setBranchDraft(branchToDraft(branchData, settlementRegionMap));
-                      setIsEditingBranch(true);
-                    }
-                  }}
-                >
-                  {isEditingBranch ? "Отменить редактирование" : "Редактировать паспорт"}
-                </button>
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      if (isEditingBranch) {
+                        setIsEditingBranch(false);
+                        setBranchDraft(null);
+                        setBranchSaveError(null);
+                        setBranchStaleConflict(false);
+                      } else {
+                        setBranchDraft(branchToDraft(branchData, settlementRegionMap));
+                        setIsEditingBranch(true);
+                      }
+                    }}
+                  >
+                    {isEditingBranch ? "Отменить редактирование" : "Редактировать паспорт"}
+                  </button>
+                </div>
               ) : null}
             </div>
 
@@ -635,6 +708,14 @@ export function BranchDetailPage() {
                 <div className="info-item">
                   <dt>Площадь</dt>
                   <dd>{branchData.area_m2} м²</dd>
+                </div>
+                <div className="info-item">
+                  <dt>Отапливаемая площадь</dt>
+                  <dd>{branchData.heated_area_m2 == null ? "—" : `${branchData.heated_area_m2} м²`}</dd>
+                </div>
+                <div className="info-item">
+                  <dt>Размещение</dt>
+                  <dd>{branchData.placement_type ? PLACEMENT_LABELS[branchData.placement_type] : "—"}</dd>
                 </div>
                 <div className="info-item">
                   <dt>Этажность</dt>
@@ -666,10 +747,30 @@ export function BranchDetailPage() {
               <form onSubmit={handleSaveBranchEdit} noValidate>
                 <div className="form-grid">
                   <div className="field-group">
+                    <label className="field-label">Отапливаемая площадь, м²
+                      <input className="field-input" inputMode="decimal" value={branchDraft.heated_area_m2}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          setBranchDraft((prev) => prev ? { ...prev, heated_area_m2: val } : prev);
+                        }} />
+                    </label>
+                  </div>
+                  <div className="field-group">
+                    <label htmlFor="branch-placement" className="field-label">Размещение</label>
+                    <SelectField id="branch-placement" className="field-select" value={branchDraft.placement_type}
+                      onChange={(event) => {
+                        const val = event.target.value as BranchEditDraft["placement_type"];
+                        setBranchDraft((prev) => prev ? { ...prev, placement_type: val } : prev);
+                      }}>
+                      <option value="">Выберите размещение</option>
+                      {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                    </SelectField>
+                  </div>
+                  <div className="field-group">
                     <label htmlFor="edit-region" className="field-label">
                       Регион
                     </label>
-                    <select
+                    <SelectField
                       id="edit-region"
                       className="field-select"
                       value={branchDraft.region_id}
@@ -686,14 +787,14 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
                     <label htmlFor="edit-settlement" className="field-label">
                       Населённый пункт
                     </label>
-                    <select
+                    <SelectField
                       id="edit-settlement"
                       className="field-select"
                       value={branchDraft.settlement_id}
@@ -710,14 +811,14 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
                     <label htmlFor="edit-branch-type" className="field-label">
                       Тип отделения
                     </label>
-                    <select
+                    <SelectField
                       id="edit-branch-type"
                       className="field-select"
                       value={branchDraft.branch_type_id}
@@ -733,7 +834,7 @@ export function BranchDetailPage() {
                           {item.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
 
                   <div className="field-group">
@@ -823,7 +924,7 @@ export function BranchDetailPage() {
                     <label htmlFor="edit-heating" className="field-label">
                       Отопление
                     </label>
-                    <select
+                    <SelectField
                       id="edit-heating"
                       className="field-select"
                       value={branchDraft.heating_kind}
@@ -837,7 +938,7 @@ export function BranchDetailPage() {
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </div>
 
@@ -971,20 +1072,29 @@ export function BranchDetailPage() {
               <h2 id="equipment-heading" className="card-title">
                 Оборудование отделения ({equipmentItems.length})
               </h2>
-              {canEditEquipment ? (
+              {canEditEquipment || isEngineer ? (
                 <button
                   type="button"
                   className="action-button"
                   onClick={() => {
+                    setEnergyEditing(null);
                     setIsAddingEquipment((prev) => !prev);
                     setEquipmentFormError(null);
                   }}
                 >
-                  {isAddingEquipment ? "Скрыть форму" : "Добавить оборудование"}
+                  {isAddingEquipment ? "Скрыть форму" : isEngineer ? "Добавить электрооборудование" : "Добавить оборудование"}
                 </button>
               ) : null}
             </div>
 
+            {isAddingEquipment && isEngineer ? (
+              <ElectricEquipmentForm key={branchId} branchId={branchId} scope={scope}
+                types={equipmentTypes} equipment={equipmentItems} onClose={() => setIsAddingEquipment(false)} />
+            ) : null}
+            {energyEditing && isEngineer ? (
+              <ElectricEquipmentForm key={energyEditing.id} branchId={branchId} scope={scope}
+                types={equipmentTypes} equipment={equipmentItems} editing={energyEditing} onClose={() => setEnergyEditing(null)} />
+            ) : null}
             {isAddingEquipment && canEditEquipment ? (
               <form
                 onSubmit={(event) => {
@@ -1036,7 +1146,7 @@ export function BranchDetailPage() {
                     <label htmlFor="new-eq-type" className="field-label">
                       Тип оборудования *
                     </label>
-                    <select
+                    <SelectField
                       id="new-eq-type"
                       className="field-select"
                       value={newEquipmentTypeId}
@@ -1050,7 +1160,7 @@ export function BranchDetailPage() {
                           {eqType.name}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                   <div className="field-group">
                     <label htmlFor="new-eq-serial" className="field-label">
@@ -1137,8 +1247,13 @@ export function BranchDetailPage() {
                       const eqType = equipmentTypesById.get(item.equipment_type_id);
                       const isSelected = selectedEquipment?.id === item.id;
                       return (
-                        <tr key={item.id}>
-                          <td className="wrap-text">{item.name}</td>
+                        <tr key={item.id} id={`equipment-${item.id}`}>
+                          <td className="wrap-text">{item.name}
+                            {item.energy_history?.length ? <div className="meta-note">
+                              {item.energy_history.at(-1)?.profile.power_w} Вт × {item.energy_history.at(-1)?.profile.quantity}
+                              {item.energy_history.at(-1)?.profile.retired_on ? ` · вывод ${item.energy_history.at(-1)?.profile.retired_on}` : ""}
+                            </div> : null}
+                          </td>
                           <td>{eqType ? eqType.name : "Не указан"}</td>
                           <td>{item.serial_number ?? "Не указан"}</td>
                           <td>{item.installed_on ?? "Не указана"}</td>
@@ -1167,7 +1282,15 @@ export function BranchDetailPage() {
                             >
                               {isSelected ? "Свернуть" : "Карточка / параметры"}
                             </button>
-                            {canEditEquipment ? (
+                            {isEngineer ? (
+                              <button type="button" className="secondary-button" onClick={() => {
+                                setIsAddingEquipment(false);
+                                setEnergyEditing(item);
+                              }}>
+                                Энергетические параметры
+                              </button>
+                            ) : null}
+                            {canEditEquipment && !item.energy_history?.length ? (
                               <button
                                 type="button"
                                 className="danger-button"
@@ -1213,9 +1336,15 @@ export function BranchDetailPage() {
             ) : null}
           </section>
 
+          {user.role_code === "network_owner" ? (
+            <details className="surface-card" onToggle={(event) => setShowExpectation(event.currentTarget.open)}>
+              <summary>Ожидаемый расход ресурсов</summary>
+              {showExpectation ? <OwnerReceiptComparison branchId={branchId} scope={scope} /> : null}
+            </details>
+          ) : null}
           {selectedEquipment && equipmentEditDraft ? (
             <div>
-              {canEditEquipment ? (
+              {canEditEquipment && !selectedEquipment.energy_history?.length ? (
                 <section className="surface-card" aria-labelledby="edit-eq-heading">
                   <h2 id="edit-eq-heading" className="card-title">
                     Редактирование оборудования: {selectedEquipment.name}
@@ -1330,6 +1459,7 @@ export function BranchDetailPage() {
         </div>
       ) : null}
 
+      {isEngineer && activeTab === "meters" && <EngineerMetersPanel branchId={branchId} />}
       {activeTab === "resources" ? (
         <EmptyState
           title="Ресурсы и показания отделения"

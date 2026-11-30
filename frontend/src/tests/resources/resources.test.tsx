@@ -1,3 +1,4 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -20,7 +21,7 @@ import type {
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 function enforceLimit100(request: Request) {
   const url = new URL(request.url);
@@ -588,6 +589,12 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
       address: "г. Тверь, ул. Ленина, д. 20",
     };
 
+    const allMeters = Array.from({ length: 105 }, (_, index) => ({
+      ...METER_1, id: `66666666-6666-4666-8666-${String(index + 1).padStart(12, "0")}`, serial_number: `EL-${index + 1}`,
+    }));
+    const gas = { ...RESOURCE_ELEC, id: "44444444-4444-4444-8444-444444444402", code: "gas", name: "Газ" };
+    const tariffSearches: Array<{ q: string | null; resource: string | null }> = [];
+    const readingOffsets: number[] = [];
     const allTariffs: TariffSchema[] = Array.from({ length: 55 }, (_, idx) => {
       const num = idx + 1;
       return {
@@ -595,6 +602,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
         id: `88888888-8888-4888-8888-${String(num).padStart(12, "0")}`,
         branch_id: num <= 53 ? BRANCH_1.id : branch2.id,
         price_per_unit: `${10 + num}.55`,
+        resource_type_id: num === 55 ? gas.id : RESOURCE_ELEC.id,
       };
     });
 
@@ -638,19 +646,22 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
       }),
       http.get("/api/v1/catalogs/resource-types", () =>
         HttpResponse.json({
-          items: [RESOURCE_ELEC],
-          total: 1,
+          items: [RESOURCE_ELEC, gas],
+          total: 2,
           limit: 100,
           offset: 0,
           revision: 1,
         }),
       ),
-      http.get("/api/v1/meters", () =>
-        HttpResponse.json({ items: [METER_1], total: 1, limit: 100, offset: 0, revision: 1 }),
-      ),
-      http.get("/api/v1/readings", () =>
-        HttpResponse.json({ items: [], total: 0, limit: 25, offset: 0, revision: 1 }),
-      ),
+      http.get("/api/v1/meters", ({ request }) => {
+        const check = enforceLimit100(request);
+        return HttpResponse.json({ items: allMeters.slice(check.offset, check.offset + check.limit), total: allMeters.length, limit: check.limit, offset: check.offset, revision: 1 });
+      }),
+      http.get("/api/v1/readings", ({ request }) => {
+        const check = enforceLimit100(request);
+        readingOffsets.push(check.offset);
+        return HttpResponse.json({ items: [{ ...READING_1, id: String(check.offset) }], total: 55, limit: check.limit, offset: check.offset, revision: 1 });
+      }),
       http.get("/api/v1/tariffs", ({ request }) => {
         const check = enforceLimit100(request);
         if (check.errorResponse) {
@@ -658,9 +669,11 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
         }
         const branchFilter = check.url.searchParams.get("branch_id");
         tariffRequests.push({ branchId: branchFilter, offset: check.offset, limit: check.limit });
-        const filtered = branchFilter
-          ? allTariffs.filter((t) => t.branch_id === branchFilter)
-          : allTariffs;
+        const q = check.url.searchParams.get("q");
+        const resource = check.url.searchParams.get("resource_id");
+        tariffSearches.push({ q, resource });
+        const filtered = allTariffs.filter(t => (!branchFilter || t.branch_id === branchFilter)
+          && (!q || t.price_per_unit.includes(q)) && (!resource || t.resource_type_id === resource));
         return HttpResponse.json({
           items: filtered.slice(check.offset, check.offset + check.limit),
           total: filtered.length,
@@ -692,18 +705,50 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     const user = userEvent.setup();
     renderResourcesApp(["/readings"]);
 
-    await user.click(await screen.findByRole("tab", { name: "Тарифы" }));
+    const metersRegion = await screen.findByRole("region", { name: "Приборы учёта (105)" });
+    expect(within(metersRegion).queryByText("EL-105")).not.toBeInTheDocument();
+    await user.clear(within(metersRegion).getByRole("spinbutton"));
+    await user.type(within(metersRegion).getByRole("spinbutton"), "3");
+    await user.click(within(metersRegion).getByRole("button", { name: "Перейти" }));
+    expect(within(metersRegion).getByText("EL-105")).toBeVisible();
+    await user.type(screen.getByLabelText("Поиск прибора по номеру, ресурсу или отделению"), "EL-104");
+    expect(await screen.findByText("Приборы учёта (1)")).toBeInTheDocument();
+    expect(within(metersRegion).getByText("EL-104")).toBeVisible();
+    expect(within(metersRegion).getByText("Страница 1 из 1 (всего: 1)")).toBeInTheDocument();
+    const readingsRegion = screen.getByRole("region", { name: "Показания приборов (55)" });
+    await user.clear(within(readingsRegion).getByRole("spinbutton"));
+    await user.type(within(readingsRegion).getByRole("spinbutton"), "2{Enter}");
+    await waitFor(() => expect(readingOffsets.at(-1)).toBe(25));
+    await user.type(screen.getByLabelText("Прибор учёта", { exact: true }), "EL-105");
+    await user.click(screen.getByRole("option", { name: /EL-105/ }));
+    await waitFor(() => expect(readingOffsets.at(-1)).toBe(0));
+    await user.click(screen.getByRole("tab", { name: "Тарифы" }));
     expect(await screen.findByText("Тарифы на ресурсы (55)")).toBeInTheDocument();
     expect(screen.getByText("Страница 1 из 2 (всего: 55)")).toBeInTheDocument();
     expect(screen.queryByText("65.55 RUB")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Вперёд" }));
+    await user.clear(screen.getByRole("spinbutton"));
+    await user.type(screen.getByRole("spinbutton"), "2{Enter}");
     expect(await screen.findByText("65.55 RUB")).toBeInTheDocument();
     expect(screen.getByText("Страница 2 из 2 (всего: 55)")).toBeInTheDocument();
     const lastTariffRow = screen.getByText("65.55 RUB").closest("tr")!;
     expect(within(lastTariffRow).getByRole("button", { name: "Изменить тариф" })).toBeEnabled();
 
-    await user.selectOptions(screen.getByLabelText("Отделение"), branch2.id);
+    await user.type(screen.getByLabelText("Поиск тарифа по ресурсу или ставке"), "65.55");
+    await user.click(screen.getByRole("button", { name: "Применить" }));
+    expect(await screen.findByText("Тарифы на ресурсы (1)")).toBeInTheDocument();
+    expect(tariffSearches.at(-1)?.q).toBe("65.55");
+    expect(screen.getByText("Страница 1 из 1 (всего: 1)")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Ресурс тарифа"), "Электро");
+    await user.click(screen.getByRole("option", { name: "Электроэнергия" }));
+    expect(await screen.findByText("Тарифы не найдены")).toBeInTheDocument();
+    expect(tariffSearches.at(-1)?.resource).toBe(RESOURCE_ELEC.id);
+    await user.click(screen.getByRole("button", { name: "Сбросить" }));
+    expect(await screen.findByText("Тарифы на ресурсы (55)")).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText("Отделение", { exact: true }));
+    await user.type(screen.getByLabelText("Отделение", { exact: true }), "170002");
+    await user.click(screen.getByRole("option", { name: /170002/ }));
     expect(await screen.findByText("Тарифы на ресурсы (2)")).toBeInTheDocument();
     expect(tariffRequests[tariffRequests.length - 1]).toEqual({
       branchId: branch2.id,
@@ -711,19 +756,23 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
       limit: 50,
     });
 
-    await user.selectOptions(screen.getByLabelText("Отделение"), "");
+    await user.click(screen.getByLabelText("Отделение", { exact: true }));
+    await user.click(screen.getByRole("option", { name: "Все доступные отделения" }));
     await user.click(screen.getByRole("tab", { name: "Посещаемость" }));
     expect(await screen.findByText("Посещаемость отделений (55)")).toBeInTheDocument();
     expect(screen.getByText("Страница 1 из 2 (всего: 55)")).toBeInTheDocument();
     expect(screen.queryByText("5055")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Вперёд" }));
+    await user.clear(screen.getByRole("spinbutton"));
+    await user.type(screen.getByRole("spinbutton"), "2{Enter}");
     expect(await screen.findByText("5055")).toBeInTheDocument();
     expect(screen.getByText("Страница 2 из 2 (всего: 55)")).toBeInTheDocument();
     const lastVisitorRow = screen.getByText("5055").closest("tr")!;
     expect(within(lastVisitorRow).queryByRole("button", { name: "Изменить" })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Отделение"), branch2.id);
+    await user.click(screen.getByLabelText("Отделение", { exact: true }));
+    await user.type(screen.getByLabelText("Отделение", { exact: true }), "170002");
+    await user.click(screen.getByRole("option", { name: /170002/ }));
     expect(await screen.findByText("Посещаемость отделений (2)")).toBeInTheDocument();
     expect(visitorRequests[visitorRequests.length - 1]).toEqual({
       branchId: branch2.id,

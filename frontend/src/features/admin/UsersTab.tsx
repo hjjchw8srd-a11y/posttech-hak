@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -27,13 +28,15 @@ interface UsersTabProps {
 
 interface UserDraft {
   display_name: string;
-  branchId: string;
+  branchIds: string[];
+  role: "employee" | "engineer";
   active: boolean;
 }
 
 const EMPTY_USER_DRAFT: UserDraft = {
   display_name: "",
-  branchId: "",
+  branchIds: [],
+  role: "employee",
   active: true,
 };
 
@@ -122,15 +125,15 @@ export function UsersTab({ scope }: UsersTabProps) {
         setFormError("Укажите отображаемое имя пользователя.");
         return;
       }
-      if (!draft.branchId) {
-        setFormError("Выберите отделение сотрудника.");
+      if (draft.branchIds.length === 0) {
+        setFormError("Выберите отделение для назначения.");
         return;
       }
       setFormError(null);
       const normalizedPayload: UserCreateSchema = {
         display_name: draft.display_name.trim(),
-        role_code: "employee",
-        branch_ids: [draft.branchId],
+        role_code: draft.role,
+        branch_ids: draft.branchIds,
         region_ids: [],
         active: draft.active,
       };
@@ -143,7 +146,7 @@ export function UsersTab({ scope }: UsersTabProps) {
     [createMutation, draft, editingUser, updateMutation],
   );
 
-  const users = usersQuery.data?.items.filter((item) => item.role_code === "employee") ?? [];
+  const users = usersQuery.data?.items.filter((item) => item.role_code !== "network_owner") ?? [];
   const branches = branchesQuery.data?.items ?? [];
 
   return (
@@ -189,25 +192,39 @@ export function UsersTab({ scope }: UsersTabProps) {
                 />
               </div>
               <div className="field-group">
+                <label htmlFor="user-role" className="field-label">Роль</label>
+                <SelectField id="user-role" className="field-select" value={draft.role}
+                  onChange={(event) => {
+                    const role = event.target.value === "engineer" ? "engineer" : "employee";
+                    setDraft((prev) => ({
+                      ...prev, role, branchIds: role === "employee" ? prev.branchIds.slice(0, 1) : prev.branchIds,
+                    }));
+                  }}>
+                  <option value="employee">Сотрудник отделения</option>
+                  <option value="engineer">Инженер</option>
+                </SelectField>
+              </div>
+              <div className="field-group">
                 <label htmlFor="user-branch" className="field-label">
-                  Отделение *
+                  {draft.role === "engineer" ? "Назначенные отделения *" : "Отделение *"}
                 </label>
-                <select
+                <SelectField
                   id="user-branch"
                   className="field-select"
-                  value={draft.branchId}
+                  multiple={draft.role === "engineer"}
+                  value={draft.role === "engineer" ? draft.branchIds : draft.branchIds[0] ?? ""}
                   onChange={(event) => {
-                    const branchId = event.target.value;
-                    setDraft((prev) => ({ ...prev, branchId }));
+                    const branchIds = Array.from(event.target.selectedOptions, (option) => option.value).filter(Boolean);
+                    setDraft((prev) => ({ ...prev, branchIds }));
                   }}
                 >
-                  <option value="">Выберите отделение</option>
+                  {draft.role === "employee" ? <option value="">Выберите отделение</option> : null}
                   {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                       {branch.postal_code} · {branch.address}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div className="field-group">
                 <span className="field-label">Состояние</span>
@@ -301,8 +318,7 @@ export function UsersTab({ scope }: UsersTabProps) {
               </thead>
               <tbody>
                 {users.map((item) => {
-                  const branchId = item.primary_branch_id ?? item.branch_ids[0];
-                  const scopeText = (branchId ? branchesById.get(branchId)?.postal_code : undefined) ?? "Отделение";
+                  const scopeText = item.branch_ids.map((id) => branchesById.get(id)?.postal_code ?? id).join(", ");
                   return (
                     <tr key={item.id}>
                       <td className="wrap-text">{item.display_name}</td>
@@ -321,7 +337,8 @@ export function UsersTab({ scope }: UsersTabProps) {
                             setEditingUser(item);
                             setDraft({
                               display_name: item.display_name,
-                              branchId: branchId ?? "",
+                              branchIds: item.branch_ids,
+                              role: item.role_code === "engineer" ? "engineer" : "employee",
                               active: item.active,
                             });
                             setFormError(null);

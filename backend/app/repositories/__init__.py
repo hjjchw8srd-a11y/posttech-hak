@@ -21,6 +21,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NetworkRecord,
     NotFoundError,
     NotificationRecord,
@@ -34,6 +35,7 @@ from app.domain.common import (
     SettlementRecord,
     StaleVersionError,
     TariffRecord,
+    ServiceRequestRecord,
     TaskRecord,
     UserRecord,
     ValidationDomainError,
@@ -78,6 +80,8 @@ class MutableSnapshotState:
     idempotency_records: list[IdempotencyRecord]
     media: list[MediaRecord]
     networks: list[NetworkRecord]
+    monthly_receipts: list[MonthlyReceiptRecord]
+    service_requests: list[ServiceRequestRecord]
     dirty: bool = field(default=False)
     closed: bool = field(default=False)
 
@@ -123,6 +127,8 @@ class MutableSnapshotState:
             import_previews=list(snapshot.import_previews),
             idempotency_records=list(snapshot.idempotency_records),
             media=list(snapshot.media),
+            monthly_receipts=list(snapshot.monthly_receipts),
+            service_requests=list(snapshot.service_requests),
         )
 
     def to_snapshot(self, revision_override: int | None = None) -> ReadSnapshot:
@@ -159,6 +165,8 @@ class MutableSnapshotState:
             import_previews=tuple(self.import_previews),
             idempotency_records=tuple(self.idempotency_records),
             media=tuple(self.media),
+            monthly_receipts=tuple(self.monthly_receipts),
+            service_requests=tuple(self.service_requests),
         )
 
 
@@ -187,8 +195,13 @@ def allow_user(
         or entity.id == scope.user_id
         or (
             scope.network_id is not None
-            and entity.role_code == RoleCode.EMPLOYEE
-            and entity.primary_branch_id in scope.allowed_branch_ids
+            and (
+                (
+                    entity.role_code == RoleCode.EMPLOYEE
+                    and entity.primary_branch_id in scope.allowed_branch_ids
+                )
+                or (entity.role_code == RoleCode.ENGINEER and entity.network_id == scope.network_id)
+            )
         )
     )
 

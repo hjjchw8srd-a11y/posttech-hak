@@ -33,3 +33,9 @@ export function sanitizeRedirectTarget(rawTarget: unknown): string {
   }
   return rawTarget;
 }
+
+export function previousMonth() {
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+}

@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
 
 import { ApiClientError } from "../../shared/api/client";
@@ -43,7 +44,7 @@ export function DynamicCustomFieldInputs({
               {def.required ? " *" : ""}
             </label>
             {def.value_type === "boolean" ? (
-              <select
+              <SelectField
                 id={inputId}
                 className="field-select"
                 value={
@@ -61,7 +62,7 @@ export function DynamicCustomFieldInputs({
                 <option value="">Не выбрано</option>
                 <option value="true">Да</option>
                 <option value="false">Нет</option>
-              </select>
+              </SelectField>
             ) : (
               <input
                 id={inputId}

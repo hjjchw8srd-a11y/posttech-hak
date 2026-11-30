@@ -1,5 +1,6 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useQuery } from "@tanstack/react-query";
-import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useMemo, useState, useRef, useEffect, type ReactNode } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
@@ -7,6 +8,7 @@ import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatUserScopeSummary } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import {
@@ -27,6 +29,7 @@ import {
   fetchDashboard,
   fetchRecommendations,
   formatCurrencyValue,
+  formatMetricOrMissing,
   formatReasonLabel,
   isValidIsoMonth,
   QUALITY_LABELS,
@@ -34,6 +37,11 @@ import {
   UNIT_LABELS,
 } from "./analyticsApi";
 import { RecommendationCard } from "./RecommendationCard";
+import { MonthInput } from "./MonthInput";
+import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
+import { useBranchDataset } from "./branchDataset";
+import { DatasetForecast } from "./DatasetForecast";
+import { ReceiptPanel } from "./ReceiptPanel";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
 
@@ -65,13 +73,21 @@ export function OverviewPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const monthParam = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
+  const requestedMonth = searchParams.get("month");
+  const employeeBranchId = user?.role_code === "employee" ? user.primary_branch_id : null;
   const regionParam = searchParams.get("region_id") ?? "";
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
   const resourceParam = searchParams.get("resource_id") ?? "";
-
-  const isMonthValid = isValidIsoMonth(monthParam);
+  const filtersRef = useRef<HTMLDetailsElement>(null);
+  const [filterDraft, setFilterDraft] = useState({ region_id: regionParam, settlement_id: settlementParam, branch_id: branchParam });
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (filtersRef.current?.open && !filtersRef.current.contains(event.target as Node)) filtersRef.current.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
 
   const scope = useMemo(
     () => ({
@@ -111,6 +127,18 @@ export function OverviewPage() {
     [settlementsQuery.data?.items],
   );
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
+  const datasetBranch = branches.find((branch) => branch.dataset_code);
+  const datasetCalendar = useBranchDataset(employeeBranchId ?? datasetBranch?.id);
+  const latestDatasetMonth = datasetCalendar.data?.months.at(-1);
+  const defaultMonth = latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
+  const monthParam = requestedMonth ?? defaultMonth;
+  const isMonthValid = isValidIsoMonth(monthParam);
+  const resolvingDefaultMonth = requestedMonth === null &&
+    (branchesQuery.isPending || (Boolean(employeeBranchId ?? datasetBranch) && datasetCalendar.isPending));
+  const employeeDataset = useBranchDataset(
+    employeeBranchId && isMonthValid && !resolvingDefaultMonth ? employeeBranchId : undefined,
+    requestedMonth === null ? undefined : monthParam,
+  );
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
     [resourceTypesQuery.data?.items],
@@ -183,7 +211,7 @@ export function OverviewPage() {
   const dashboardQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-dashboard", dashboardFilters),
     queryFn: ({ signal }) => fetchDashboard(client, dashboardFilters, signal),
-    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch,
+    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth,
   });
 
   const recommendationFilters = useMemo(
@@ -203,7 +231,7 @@ export function OverviewPage() {
   const topRecommendationQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-top-recommendation", recommendationFilters),
     queryFn: ({ signal }) => fetchRecommendations(client, recommendationFilters, signal),
-    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch,
+    enabled: Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth,
   });
 
   const defaultLeaderboardResource = useMemo(
@@ -273,6 +301,14 @@ export function OverviewPage() {
     return null;
   }
 
+  const settlementLookup = new Map(settlements.map(item => [item.id, item]));
+  const regionLookup = new Map(regions.map(item => [item.id, item]));
+  const draftSettlements = settlements.filter(item => !filterDraft.region_id || item.region_id === filterDraft.region_id);
+  const draftBranches = branches.filter(item => {
+    const settlement = settlementLookup.get(item.settlement_id);
+    return (!filterDraft.region_id || settlement?.region_id === filterDraft.region_id)
+      && (!filterDraft.settlement_id || item.settlement_id === filterDraft.settlement_id);
+  });
   const dashboard = dashboardQuery.data;
   const topRecommendation = topRecommendationQuery.data?.items[0] ?? null;
   const extraFilterCount = [regionParam, validSettlementParam, validBranchParam].filter(Boolean).length;
@@ -307,21 +343,18 @@ export function OverviewPage() {
             <label htmlFor="overview-month" className="field-label">
               Период
             </label>
-            <input
+            <MonthInput
               id="overview-month"
-              type="month"
-              className="field-input"
-              value={monthParam}
-              onChange={(event) => {
-                updateFilters({ month: event.target.value || DEFAULT_ANALYTICS_MONTH });
-              }}
+              value={resolvingDefaultMonth ? "" : monthParam}
+              disabled={resolvingDefaultMonth}
+              onChange={(month) => updateFilters({ month })}
             />
           </div>
                     <div className="field-group">
             <label htmlFor="overview-resource" className="field-label">
               Ресурс
             </label>
-            <select
+            <SelectField
               id="overview-resource"
               className="field-select"
               value={resourceParam}
@@ -335,83 +368,51 @@ export function OverviewPage() {
                   {rt.name} ({rt.unit_label})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
-          <details className="filter-disclosure">
+          <details className="filter-disclosure" ref={filtersRef}
+            onToggle={event => { if (event.currentTarget.open) setFilterDraft({ region_id: regionParam, settlement_id: validSettlementParam, branch_id: validBranchParam }); }}
+            onKeyDown={event => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
             <summary className="secondary-button"><SlidersHorizontal size={16} aria-hidden="true" /> Фильтры{extraFilterCount ? ` · ${extraFilterCount}` : ""}</summary>
             <div className="filter-grid filter-disclosure-panel">
-                        <div className="field-group">
-            <label htmlFor="overview-region" className="field-label">
-              Регион
-            </label>
-            <select
-              id="overview-region"
-              className="field-select"
-              value={regionParam}
-              onChange={(event) => {
-                updateFilters({
-                  region_id: event.target.value || null,
-                  settlement_id: null,
-                  branch_id: null,
-                });
-              }}
-            >
-              <option value="">Вся доступная область</option>
-              {regions.map((region) => (
-                <option key={region.id} value={region.id}>
-                  {region.name}
-                </option>
-              ))}
-            </select>
-          </div>
-                        <div className="field-group">
-            <label htmlFor="overview-settlement" className="field-label">
-              Населённый пункт
-            </label>
-            <select
-              id="overview-settlement"
-              className="field-select"
-              value={validSettlementParam}
-              disabled={!regionParam}
-              onChange={(event) => {
-                updateFilters({
-                  settlement_id: event.target.value || null,
-                  branch_id: null,
-                });
-              }}
-            >
-              <option value="">Все населённые пункты</option>
-              {filteredSettlements.map((settlement) => (
-                <option key={settlement.id} value={settlement.id}>
-                  {settlement.name}
-                </option>
-              ))}
-            </select>
-          </div>
-                        <div className="field-group">
-            <label htmlFor="overview-branch" className="field-label">
-              Отделение
-            </label>
-            <select
-              id="overview-branch"
-              className="field-select"
-              value={validBranchParam}
-              onChange={(event) => {
-                updateFilters({ branch_id: event.target.value || null });
-              }}
-            >
-              <option value="">Все доступные отделения</option>
-              {filteredBranches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.postal_code} · {branch.address}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="field-group">
+                <label htmlFor="overview-region" className="field-label">Регион</label>
+                <SearchableSelect id="overview-region" value={filterDraft.region_id}
+                  options={[{ value: "", label: "Вся доступная область" }, ...regions.map(item => ({ value: item.id, label: item.name }))]}
+                  onChange={value => setFilterDraft({ region_id: value, settlement_id: "", branch_id: "" })} />
+              </div>
+              <div className="field-group">
+                <label htmlFor="overview-settlement" className="field-label">Населённый пункт</label>
+                <SearchableSelect id="overview-settlement" value={filterDraft.settlement_id}
+                  options={[{ value: "", label: "Все населённые пункты" }, ...draftSettlements.map(item => ({ value: item.id, label: item.name, searchText: regionLookup.get(item.region_id)?.name }))]}
+                  onChange={value => setFilterDraft(previous => ({ ...previous, settlement_id: value, branch_id: "" }))} />
+              </div>
+              <div className="field-group">
+                <label htmlFor="overview-branch" className="field-label">Отделение</label>
+                <SearchableSelect id="overview-branch" value={filterDraft.branch_id}
+                  options={[{ value: "", label: "Все доступные отделения" }, ...draftBranches.map(item => ({ value: item.id, label: `${item.postal_code} · ${item.address}`, searchText: settlementLookup.get(item.settlement_id)?.name }))]}
+                  onChange={value => setFilterDraft(previous => ({ ...previous, branch_id: value }))} />
+              </div>
+              <div className="filter-panel-actions">
+                <button type="button" className="secondary-button" onClick={() => {
+                  setFilterDraft({ region_id: "", settlement_id: "", branch_id: "" });
+                  updateFilters({ region_id: null, settlement_id: null, branch_id: null });
+                  if (filtersRef.current) filtersRef.current.open = false;
+                }}>Сбросить</button>
+                <button type="button" className="action-button" onClick={() => {
+                  updateFilters({ region_id: filterDraft.region_id || null, settlement_id: filterDraft.settlement_id || null, branch_id: filterDraft.branch_id || null });
+                  if (filtersRef.current) filtersRef.current.open = false;
+                }}>Применить</button>
+              </div>
             </div>
           </details>
         </section>
       </div>
+      {isMonthValid ? <DatasetPeriodNotice
+        month={monthParam}
+        months={datasetCalendar.data?.months}
+        onSelect={(month) => updateFilters({ month })}
+      /> : null}
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">
           <span>Некорректный период: «{monthParam}». Ожидается формат ГГГГ-ММ.</span>
@@ -485,7 +486,7 @@ export function OverviewPage() {
             </div>
             {dashboard.total_cost_rub === null ? <p className="overview-data-note">
               <span className="inline-quality">Неполный итог: нет подтверждённых расходов по {dashboard.total_count - dashboard.complete_count} из {dashboard.total_count} записей.</span>{" "}
-              <Link to="/analytics?tab=consumption" className="text-action">Проверить данные</Link>
+              <Link to={`/analytics?tab=consumption&month=${monthParam}`} className="text-action">Проверить данные</Link>
             </p> : null}
             {dashboard.attention.length === 0 ? (
               <EmptyState title="Приоритетных отклонений нет" description="В выбранной области и периоде объекты для срочного внимания не выявлены." />
@@ -513,13 +514,14 @@ export function OverviewPage() {
                   <summary>
                     <span>{part.name}</span>
                     <span className="resource-cost-value">
-                      <span>{part.cost_rub !== null ? formatCurrencyValue(part.cost_rub) : part.quality === "partial" ? formatCurrencyValue(part.known_total_rub) : "Недостаточно данных"}</span>
+                      <span>{part.cost_rub !== null && Number(part.cost_rub) === 0 && Number(part.quantity) > 0 ? `${formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit])} · ` : ""}{part.cost_rub !== null ? formatCurrencyValue(part.cost_rub) : part.quality === "partial" ? formatCurrencyValue(part.known_total_rub) : "Недостаточно данных"}</span>
                       {part.cost_rub === null && part.quality === "partial" ? <span className="resource-cost-quality inline-quality">Неполный итог</span> : null}
                     </span>
                     <ChevronDown size={15} className="resource-cost-chevron" aria-hidden="true" />
                   </summary>
                   <div className="resource-cost-detail">
-                    <p className="meta-note">Потребление: {part.quantity !== null ? `${part.quantity} ${UNIT_LABELS[part.unit]}` : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    <p className="meta-note">Потребление: {part.quantity !== null ? formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit]) : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    {part.cost_rub !== null && Number(part.cost_rub) === 0 && Number(part.quantity) > 0 && <p className="meta-note">Потребление учтено. Отдельное начисление за ресурс в выбранном периоде равно 0 ₽. Условия оплаты указаны в договоре.</p>}
                     {part.cost_rub === null ? <>
                       <p className="meta-note">Показана только подтверждённая сумма. Для полного итога проверьте показания и тарифы.</p>
                       <Link to={`/analytics?${new URLSearchParams({ month: monthParam, resource_id: part.resource_id, tab: "consumption" })}`} className="text-action" aria-label={`Проверить данные: ${part.name}`}>Проверить данные →</Link>
@@ -537,21 +539,25 @@ export function OverviewPage() {
                   <thead><tr><th>Месяц</th><th className="num-cell">Полная стоимость, ₽</th><th className="num-cell">Известно по данным, ₽</th><th>Качество</th></tr></thead>
                   <tbody>{dashboard.dynamics.map((period) => <tr key={period.month}>
                     <td>{period.month}</td><td className="num-cell">{formatCurrencyValue(period.cost_rub)}</td>
-                    <td className="num-cell">{formatCurrencyValue(period.known_total_rub)}</td>
+                    <td className="num-cell">{period.quality === "insufficient" && Number(period.known_total_rub) === 0
+                      ? "—" : formatCurrencyValue(period.known_total_rub)}</td>
                     <td><StatusBadge tone={QUALITY_TONES[period.quality]}>{QUALITY_LABELS[period.quality]}</StatusBadge></td>
                   </tr>)}</tbody>
                 </table></div>
                 <p className="meta-note">Динамика затрат отражает начисления в рублях и не заменяет оценку физического потребления.</p>
               </details>
           </div>
-          <details className="section-disclosure overview-supporting">
+          <details className="section-disclosure overview-supporting"
+            open={user.role_code === "employee" && topRecommendation !== null}>
             <summary>Приоритетная рекомендация</summary>
             <div className="disclosure-content">
-              <Link to="/analytics?tab=recommendations" className="text-action">Все рекомендации →</Link>
+              <Link to={`/analytics?tab=recommendations&month=${monthParam}`} className="text-action">Все рекомендации →</Link>
               {topRecommendationQuery.isPending ? <p className="meta-note">Загрузка рекомендаций…</p>
                 : topRecommendationQuery.isError ? <ErrorState error={topRecommendationQuery.error} title="Не удалось загрузить рекомендацию" onRetry={() => void topRecommendationQuery.refetch()} />
                 : topRecommendation ? <RecommendationCard recommendation={topRecommendation} branch={branchesById.get(topRecommendation.branch_id)} resourceType={resourceTypesById.get(topRecommendation.resource_id)} />
-                : <EmptyState title="Рекомендаций не сформировано" description="Для выбранной области и периода превышений сверх группы аналогов не выявлено." />}
+                : <EmptyState title="Рекомендаций не сформировано" description={dashboard.quality === "complete"
+                  ? "За этот период нет рекомендаций по рассчитанным отклонениям."
+                  : "Проверьте полноту показаний за выбранный месяц."} />}
             </div>
           </details>
           <details className="section-disclosure overview-supporting">
@@ -561,14 +567,20 @@ export function OverviewPage() {
           </details>
         </>
       ) : null}
-      <details className="section-disclosure overview-supporting">
+      {employeeBranchId && isMonthValid && !resolvingDefaultMonth ? (
+        employeeDataset.isError ? <ErrorState error={employeeDataset.error} onRetry={() => void employeeDataset.refetch()} />
+          : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
+          : null
+      ) : null}
+      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} initialMonth={monthParam} /> : null}
+      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
         <summary>Краткий рейтинг отделений</summary>
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}
           settlements={settlements} resourceTypes={resourceTypes} filters={effectiveLeaderboardFilters}
           onFiltersChange={handleLeaderboardFiltersChange}
         /></div>
-      </details>
+      </details> : null}
     </div>
   );
 }

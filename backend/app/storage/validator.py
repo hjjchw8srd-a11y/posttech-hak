@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from app.domain.common import (
+    thaw_value,
     ConflictError,
     CustomFieldEntityType,
     CustomFieldValueType,
@@ -189,6 +190,23 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     ensure_unique_ids(snapshot.import_previews, "import_previews")
     ensure_unique_ids(snapshot.idempotency_records, "idempotency_records")
     media_ids = ensure_unique_ids(snapshot.media, "media")
+    ensure_unique_ids(snapshot.monthly_receipts, "monthly_receipts")
+    ensure_unique_key(
+        [(item.branch_id, item.resource_type_id, item.month) for item in snapshot.monthly_receipts],
+        "DUPLICATE_RECEIPT",
+        "За этот месяц уже есть квитанция по ресурсу.",
+    )
+    for receipt in snapshot.monthly_receipts:
+        if (
+            receipt.branch_id not in branch_ids
+            or receipt.resource_type_id not in resource_type_ids
+            or not MONTH_PATTERN.fullmatch(receipt.month)
+            or (receipt.quantity is None and receipt.cost_rub is None)
+        ):
+            raise ValidationDomainError("INVALID_RECEIPT", "Некорректные сведения о квитанции.")
+        for amount in (receipt.quantity, receipt.cost_rub):
+            if amount is not None:
+                require_strict_decimal(amount, "INVALID_RECEIPT", "Некорректная сумма или объём.")
 
     role_codes = {role.code for role in snapshot.roles}
     ensure_unique_key([role.code for role in snapshot.roles], "DUPLICATE_ROLE", "Дубль кода роли.")
@@ -258,6 +276,19 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         require_strict_decimal(
             branch.area_m2, "INVALID_DIMENSIONS", "Площадь должна быть > 0.", allow_zero=False
         )
+        if branch.heated_area_m2 is not None:
+            require_strict_decimal(
+                branch.heated_area_m2, "INVALID_DIMENSIONS",
+                "Отапливаемая площадь должна быть > 0.", allow_zero=False,
+            )
+            if branch.heated_area_m2 > branch.area_m2:
+                raise ValidationDomainError(
+                    "INVALID_HEATED_AREA", "Отапливаемая площадь не может превышать общую."
+                )
+        if branch.placement_type not in (None, "embedded", "detached"):
+            raise ValidationDomainError(
+                "INVALID_PLACEMENT_TYPE", "Неизвестное размещение отделения."
+            )
         require_strict_int(
             branch.floors,
             "INVALID_DIMENSIONS",
@@ -278,6 +309,8 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             )
             if item.weekday > 7:
                 raise ValidationDomainError("INVALID_WEEKDAY", "День недели должен быть от 1 до 7.")
+        if branch.created_by_user_id is not None and branch.created_by_user_id not in user_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Автор создания отделения не найден.")
         for uid in branch.responsible_user_ids:
             if uid not in user_ids:
                 raise ValidationDomainError("FK_VIOLATION", "Ответственный пользователь не найден.")
@@ -285,6 +318,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             if pid not in media_ids:
                 raise ValidationDomainError("FK_VIOLATION", "Фотография отделения не найдена.")
 
+    branches_by_id = {branch.id: branch for branch in snapshot.branches}
     for user in snapshot.users:
         require_strict_bool(user.active, "INVALID_BOOL", "Некорректный active пользователя.")
         if user.role_code not in role_codes:
@@ -307,6 +341,16 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             if user.network_id not in network_ids or user.branch_ids or user.region_ids:
                 raise ValidationDomainError(
                     "INVALID_SCOPE", "Владельцу требуется назначенная сеть."
+                )
+        elif user.role_code == RoleCode.ENGINEER:
+            if (
+                user.network_id not in network_ids
+                or not user.branch_ids
+                or user.region_ids
+                or any(branches_by_id[bid].network_id != user.network_id for bid in user.branch_ids)
+            ):
+                raise ValidationDomainError(
+                    "INVALID_SCOPE", "Инженеру требуются отделения своей сети."
                 )
         elif user.network_id is not None:
             raise ValidationDomainError("INVALID_SCOPE", "Назначение сети доступно владельцу.")
@@ -378,6 +422,9 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
 
     tariffs_by_pair: dict[tuple[UUID, UUID], list[tuple[Any, Any]]] = {}
     for tariff in snapshot.tariffs:
+        require_strict_decimal(
+            tariff.fixed_monthly_rub, "INVALID_TARIFF", "Некорректная фиксированная часть."
+        )
         if tariff.branch_id not in branch_ids or tariff.resource_type_id not in resource_type_ids:
             raise ValidationDomainError(
                 "FK_VIOLATION", "Тариф ссылается на неизвестное отделение или ресурс."
@@ -462,6 +509,32 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
                 raise ValidationDomainError(
                     "INVALID_RECURRENCE", "Для периодической работы требуется series_id."
                 )
+
+    from pydantic import ValidationError
+    from app.schemas.service_requests import RequestData
+
+    ensure_unique_ids(snapshot.service_requests, "service_requests")
+    linked_tasks = []
+    tasks_by_id = {task.id: task for task in snapshot.maintenance_tasks}
+    for item in snapshot.service_requests:
+        try:
+            data = RequestData.model_validate(thaw_value(item.data))
+        except ValidationError as exc:
+            raise ValidationDomainError("INVALID_REQUEST", "Некорректные данные заявки.") from exc
+        if item.branch_id not in branch_ids or item.author_id not in user_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Некорректная ссылка заявки.")
+        if item.equipment_id is not None and not any(
+            e.id == item.equipment_id and e.branch_id == item.branch_id for e in snapshot.equipment
+        ):
+            raise ValidationDomainError("FK_VIOLATION", "Оборудование заявки из другого отделения.")
+        if data.task_id:
+            task = tasks_by_id.get(data.task_id)
+            if task is None or task.branch_id != item.branch_id or task.assigned_user_id != data.assigned_user_id:
+                raise ValidationDomainError("FK_VIOLATION", "Некорректная связанная работа.")
+            linked_tasks.append(data.task_id)
+        if (data.status == "accepted") != (data.task_id is not None):
+            raise ValidationDomainError("INVALID_REQUEST_STATE", "Неверный статус заявки.")
+    ensure_unique_key(linked_tasks, "DUPLICATE_REQUEST_TASK", "Работа уже связана с другой заявкой.")
 
     for log in snapshot.maintenance_logs:
         if log.task_id not in task_ids or log.author_user_id not in user_ids:

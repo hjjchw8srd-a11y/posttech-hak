@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -261,7 +262,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
             <label htmlFor="catalog-kind-select" className="field-label">
               Справочник
             </label>
-            <select
+            <SelectField
               id="catalog-kind-select"
               className="field-select"
               value={selectedKind}
@@ -279,7 +280,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <button
             type="button"
@@ -337,7 +338,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
                     <label htmlFor="cat-unit" className="field-label">
                       Системная единица *
                     </label>
-                    <select
+                    <SelectField
                       id="cat-unit"
                       className="field-select"
                       value={draft.unit}
@@ -350,7 +351,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
                       <option value="gcal">Гкал (gcal)</option>
                       <option value="m3">м³ (m3)</option>
                       <option value="custom">Другая (custom)</option>
-                    </select>
+                    </SelectField>
                   </div>
                   <div className="field-group">
                     <label htmlFor="cat-unit-label" className="field-label">
@@ -370,7 +371,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
                     <label htmlFor="cat-analytic" className="field-label">
                       Аналитическая группа *
                     </label>
-                    <select
+                    <SelectField
                       id="cat-analytic"
                       className="field-select"
                       value={draft.analytic_kind}
@@ -384,7 +385,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
                       <option value="water">Водоснабжение</option>
                       <option value="gas">Газ</option>
                       <option value="custom">Дополнительный ресурс</option>
-                    </select>
+                    </SelectField>
                   </div>
                 </>
               ) : null}

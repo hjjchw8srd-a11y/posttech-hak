@@ -1,6 +1,7 @@
 import pandas as pd
 
 from .verify import KEYS
+from .gas_personnel import NEW_KEYS
 
 
 PURPOSE = {
@@ -23,6 +24,9 @@ PURPOSE = {
     'passport_changes': 'Журнал датированных мероприятий и затрат',
     'contractual_events': 'Договорные свидетельства и жалобы, заявленная сумма отдельно от выплаты',
     'claim_payments': 'Фактические выплаты в синтетической истории',
+    'gas_equipment': 'Газовое оборудование и состояние обслуживания на начало месяца',
+    'personnel_plan': 'План штата, работы и ставок, доступный на начало месяца',
+    'personnel_payroll': 'Закрытые агрегированные начисления за месяц до удержаний',
 }
 
 DESCRIPTIONS = {
@@ -110,7 +114,18 @@ def dictionary(public):
             kind = 'date/time' if pd.api.types.is_datetime64_any_dtype(dtype) else (
                 'boolean' if pd.api.types.is_bool_dtype(dtype) else 'numeric' if pd.api.types.is_numeric_dtype(dtype) else 'text/enum')
             unit = UNITS.get(field, next((unit for suffix, unit in SUFFIX_UNITS.items() if field.endswith(suffix)), '—'))
+            if table in NEW_KEYS:
+                unit = next((unit for prefix, unit in (
+                    ('planned_rate_rub_per_hour', '₽/ч'), ('planned_headcount', 'чел.'),
+                    ('planned_paid_hours', 'чел.·ч'), ('paid_regular_hours', 'чел.·ч'),
+                    ('paid_overtime_hours', 'чел.·ч'), ('seasonal_headcount', 'чел.'),
+                    ('planned_operations', 'операций/месяц'), ('actual_operations', 'операций/месяц'),
+                    ('days_since_', 'дни')) if field.startswith(prefix)), unit)
+                if field.endswith('_kopecks'):
+                    unit = 'коп.'
+                if field.endswith('_age_years'):
+                    unit = 'лет'
             description = DESCRIPTIONS.get(field, field.replace('_', ' '))
             applies = 'условно; not_applicable' if data[field].astype(str).eq('not_applicable').any() else 'все строки'
-            rows.append((table, field, kind, unit, field in KEYS[table], applies, description, PURPOSE[table]))
+            rows.append((table, field, kind, unit, field in (KEYS | NEW_KEYS)[table], applies, description, PURPOSE[table]))
     return pd.DataFrame(rows, columns=['table', 'field', 'type', 'unit', 'key', 'applicability', 'description', 'table_purpose'])

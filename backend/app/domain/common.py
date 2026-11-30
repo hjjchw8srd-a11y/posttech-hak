@@ -7,6 +7,8 @@ from types import MappingProxyType
 from typing import Any, Literal
 from uuid import UUID
 
+from app.domain.equipment_energy import EnergyRevision
+
 
 class DomainError(Exception):
     def __init__(self, code: str, message: str) -> None:
@@ -53,6 +55,7 @@ class SnapshotQuotaExceededError(DomainError):
 
 class RoleCode(StrEnum):
     EMPLOYEE = "employee"
+    ENGINEER = "engineer"
     NETWORK_OWNER = "network_owner"
 
 
@@ -324,6 +327,10 @@ class BranchRecord:
     heating_kind: HeatingKind
     photo_ids: tuple[UUID, ...]
     network_id: UUID | None = None
+    dataset_code: str | None = None
+    heated_area_m2: Decimal | None = None
+    placement_type: str | None = None
+    created_by_user_id: UUID | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))
@@ -343,6 +350,8 @@ class EquipmentRecord:
     equipment_type_id: UUID
     serial_number: str | None
     installed_on: date | None
+    energy_history: tuple[EnergyRevision, ...] = ()
+    replaces_equipment_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -390,6 +399,7 @@ class TariffRecord:
     valid_to: datetime | None
     price_per_unit: Decimal
     currency: Literal["RUB"]
+    fixed_monthly_rub: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -421,6 +431,20 @@ class TaskRecord:
     recurrence_days: int | None
     series_id: UUID | None
     occurrence_date: date
+
+
+@dataclass(frozen=True)
+class ServiceRequestRecord:
+    id: UUID
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    branch_id: UUID
+    author_id: UUID
+    title: str
+    equipment_id: UUID | None
+    data: MappingProxyType[str, Any]
 
 
 @dataclass(frozen=True)
@@ -573,6 +597,20 @@ class IdempotencyRecord:
 
 
 @dataclass(frozen=True)
+class MonthlyReceiptRecord:
+    id: UUID
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    branch_id: UUID
+    resource_type_id: UUID
+    month: str
+    quantity: Decimal | None
+    cost_rub: Decimal | None
+
+
+@dataclass(frozen=True)
 class NetworkRecord:
     id: UUID
     name: str
@@ -612,3 +650,8 @@ class ReadSnapshot:
     idempotency_records: tuple[IdempotencyRecord, ...]
     media: tuple[MediaRecord, ...]
     networks: tuple[NetworkRecord, ...] = ()
+    monthly_receipts: tuple[MonthlyReceiptRecord, ...] = ()
+    service_requests: tuple[ServiceRequestRecord, ...] = ()
+    dataset_rounding: (
+        Mapping[tuple[UUID, UUID, str], tuple[Decimal, Decimal, Decimal, Decimal]] | None
+    ) = None

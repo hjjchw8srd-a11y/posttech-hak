@@ -62,7 +62,9 @@ class UserDTO(BaseModel):
             archived_at=user.archived_at,
             display_name=user.display_name,
             role_code=user.role_code,
-            branch_ids=[user.primary_branch_id] if user.primary_branch_id is not None else [],
+            branch_ids=list(user.branch_ids)
+            if user.role_code == RoleCode.ENGINEER
+            else ([user.primary_branch_id] if user.primary_branch_id is not None else []),
             region_ids=list(user.region_ids),
             active=user.active,
             primary_branch_id=user.primary_branch_id,

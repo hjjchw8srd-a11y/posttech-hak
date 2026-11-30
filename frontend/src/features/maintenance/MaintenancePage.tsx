@@ -1,6 +1,7 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { invalidateAnalyticsQueries } from "../../shared/api/queries";
@@ -17,6 +18,8 @@ import {
 import { useApiClient } from "../../shared/lib/apiContext";
 import { formatRuDate, formatRuDateTime } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { Pagination } from "../../shared/ui/Pagination";
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { fetchAllBranches, fetchCustomFieldDefinitions } from "../branches/branchesApi";
 import {
@@ -64,6 +67,8 @@ export function MaintenancePage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const rawPage = Number(searchParams.get("page") ?? 1);
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
   const branchParam = searchParams.get("branch_id") ?? "";
   const statusParam = searchParams.get("status") ?? "";
   const viewMode = searchParams.get("view") === "calendar" ? "calendar" : "list";
@@ -198,13 +203,13 @@ export function MaintenancePage() {
   const taskQueryFilters = useMemo(
     () => ({
       limit: 50,
-      offset: 0,
+      offset: (page - 1) * 50,
       branch_id: branchParam || undefined,
       status: (statusParam || undefined) as TaskSchema["status"] | undefined,
       from: effectiveRangeState.range.from,
       to: effectiveRangeState.range.to,
     }),
-    [branchParam, effectiveRangeState.range.from, effectiveRangeState.range.to, statusParam],
+    [branchParam, effectiveRangeState.range.from, effectiveRangeState.range.to, statusParam, page],
   );
 
   const tasksQuery = useQuery({
@@ -252,6 +257,7 @@ export function MaintenancePage() {
   const updateParams = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(searchParams);
+      if (!("page" in patch)) next.delete("page");
       for (const [k, v] of Object.entries(patch)) {
         if (v === null || v === "") {
           next.delete(k);
@@ -499,7 +505,7 @@ export function MaintenancePage() {
     <div>
       <div className="feature-header">
         <div>
-          <h1 className="page-title">Эксплуатация</h1>
+          <h1 className="page-title">Эксплуатация</h1>{user.role_code === "network_owner" && <Link className="text-action" to="/work-orders">Работы по заявкам →</Link>}
           <p className="page-subtitle">
             Плановые и аварийные работы, календарь обслуживания и журнал выполнения.
           </p>
@@ -565,27 +571,16 @@ export function MaintenancePage() {
                 <label htmlFor="task-branch" className="field-label">
                   Отделение *
                 </label>
-                <select
-                  id="task-branch"
-                  className="field-select"
-                  value={newBranchId || branchParam || branches[0]?.id || ""}
-                  onChange={(event) => {
-                    setNewBranchId(event.target.value);
-                  }}
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.postal_code} · {b.address}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect id="task-branch" value={newBranchId || branchParam || branches[0]?.id || ""}
+ options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
+ onChange={setNewBranchId} />
               </div>
 
               <div className="field-group">
                 <label htmlFor="task-type" className="field-label">
                   Вид обслуживания *
                 </label>
-                <select
+                <SelectField
                   id="task-type"
                   className="field-select"
                   value={newTypeId || maintenanceTypes[0]?.id || ""}
@@ -600,7 +595,7 @@ export function MaintenancePage() {
                         {mt.name}
                       </option>
                     ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
@@ -621,7 +616,7 @@ export function MaintenancePage() {
                 <label htmlFor="task-assignee" className="field-label">
                   Ответственный *
                 </label>
-                <select
+                <SelectField
                   id="task-assignee"
                   className="field-select"
                   value={newAssignedUserId || user.id}
@@ -637,14 +632,14 @@ export function MaintenancePage() {
                         {u.display_name}
                       </option>
                     ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
                 <label htmlFor="task-contractor" className="field-label">
                   Подрядчик
                 </label>
-                <select
+                <SelectField
                   id="task-contractor"
                   className="field-select"
                   value={newContractorId}
@@ -658,7 +653,7 @@ export function MaintenancePage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
@@ -761,28 +756,16 @@ export function MaintenancePage() {
             <label htmlFor="maint-filter-branch" className="field-label">
               Отделение
             </label>
-            <select
-              id="maint-filter-branch"
-              className="field-select"
-              value={branchParam}
-              onChange={(event) => {
-                updateParams({ branch_id: event.target.value || null });
-              }}
-            >
-              <option value="">Все отделения</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.postal_code} · {b.address}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect id="maint-filter-branch" value={branchParam}
+ options={[{ value: "", label: "Все отделения" }, ...branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))]}
+ onChange={value => updateParams({ branch_id: value || null })} />
           </div>
 
           <div className="field-group">
             <label htmlFor="maint-filter-status" className="field-label">
               Статус
             </label>
-            <select
+            <SelectField
               id="maint-filter-status"
               className="field-select"
               value={statusParam}
@@ -798,7 +781,7 @@ export function MaintenancePage() {
                   </option>
                 ),
               )}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
@@ -1011,6 +994,11 @@ export function MaintenancePage() {
         </section>
       )}
 
+      {!tasksQuery.isPending && !tasksQuery.isError && (tasksQuery.data?.total ?? 0) > 0 ? (
+        <Pagination page={page} totalPages={Math.max(1, Math.ceil((tasksQuery.data?.total ?? 0) / 50))}
+          total={tasksQuery.data?.total} onPageChange={value => updateParams({ page: String(value) })} />
+      ) : null}
+
       {selectedTask ? (
         <div>
           <section className="surface-card" aria-labelledby="selected-task-heading">
@@ -1074,7 +1062,7 @@ export function MaintenancePage() {
                     <label htmlFor="edit-task-status" className="field-label">
                       Статус
                     </label>
-                    <select
+                    <SelectField
                       id="edit-task-status"
                       className="field-select"
                       value={editStatus}
@@ -1085,7 +1073,7 @@ export function MaintenancePage() {
                       <option value="planned">Запланирована</option>
                       <option value="in_progress">В работе</option>
                       <option value="cancelled">Отменена</option>
-                    </select>
+                    </SelectField>
                   </div>
                 </div>
                 {editError ? (

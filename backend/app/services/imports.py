@@ -203,7 +203,7 @@ def _parse_csv_rows(raw_bytes: bytes) -> list[RawImportRow]:
     return rows
 
 
-def _inspect_xlsx_zip(raw_bytes: bytes) -> None:
+def inspect_xlsx_zip(raw_bytes: bytes) -> None:
     try:
         with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
             total_uncompressed = 0
@@ -272,7 +272,7 @@ def _inspect_xlsx_zip(raw_bytes: bytes) -> None:
 
 
 def _parse_xlsx_rows(raw_bytes: bytes) -> list[RawImportRow]:
-    _inspect_xlsx_zip(raw_bytes)
+    inspect_xlsx_zip(raw_bytes)
     try:
         wb = openpyxl.load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=False)
     except Exception as exc:

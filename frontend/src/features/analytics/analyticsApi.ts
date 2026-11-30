@@ -54,6 +54,7 @@ export const UNIT_LABELS: Readonly<Record<CostPartSchema["unit"], string>> = {
 };
 
 const REASON_LABELS: Readonly<Record<string, string>> = {
+  peer_wider_area_band: "Ориентир по аналогам с тем же графиком и площадью от ½ до 2 площадей этого ОПС",
   anomaly_detected: "Обнаружено отклонение потребления",
   estimated_reading: "Показание расчётное: нужны фактические показания",
   overdue_maintenance: "Просрочено техническое обслуживание",
@@ -120,7 +121,10 @@ export function formatMetricOrMissing(value: string | null, suffix = ""): string
   if (value === null) {
     return "Нет данных";
   }
-  return suffix ? `${value} ${suffix}` : value;
+  const number = Number(value);
+  if (!value.trim() || !Number.isFinite(number)) return "Нет данных";
+  const formatted = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(number);
+  return suffix ? `${formatted} ${suffix}` : formatted;
 }
 
 export function fetchDashboard(

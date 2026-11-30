@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { join } from "node:path";
 
 import { E2EStack, REPO_ROOT } from "./support/stack";
+import { chooseSelect, readOptions } from "./support/select";
 
 const ASSETS_DIR = join(REPO_ROOT, "tasks", "reports", "assets");
 const DEMO_STATE_IN_REPO = join(REPO_ROOT, "data", "demo-state.json");
@@ -294,34 +295,23 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await expect(page.getByRole("button", { name: "Добавить сотрудника" })).toBeVisible();
     await page.getByRole("link", { name: "Отделения" }).click();
     await page.getByRole("button", { name: "Добавить отделение" }).click();
-    const regionVal = await page.locator("#create-region option").nth(1).getAttribute("value");
-    if (regionVal) {
-      await page.locator("#create-region").selectOption(regionVal);
-    }
-    await expect(page.locator("#create-settlement")).toBeEnabled();
-    await expect(page.locator("#create-settlement option").nth(1)).toBeAttached();
-    const settlementVal = await page
-      .locator("#create-settlement option")
-      .nth(1)
-      .getAttribute("value");
-    if (settlementVal) {
-      await page.locator("#create-settlement").selectOption(settlementVal);
-    }
-    const branchTypeVal = await page
-      .locator("#create-branch-type option")
-      .nth(1)
-      .getAttribute("value");
-    if (branchTypeVal) {
-      await page.locator("#create-branch-type").selectOption(branchTypeVal);
+    for (const id of ["create-region", "create-settlement", "create-branch-type"]) {
+      const control = page.locator(`#${id}`);
+      await expect.poll(async () => (await readOptions(control)).length).toBeGreaterThan(1);
+      const [, option] = await readOptions(control);
+      await chooseSelect(page, control, { value: option!.value });
     }
     await page.locator("#create-postal-code").fill("887766");
     await page.locator("#create-address").fill("ул. Перезапуска, 88");
     await page.locator("#create-area").fill("140");
+    await page.locator("#create-heated-area").fill("110");
+    await chooseSelect(page, page.locator("#create-placement"), { value: "embedded" });
+    await page.locator("#create-floors").fill("1");
+    await chooseSelect(page, page.locator("#create-heating"), { value: "central" });
     const branchForm = page.locator("section[aria-labelledby='create-branch-heading']");
     const thermostatSelect = branchForm.getByLabel("Установлен регулятор отопления", { exact: false });
     await expect(thermostatSelect).toBeVisible();
-    await thermostatSelect.selectOption("false");
-    await expect(thermostatSelect).toHaveValue("false");
+    await chooseSelect(page, thermostatSelect, { value: "false" });
     const [branchResponse] = await Promise.all([
       page.waitForResponse((response) =>
         new URL(response.url()).pathname === "/api/v1/branches" &&

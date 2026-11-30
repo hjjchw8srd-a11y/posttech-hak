@@ -1,8 +1,13 @@
+from __future__ import annotations
+
 import errno
 import os
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 from pathlib import Path
+from threading import Lock
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import portalocker
@@ -26,6 +31,7 @@ from app.domain.common import (
     MaintenanceTypeRecord,
     MediaRecord,
     MeterRecord,
+    MonthlyReceiptRecord,
     NotFoundError,
     NotificationRecord,
     ReadingRecord,
@@ -40,6 +46,7 @@ from app.domain.common import (
     StorageBusyError,
     StorageCorruptedError,
     TariffRecord,
+    ServiceRequestRecord,
     TaskRecord,
     UserRecord,
     VisitorRecord,
@@ -66,8 +73,12 @@ from app.repositories import (
     allow_settlement,
     allow_user,
 )
-from app.storage.codec import decode_snapshot_bytes
+from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
+from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.validator import validate_snapshot, validate_snapshot_for_write
+
+if TYPE_CHECKING:
+    from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 MAX_SNAPSHOT_BYTES = 25 * 1024 * 1024
 DEFAULT_LOCK_TIMEOUT_SECONDS = 5.0
@@ -188,11 +199,26 @@ def acquire_file_lock(
         lock.release()
 
 
-def load_and_validate_snapshot(state_file: Path) -> ReadSnapshot:
+def load_and_validate_snapshot(
+    state_file: Path, dataset_base: DatasetBase | None = None
+) -> ReadSnapshot:
     if not state_file.exists():
         raise NotFoundError("SNAPSHOT_NOT_FOUND", "Файл снимка состояния не найден.")
-    raw_bytes = state_file.read_bytes()
+    return decode_and_validate_snapshot(state_file.read_bytes(), dataset_base)
+
+
+def decode_and_validate_snapshot(
+    raw_bytes: bytes, dataset_base: DatasetBase | None
+) -> ReadSnapshot:
     snapshot = decode_snapshot_bytes(raw_bytes)
+    if dataset_base is not None:
+        snapshot = dataset_base.merge(snapshot)
+    elif snapshot.seed_version == DATASET_SEED_VERSION:
+        raise StorageCorruptedError(
+            "DATASET_INDEX_REQUIRED",
+            f"Для снимка поставки 2.1 нужен файл {DATASET_ARCHIVE_NAME} рядом со снимком "
+            "или путь к индексу в DATASET_INDEX.",
+        )
     try:
         validate_snapshot(snapshot)
     except DomainError as exc:
@@ -265,11 +291,13 @@ class JsonTransaction(UnitOfWorkTransaction):
         self,
         base_snapshot: ReadSnapshot,
         clock: Clock,
-        on_commit: Callable[[bytes], None],
+        on_commit: Callable[[bytes, ReadSnapshot], None],
+        encode_candidate: Callable[[ReadSnapshot], bytes] = validate_snapshot_for_write,
     ) -> None:
         self._base_snapshot = base_snapshot
         self._clock = clock
         self._on_commit = on_commit
+        self._encode_candidate = encode_candidate
         self._state = MutableSnapshotState.from_snapshot(base_snapshot)
         self._committed_snapshot: ReadSnapshot | None = None
         self._roles = SnapshotCollectionRepository[RoleRecord](
@@ -312,8 +340,14 @@ class JsonTransaction(UnitOfWorkTransaction):
         self._tariffs = SnapshotCollectionRepository[TariffRecord](
             self._state, "tariffs", allow_branch_child
         )
+        self.monthly_receipts = SnapshotCollectionRepository[MonthlyReceiptRecord](
+            self._state, "monthly_receipts", allow_branch_child, archivable=False
+        )
         self._visitor_statistics = SnapshotCollectionRepository[VisitorRecord](
             self._state, "visitor_statistics", allow_branch_child
+        )
+        self.service_requests = SnapshotCollectionRepository[ServiceRequestRecord](
+            self._state, "service_requests", allow_branch_child
         )
         self._maintenance_tasks = SnapshotCollectionRepository[TaskRecord](
             self._state, "maintenance_tasks", allow_branch_child
@@ -532,8 +566,8 @@ class JsonTransaction(UnitOfWorkTransaction):
         )
         candidate_state.idempotency_records = pruned_idempotency
         candidate = candidate_state.to_snapshot()
-        payload = validate_snapshot_for_write(candidate)
-        self._on_commit(payload)
+        payload = self._encode_candidate(candidate)
+        self._on_commit(payload, candidate)
 
         self._state.idempotency_records = pruned_idempotency
         self._state.revision = candidate.revision
@@ -552,16 +586,50 @@ class JsonUnitOfWork(UnitOfWork):
         lock_timeout_seconds: float = DEFAULT_LOCK_TIMEOUT_SECONDS,
         max_snapshot_bytes: int = MAX_SNAPSHOT_BYTES,
         crash_before_replace_hook: Callable[[Path], None] | None = None,
+        dataset_base: DatasetBase | None = None,
+        ops_metadata: OpsMetadataRuntime | None = None,
     ) -> None:
         self._state_file = state_file
         self._clock = clock or SystemClock()
         self._lock_timeout_seconds = lock_timeout_seconds
         self._max_snapshot_bytes = max_snapshot_bytes
         self._crash_before_replace_hook = crash_before_replace_hook
+        self._dataset_base = dataset_base
+        self._ops_metadata = ops_metadata
+        self._cached: tuple[bytes, ReadSnapshot] | None = None
+        self._cache_lock = Lock()
+
+    def _load(self) -> ReadSnapshot:
+        if self._ops_metadata is not None:
+            payload = self._ops_metadata.read()
+        elif self._dataset_base is None or not self._state_file.exists():
+            return load_and_validate_snapshot(self._state_file, self._dataset_base)
+        else:
+            payload = self._state_file.read_bytes()
+        with self._cache_lock:
+            cached = self._cached
+            if cached is not None and payload == cached[0]:
+                return cached[1]
+            loaded = decode_and_validate_snapshot(payload, self._dataset_base)
+            self._cached = payload, loaded
+            return loaded
+
+    def _encode_candidate(self, snapshot: ReadSnapshot) -> bytes:
+        if self._dataset_base is None:
+            return validate_snapshot_for_write(snapshot)
+        validate_snapshot(snapshot)
+        overlay = self._dataset_base.overlay(snapshot)
+        payload = encode_snapshot_bytes(overlay)
+        decode_snapshot_bytes(payload)
+        return payload
 
     @property
     def state_file(self) -> Path:
         return self._state_file
+
+    @property
+    def dataset_base(self) -> DatasetBase | None:
+        return self._dataset_base
 
     def read_snapshot(self) -> ReadSnapshot:
         with acquire_file_lock(
@@ -569,7 +637,7 @@ class JsonUnitOfWork(UnitOfWork):
             exclusive=False,
             timeout_seconds=self._lock_timeout_seconds,
         ):
-            return load_and_validate_snapshot(self._state_file)
+            return self._load()
 
     @contextmanager
     def transaction(
@@ -582,7 +650,7 @@ class JsonUnitOfWork(UnitOfWork):
             exclusive=True,
             timeout_seconds=self._lock_timeout_seconds,
         ):
-            latest = load_and_validate_snapshot(self._state_file)
+            latest = self._load()
             if expected_revision is not None and latest.revision != expected_revision:
                 raise StaleVersionError(
                     "STALE_REVISION",
@@ -591,15 +659,24 @@ class JsonUnitOfWork(UnitOfWork):
             if expected_versions:
                 self._assert_expected_versions(latest, expected_versions)
 
-            def commit_payload(payload: bytes) -> None:
+            def commit_payload(payload: bytes, candidate: ReadSnapshot) -> None:
+                if self._ops_metadata is not None:
+                    self._ops_metadata.write(payload)
+                    return
                 write_snapshot_payload_atomically(
                     self._state_file,
                     payload,
                     max_snapshot_bytes=self._max_snapshot_bytes,
                     crash_before_replace_hook=self._crash_before_replace_hook,
                 )
+                if self._dataset_base is not None:
+                    # The candidate was validated by the encoder before the atomic write.
+                    with self._cache_lock:
+                        self._cached = payload, replace(
+                            candidate, dataset_rounding=self._dataset_base.rounding,
+                        )
 
-            tx = JsonTransaction(latest, self._clock, commit_payload)
+            tx = JsonTransaction(latest, self._clock, commit_payload, self._encode_candidate)
             try:
                 yield tx
                 if not tx._state.closed and tx._state.dirty:
@@ -613,6 +690,10 @@ class JsonUnitOfWork(UnitOfWork):
         *,
         allow_overwrite: bool = False,
     ) -> ReadSnapshot:
+        if self._ops_metadata is not None:
+            raise ConflictError(
+                "METADATA_DB_INITIALIZED", "Используйте отдельную команду переноса в PostgreSQL."
+            )
         with acquire_file_lock(
             self._state_file,
             exclusive=True,

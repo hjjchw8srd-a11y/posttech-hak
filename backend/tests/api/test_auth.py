@@ -116,6 +116,7 @@ def test_demo_users_and_login_session_lifecycle(test_settings: Settings) -> None
         assert {item["role_code"] for item in demo_users_body["items"]} == {
             "employee",
             "network_owner",
+            "engineer",
         }
         assert len(returned_ids) == len(snapshot.users)
         assert str(inactive_user.id) not in returned_ids
@@ -185,6 +186,40 @@ def test_demo_users_and_login_session_lifecycle(test_settings: Settings) -> None
         after_logout_me = restarted_client.get("/api/v1/auth/me")
         assert after_logout_me.status_code == 401
         assert_matches_openapi("Error", after_logout_me.json())
+
+
+def test_demo_engineer_is_scoped_and_stays_archived_after_restart(
+    test_settings: Settings,
+) -> None:
+    _, clock, uow = build_seeded_test_app(test_settings.model_copy(update={"demo_mode": False}))
+    assert all(user.role_code != RoleCode.ENGINEER for user in uow.read_snapshot().users)
+
+    app = create_app(test_settings)
+    app.state.clock = clock
+    engineer_id = find_user_by_role(uow, RoleCode.ENGINEER)
+    owner_id = find_user_by_role(uow, RoleCode.NETWORK_OWNER)
+    employee = next(
+        user for user in uow.read_snapshot().users if user.role_code == RoleCode.EMPLOYEE
+    )
+    origin = {"Origin": ALLOWED_ORIGIN}
+    with TestClient(app) as engineer_client, TestClient(app) as owner_client:
+        for client, user_id in ((engineer_client, engineer_id), (owner_client, owner_id)):
+            assert client.post(
+                "/api/v1/auth/demo-session", json={"user_id": str(user_id)}, headers=origin
+            ).status_code == 200
+        response = engineer_client.get("/api/v1/branches")
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()["items"]] == [str(employee.primary_branch_id)]
+        archived = owner_client.delete(
+            f"/api/v1/users/{engineer_id}", headers={**origin, "If-Match": '"1"'}
+        )
+        assert archived.status_code == 204
+
+    archived_snapshot = uow.read_snapshot()
+    with TestClient(create_app(test_settings)) as client:
+        demo_users = client.get("/api/v1/auth/demo-users").json()["items"]
+        assert all(user["role_code"] != "engineer" for user in demo_users)
+    assert uow.read_snapshot().revision == archived_snapshot.revision
 
 
 def test_session_rejection_for_missing_invalid_expired_and_inactive_user(
@@ -499,6 +534,8 @@ def test_owner_access_and_employee_assignment_are_limited_to_network(
         "branch_type_id": str(own_branch.branch_type_id),
         "address": "Синтетический адрес",
         "area_m2": "45",
+        "heated_area_m2": "30",
+        "placement_type": "embedded",
         "floors": 1,
         "weekly_open_hours": "40",
         "timezone": own_branch.timezone,

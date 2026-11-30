@@ -53,9 +53,10 @@ def test_seed_structural_counts_and_fk_invariants() -> None:
     assert {v.month for v in snap.visitor_statistics} == set(SEED_MONTHS)
     assert {r.code for r in snap.roles} == {
         RoleCode.EMPLOYEE,
+        RoleCode.ENGINEER,
         RoleCode.NETWORK_OWNER,
     }
-    assert {u.role_code for u in snap.users} == set(RoleCode)
+    assert {u.role_code for u in snap.users} == {RoleCode.EMPLOYEE, RoleCode.NETWORK_OWNER}
     assert {d.value_type for d in snap.custom_field_definitions} == set(CustomFieldValueType)
     assert snap.sessions == ()
     assert snap.import_previews == ()

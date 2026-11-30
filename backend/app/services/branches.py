@@ -8,12 +8,13 @@ from app.domain.access import (
     authorize_role_action,
     resolve_scoped_branch_ids,
 )
-from app.domain.access_scope import build_access_scope
+from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.common import (
     BranchRecord,
     ConflictError,
     CustomFieldEntityType,
     EquipmentRecord,
+    ForbiddenError,
     NotFoundError,
     ReadSnapshot,
     RoleCode,
@@ -48,6 +49,7 @@ from app.services.custom_fields import (
     apply_custom_values_in_tx,
     assert_required_custom_fields_present,
 )
+from app.services.equipment_energy import make_revision, retire_for_replacement
 
 REGION_SORT_WHITELIST = {"name": lambda item: item.name.lower()}
 SETTLEMENT_SORT_WHITELIST = {"name": lambda item: item.name.lower()}
@@ -279,6 +281,8 @@ class BranchesService:
                 branch_type_id=payload.branch_type_id,
                 address=payload.address,
                 area_m2=payload.area_m2,
+                heated_area_m2=payload.heated_area_m2,
+                placement_type=payload.placement_type,
                 floors=payload.floors,
                 weekly_open_hours=payload.weekly_open_hours,
                 timezone=payload.timezone,
@@ -479,6 +483,14 @@ class BranchesService:
             )
 
             before_dict = BranchDTO.from_record(existing).model_dump(mode="json")
+            heated_area = (
+                payload.heated_area_m2
+                if "heated_area_m2" in fields_set else existing.heated_area_m2
+            )
+            if heated_area is not None and heated_area > new_area_m2:
+                raise ValidationDomainError(
+                    "INVALID_HEATED_AREA", "Отапливаемая площадь не может превышать общую."
+                )
             candidate = replace(
                 existing,
                 postal_code=new_postal_code,
@@ -486,6 +498,11 @@ class BranchesService:
                 branch_type_id=new_branch_type_id,
                 address=payload.address if "address" in fields_set else existing.address,
                 area_m2=new_area_m2,
+                heated_area_m2=heated_area,
+                placement_type=(
+                    payload.placement_type
+                    if "placement_type" in fields_set else existing.placement_type
+                ),
                 floors=payload.floors if "floors" in fields_set else existing.floors,
                 weekly_open_hours=new_weekly_open_hours,
                 timezone=new_timezone,
@@ -680,20 +697,22 @@ class BranchesService:
         request_id: UUID,
         now: datetime,
     ) -> MutationOutcome[EquipmentDTO]:
-        authorize_role_action(auth.scope, PermissionAction.EQUIPMENT_WRITE)
         request_hash = hash_request_payload(payload.model_dump(mode="json"))
 
         with self._uow.transaction() as tx:
+            snap = tx.snapshot()
+            scope = self._equipment_write_scope(auth, snap)
             existing_idemp = tx.find_or_check_idempotency(
                 auth.user.id, route, str(idempotency_key), request_hash
             )
             if existing_idemp is not None:
                 dto = EquipmentDTO.model_validate(dict(existing_idemp.response))
+                if not scope.allows_branch_id(dto.branch_id):
+                    raise NotFoundError("NOT_FOUND", "Оборудование не найдено или недоступно.")
                 return MutationOutcome(dto=dto, version=dto.version, replayed=True)
 
-            snap = tx.snapshot()
-            branch = tx.branches.get(payload.branch_id, auth.scope, include_archived=False)
-            if branch is None or not auth.scope.allows_branch_id(payload.branch_id):
+            branch = tx.branches.get(payload.branch_id, scope, include_archived=False)
+            if branch is None or not scope.allows_branch_id(payload.branch_id):
                 raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
 
             eq_type = next(
@@ -708,6 +727,55 @@ class BranchesService:
                     "Нельзя создать оборудование с архивным или отключённым типом.",
                 )
 
+            energy_history = ()
+            if payload.energy is not None:
+                authorize_role_action(scope, PermissionAction.ENERGY_EQUIPMENT_WRITE)
+                if payload.installed_on not in (None, payload.energy.effective_on):
+                    raise ValidationDomainError(
+                        "INVALID_DATE", "Дата установки должна совпадать с датой ввода."
+                    )
+                energy_history = (
+                    make_revision(
+                        payload.energy,
+                        eq_type.code,
+                        branch,
+                        payload.serial_number,
+                        auth.user.id,
+                        now,
+                    ),
+                )
+            elif scope.role_code == RoleCode.ENGINEER or payload.replaces_equipment_id:
+                raise ValidationDomainError(
+                    "ENERGY_REQUIRED", "Укажите энергетические параметры прибора."
+                )
+
+            if payload.replaces_equipment_id is not None:
+                old = tx.equipment.get(payload.replaces_equipment_id, scope, include_archived=False)
+                if old is None or old.branch_id != branch.id:
+                    raise NotFoundError("NOT_FOUND", "Заменяемый прибор недоступен в этом ОПС.")
+                profile = energy_history[0].profile
+                if profile.included_in_baseline:
+                    raise ValidationDomainError(
+                        "INVALID_REPLACEMENT", "Отметьте заменяющий прибор как новый."
+                    )
+                retired = tx.equipment.update(
+                    retire_for_replacement(old, profile.effective_on, auth.user.id, now),
+                    scope,
+                    expected_version=old.version,
+                )
+                tx.append_audit(
+                    make_audit_record(
+                        actor_id=auth.user.id,
+                        action="equipment.retire",
+                        entity_type="equipment",
+                        entity_id=old.id,
+                        before=EquipmentDTO.from_record(old).model_dump(mode="json"),
+                        after=EquipmentDTO.from_record(retired).model_dump(mode="json"),
+                        request_id=request_id,
+                        now=now,
+                    )
+                )
+
             eq_id = uuid4()
             record = EquipmentRecord(
                 id=eq_id,
@@ -719,16 +787,20 @@ class BranchesService:
                 name=payload.name,
                 equipment_type_id=payload.equipment_type_id,
                 serial_number=payload.serial_number,
-                installed_on=payload.installed_on,
+                installed_on=payload.energy.effective_on
+                if payload.energy
+                else payload.installed_on,
+                energy_history=energy_history,
+                replaces_equipment_id=payload.replaces_equipment_id,
             )
-            tx.equipment.add(record, auth.scope)
+            tx.equipment.add(record, scope)
             if payload.custom_values:
                 apply_custom_values_in_tx(
                     tx,
                     entity_type=CustomFieldEntityType.EQUIPMENT,
                     entity_id=eq_id,
                     values=payload.custom_values,
-                    scope=auth.scope,
+                    scope=scope,
                     now=now,
                 )
             assert_required_custom_fields_present(
@@ -775,16 +847,16 @@ class BranchesService:
         request_id: UUID,
         now: datetime,
     ) -> MutationOutcome[EquipmentDTO]:
-        authorize_role_action(auth.scope, PermissionAction.EQUIPMENT_WRITE)
 
         with self._uow.transaction() as tx:
-            existing = tx.equipment.get(equipment_id, auth.scope, include_archived=False)
-            if existing is None or not auth.scope.allows_branch_id(existing.branch_id):
+            snap = tx.snapshot()
+            scope = self._equipment_write_scope(auth, snap)
+            existing = tx.equipment.get(equipment_id, scope, include_archived=False)
+            if existing is None or not scope.allows_branch_id(existing.branch_id):
                 raise NotFoundError("NOT_FOUND", "Оборудование не найдено или недоступно.")
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия оборудования устарела.")
 
-            snap = tx.snapshot()
             fields_set = payload.model_fields_set
 
             new_type_id = (
@@ -813,29 +885,76 @@ class BranchesService:
                         "Нельзя назначить архивный или отключённый тип оборудования.",
                     )
 
+            energy_history = existing.energy_history
+            serial = (
+                payload.serial_number if "serial_number" in fields_set else existing.serial_number
+            )
+            installed_on = (
+                payload.installed_on if "installed_on" in fields_set else existing.installed_on
+            )
+            if energy_history or payload.energy is not None or scope.role_code == RoleCode.ENGINEER:
+                authorize_role_action(scope, PermissionAction.ENERGY_EQUIPMENT_WRITE)
+                if energy_history and (
+                    new_type_id != existing.equipment_type_id
+                    or installed_on != existing.installed_on
+                ):
+                    raise ValidationDomainError(
+                        "ENERGY_HISTORY", "Тип и дата ввода зафиксированы историей."
+                    )
+                if payload.energy is not None:
+                    profile = payload.energy
+                    branch = tx.branches.get(existing.branch_id, scope, include_archived=False)
+                    if branch is None:
+                        raise NotFoundError("NOT_FOUND", "Отделение не найдено или недоступно.")
+                    if energy_history and (
+                        profile.effective_on < energy_history[0].profile.effective_on
+                        or profile.included_in_baseline
+                        != energy_history[0].profile.included_in_baseline
+                    ):
+                        raise ValidationDomainError(
+                            "ENERGY_HISTORY",
+                            "Дата изменения и включение в исходную мощность противоречат истории.",
+                        )
+                    if any(item.replaces_equipment_id == existing.id for item in snap.equipment):
+                        raise ValidationDomainError("ENERGY_HISTORY", "Прибор уже заменён.")
+                    type_code = next(
+                        item.code for item in snap.equipment_types if item.id == new_type_id
+                    )
+                    revision = make_revision(profile, type_code, branch, serial, auth.user.id, now)
+                    if (
+                        not energy_history
+                        or revision.profile != energy_history[-1].profile
+                        or (revision.hours_by_weekday != energy_history[-1].hours_by_weekday)
+                    ):
+                        energy_history = (*energy_history, revision)
+                    installed_on = installed_on or profile.effective_on
+                elif not energy_history:
+                    raise ValidationDomainError(
+                        "ENERGY_REQUIRED", "Укажите энергетические параметры прибора."
+                    )
+                if serial and any(item.profile.quantity != 1 for item in energy_history):
+                    raise ValidationDomainError(
+                        "INVALID_QUANTITY", "Серийный номер относится к одной единице."
+                    )
+
             before_dict = EquipmentDTO.from_record(existing).model_dump(mode="json")
             candidate = replace(
                 existing,
                 name=payload.name if "name" in fields_set else existing.name,
                 equipment_type_id=new_type_id,
-                serial_number=(
-                    payload.serial_number
-                    if "serial_number" in fields_set
-                    else existing.serial_number
-                ),
-                installed_on=(
-                    payload.installed_on if "installed_on" in fields_set else existing.installed_on
-                ),
+                serial_number=serial,
+                installed_on=installed_on,
+                energy_history=energy_history,
                 updated_at=now,
             )
-            updated = tx.equipment.update(candidate, auth.scope, expected_version=expected_version)
+            updated = tx.equipment.update(candidate, scope, expected_version=expected_version)
             if "custom_values" in fields_set and payload.custom_values is not None:
                 apply_custom_values_in_tx(
                     tx,
                     entity_type=CustomFieldEntityType.EQUIPMENT,
                     entity_id=equipment_id,
                     values=payload.custom_values,
-                    scope=auth.scope,
+                    scope=scope,
                     now=now,
                 )
             assert_required_custom_fields_present(
@@ -870,16 +989,21 @@ class BranchesService:
         request_id: UUID,
         now: datetime,
     ) -> None:
-        authorize_role_action(auth.scope, PermissionAction.EQUIPMENT_WRITE)
 
         with self._uow.transaction() as tx:
-            existing = tx.equipment.get(equipment_id, auth.scope, include_archived=True)
-            if existing is None or not auth.scope.allows_branch_id(existing.branch_id):
+            snap = tx.snapshot()
+            scope = self._equipment_write_scope(auth, snap)
+            existing = tx.equipment.get(equipment_id, scope, include_archived=True)
+            if existing is None or not scope.allows_branch_id(existing.branch_id):
                 raise NotFoundError("NOT_FOUND", "Оборудование не найдено или недоступно.")
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия оборудования устарела.")
 
-            snap = tx.snapshot()
+            if existing.energy_history or scope.role_code == RoleCode.ENGINEER:
+                raise ConflictError(
+                    "ENERGY_HISTORY", "Для электроприбора укажите дату вывода из эксплуатации."
+                )
+
             if any(
                 meter.equipment_id == equipment_id
                 and meter.archived_at is None
@@ -894,7 +1018,7 @@ class BranchesService:
             before_dict = EquipmentDTO.from_record(existing).model_dump(mode="json")
             archived = tx.equipment.archive(
                 equipment_id,
-                auth.scope,
+                scope,
                 expected_version=expected_version,
                 archived_at=now,
             )
@@ -912,6 +1036,22 @@ class BranchesService:
                 )
             )
             tx.commit()
+
+    @staticmethod
+    def _equipment_write_scope(auth: AuthenticatedContext, snapshot: ReadSnapshot) -> AccessScope:
+        user = next(
+            (
+                user
+                for user in snapshot.users
+                if user.id == auth.user.id and user.active and user.archived_at is None
+            ),
+            None,
+        )
+        if user is None or user.version != auth.user.version:
+            raise ForbiddenError("FORBIDDEN", "Права изменились. Войдите снова.")
+        scope = build_access_scope(user, snapshot)
+        authorize_role_action(scope, PermissionAction.EQUIPMENT_WRITE)
+        return scope
 
     @staticmethod
     def _branch_has_readings(snapshot: ReadSnapshot, branch_id: UUID) -> bool:

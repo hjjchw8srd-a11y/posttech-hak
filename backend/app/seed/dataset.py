@@ -32,15 +32,17 @@ from app.domain.common import (
     VisitorRecord,
 )
 from app.seed.config import DEFAULT_TIMEZONE, deterministic_uuid
+from app.seed.dataset_peers import PEER_GROUP_SIZE, PEER_SEED, build_dataset_peers
 from app.seed.generator import build_seed_snapshot
-from app.storage.codec import snapshot_to_dict
+from app.storage.codec import decode_snapshot_bytes, snapshot_to_dict
 from app.storage.dataset_base import (
     DATASET_ARCHIVE_NAME,
     DATASET_COLLECTIONS,
+    DATASET_PEER_COLLECTIONS,
     DATASET_SEED_VERSION,
     DatasetBase,
 )
-from app.storage.json_uow import JsonUnitOfWork, load_and_validate_snapshot
+from app.storage.json_uow import JsonUnitOfWork, acquire_file_lock, load_and_validate_snapshot
 from app.storage.validator import validate_snapshot
 
 SOURCE_NAME = "energy_v2_network_gas_personnel"
@@ -402,16 +404,28 @@ def build_dataset(root: Path) -> tuple:
 
 def initialize(root: Path, state_file: Path) -> bool:
     index = state_file.with_name(DATASET_ARCHIVE_NAME)
-    if state_file.exists():
-        from app.storage.codec import decode_snapshot_bytes
-
+    upgrading = state_file.exists()
+    if upgrading:
         existing = decode_snapshot_bytes(state_file.read_bytes())
         if existing.seed_version != DATASET_SEED_VERSION:
             raise ValueError("Сначала выполните явное переключение проверенного снимка 2.1.")
         if not index.is_file():
             raise ValueError("Для снимка 2.1 отсутствует индекс датасета.")
-        return False
+        with ZipFile(index) as archive:
+            previous_manifest = json.loads(archive.read("manifest.json"))
+        if "synthetic_peers" in previous_manifest:
+            return False
     overlay, snapshot, manifest, rounding, views = build_dataset(root)
+    if upgrading and previous_manifest["source_sha256"] != manifest["source_sha256"]:
+        raise ValueError("Обновление аналогов требует ту же исходную поставку 2.1.")
+    peers, peer_views = build_dataset_peers(snapshot, views)
+    manifest["branches"] += len(peers.branches)
+    manifest["branch_codes"].update({str(row.id): row.dataset_code for row in peers.branches})
+    manifest["synthetic_peers"] = {
+        "count": len(peers.branches),
+        "seed": PEER_SEED,
+        "minimum_network_group_size": PEER_GROUP_SIZE,
+    }
     state_file.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=state_file.parent) as staging:
         staged = Path(staging)
@@ -420,23 +434,40 @@ def initialize(root: Path, state_file: Path) -> bool:
             archive.writestr("manifest.json", json.dumps(manifest))
             archive.writestr("cost-rounding.json", json.dumps(rounding))
             collections = snapshot_to_dict(snapshot)["collections"]
-            for name in DATASET_COLLECTIONS:
+            peer_collections = snapshot_to_dict(peers)["collections"]
+            for name in DATASET_COLLECTIONS | DATASET_PEER_COLLECTIONS:
+                original_rows = collections[name] if name in DATASET_COLLECTIONS else []
                 archive.writestr(
                     f"{name}.json",
-                    json.dumps(collections[name], ensure_ascii=False, separators=(",", ":")),
+                    json.dumps(
+                        original_rows + peer_collections[name],
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ),
                 )
-            for bid, view in views.items():
+            for bid, view in (views | peer_views).items():
                 archive.writestr(
                     f"branches/{bid}.json",
                     json.dumps(view, ensure_ascii=False, separators=(",", ":")),
                 )
-        staged_state = staged / state_file.name
-        JsonUnitOfWork(staged_state).write_initial_snapshot(overlay)
-        load_and_validate_snapshot(staged_state, DatasetBase(bundle))
-        if state_file.exists() or index.exists():
-            raise FileExistsError("Каталог поставки уже занят.")
-        os.replace(bundle, index)
-        os.replace(staged_state, state_file)
+        del collections, peer_collections, snapshot, peers, views, peer_views
+        dataset = DatasetBase(bundle)
+        if upgrading:
+            with acquire_file_lock(state_file, exclusive=True):
+                with ZipFile(index) as archive:
+                    current_manifest = json.loads(archive.read("manifest.json"))
+                if current_manifest != previous_manifest:
+                    raise ValueError("Индекс поставки изменился во время подготовки аналогов.")
+                load_and_validate_snapshot(state_file, dataset)
+                os.replace(bundle, index)
+        else:
+            staged_state = staged / state_file.name
+            JsonUnitOfWork(staged_state).write_initial_snapshot(overlay)
+            load_and_validate_snapshot(staged_state, dataset)
+            if state_file.exists() or index.exists():
+                raise FileExistsError("Каталог поставки уже занят.")
+            os.replace(bundle, index)
+            os.replace(staged_state, state_file)
     print(json.dumps({key: value for key, value in manifest.items() if key != "branch_codes"}))
     return True
 

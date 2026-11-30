@@ -275,6 +275,19 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         require_strict_decimal(
             branch.area_m2, "INVALID_DIMENSIONS", "Площадь должна быть > 0.", allow_zero=False
         )
+        if branch.heated_area_m2 is not None:
+            require_strict_decimal(
+                branch.heated_area_m2, "INVALID_DIMENSIONS",
+                "Отапливаемая площадь должна быть > 0.", allow_zero=False,
+            )
+            if branch.heated_area_m2 > branch.area_m2:
+                raise ValidationDomainError(
+                    "INVALID_HEATED_AREA", "Отапливаемая площадь не может превышать общую."
+                )
+        if branch.placement_type not in (None, "embedded", "detached"):
+            raise ValidationDomainError(
+                "INVALID_PLACEMENT_TYPE", "Неизвестное размещение отделения."
+            )
         require_strict_int(
             branch.floors,
             "INVALID_DIMENSIONS",
@@ -302,6 +315,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             if pid not in media_ids:
                 raise ValidationDomainError("FK_VIOLATION", "Фотография отделения не найдена.")
 
+    branches_by_id = {branch.id: branch for branch in snapshot.branches}
     for user in snapshot.users:
         require_strict_bool(user.active, "INVALID_BOOL", "Некорректный active пользователя.")
         if user.role_code not in role_codes:
@@ -324,6 +338,16 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             if user.network_id not in network_ids or user.branch_ids or user.region_ids:
                 raise ValidationDomainError(
                     "INVALID_SCOPE", "Владельцу требуется назначенная сеть."
+                )
+        elif user.role_code == RoleCode.ENGINEER:
+            if (
+                user.network_id not in network_ids
+                or not user.branch_ids
+                or user.region_ids
+                or any(branches_by_id[bid].network_id != user.network_id for bid in user.branch_ids)
+            ):
+                raise ValidationDomainError(
+                    "INVALID_SCOPE", "Инженеру требуются отделения своей сети."
                 )
         elif user.network_id is not None:
             raise ValidationDomainError("INVALID_SCOPE", "Назначение сети доступно владельцу.")

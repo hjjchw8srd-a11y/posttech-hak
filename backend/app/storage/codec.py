@@ -53,6 +53,7 @@ from app.domain.common import (
     freeze_mapping,
     thaw_value,
 )
+from app.domain.equipment_energy import EnergyRevision
 
 DECIMAL_PATTERN = re.compile(r"^-?[0-9]+(\.[0-9]{1,6})?$")
 
@@ -340,6 +341,11 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "branch_type_id": str(item.branch_type_id),
                     "address": item.address,
                     "area_m2": format_decimal_str(item.area_m2),
+                    **(
+                        {"heated_area_m2": format_decimal_str(item.heated_area_m2)}
+                        if item.heated_area_m2 is not None else {}
+                    ),
+                    **({"placement_type": item.placement_type} if item.placement_type else {}),
                     "floors": item.floors,
                     "weekly_open_hours": format_decimal_str(item.weekly_open_hours),
                     "timezone": item.timezone,
@@ -361,6 +367,20 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "equipment_type_id": str(item.equipment_type_id),
                     "serial_number": item.serial_number,
                     "installed_on": item.installed_on.isoformat() if item.installed_on else None,
+                    **(
+                        {
+                            "energy_history": [
+                                rev.model_dump(mode="json") for rev in item.energy_history
+                            ]
+                        }
+                        if item.energy_history
+                        else {}
+                    ),
+                    **(
+                        {"replaces_equipment_id": str(item.replaces_equipment_id)}
+                        if item.replaces_equipment_id
+                        else {}
+                    ),
                 }
                 for item in snapshot.equipment
             ],
@@ -967,7 +987,7 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
-        optional=frozenset({"network_id", "dataset_code"}),
+        optional=frozenset({"network_id", "dataset_code", "heated_area_m2", "placement_type"}),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -1000,6 +1020,11 @@ def _decode_branch(item: Any) -> BranchRecord:
         branch_type_id=parse_uuid(item["branch_type_id"], "branches.branch_type_id"),
         address=parse_str(item["address"], "branches.address"),
         area_m2=parse_decimal(item["area_m2"], "branches.area_m2"),
+        heated_area_m2=(
+            parse_decimal(item["heated_area_m2"], "branches.heated_area_m2")
+            if "heated_area_m2" in item else None
+        ),
+        placement_type=parse_optional_str(item.get("placement_type"), "branches.placement_type"),
         floors=parse_int(item["floors"], "branches.floors", minimum=1),
         weekly_open_hours=parse_decimal(item["weekly_open_hours"], "branches.weekly_open_hours"),
         timezone=parse_str(item["timezone"], "branches.timezone"),
@@ -1029,6 +1054,7 @@ def _decode_equipment(item: Any) -> EquipmentRecord:
             "installed_on",
         },
         "equipment",
+        optional=frozenset({"energy_history", "replaces_equipment_id"}),
     )
     return EquipmentRecord(
         *base,
@@ -1037,6 +1063,12 @@ def _decode_equipment(item: Any) -> EquipmentRecord:
         equipment_type_id=parse_uuid(item["equipment_type_id"], "equipment.equipment_type_id"),
         serial_number=parse_optional_str(item["serial_number"], "equipment.serial_number"),
         installed_on=parse_optional_date(item["installed_on"], "equipment.installed_on"),
+        energy_history=tuple(
+            EnergyRevision.model_validate(rev) for rev in item.get("energy_history", ())
+        ),
+        replaces_equipment_id=parse_optional_uuid(
+            item.get("replaces_equipment_id"), "equipment.replaces_equipment_id"
+        ),
     )
 
 

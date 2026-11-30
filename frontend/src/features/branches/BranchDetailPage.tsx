@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { ElectricEquipmentForm } from "./ElectricEquipmentForm";
+import { OwnerReceiptComparison } from "../analytics/ReceiptMonthComparison";
 import { useAuth } from "../auth/authContext";
 import { BenefitCalculator } from "../analytics/BenefitCalculator";
 import {
@@ -14,6 +16,7 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
+  archiveBranch,
   canWriteBranches,
   canWriteCustomValues,
   canWriteEquipment,
@@ -30,6 +33,7 @@ import {
   fetchRegions,
   fetchSettlements,
   HEATING_KIND_LABELS,
+  PLACEMENT_LABELS,
   saveBranchCustomValues,
   saveEquipmentCustomValues,
   updateBranch,
@@ -64,6 +68,8 @@ interface BranchEditDraft {
   postal_code: string;
   address: string;
   area_m2: string;
+  heated_area_m2: string;
+  placement_type: keyof typeof PLACEMENT_LABELS | "";
   floors: string;
   weekly_open_hours: string;
   timezone: string;
@@ -98,6 +104,8 @@ function branchToDraft(
     postal_code: branch.postal_code,
     address: branch.address,
     area_m2: branch.area_m2,
+    heated_area_m2: branch.heated_area_m2 ?? "",
+    placement_type: branch.placement_type ?? "",
     floors: String(branch.floors),
     weekly_open_hours: branch.weekly_open_hours,
     timezone: branch.timezone,
@@ -107,6 +115,7 @@ function branchToDraft(
 
 export function BranchDetailPage() {
   const { branchId = "" } = useParams<{ branchId: string }>();
+  const navigate = useNavigate();
   const client = useApiClient();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -117,11 +126,14 @@ export function BranchDetailPage() {
   const [branchDraft, setBranchDraft] = useState<BranchEditDraft | null>(null);
   const [branchSaveError, setBranchSaveError] = useState<string | null>(null);
   const [branchStaleConflict, setBranchStaleConflict] = useState(false);
+  const [isClosingBranch, setIsClosingBranch] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoUploadAttemptRef = useRef(createMutationAttempt());
 
+  const [showExpectation, setShowExpectation] = useState(false);
+  const [energyEditing, setEnergyEditing] = useState<EquipmentSchema | null>(null);
   const [isAddingEquipment, setIsAddingEquipment] = useState(() => searchParams.get("add_equipment") === "1");
   const [newEquipmentName, setNewEquipmentName] = useState("");
   const [newEquipmentTypeId, setNewEquipmentTypeId] = useState("");
@@ -280,6 +292,22 @@ export function BranchDetailPage() {
     },
   });
 
+  const branchArchiveMutation = useMutation({
+    mutationFn: () => archiveBranch(client, branchId, branchEtag),
+    onSuccess: async () => {
+      const scopeKey = [scope.userId, scope.scopeRevision];
+      await queryClient.invalidateQueries({ queryKey: scopeKey, refetchType: "none" });
+      queryClient.removeQueries({ queryKey: [...scopeKey, "branches"] });
+      navigate("/branches", {
+        replace: true,
+        state: { closedBranch: branchData?.postal_code },
+      });
+    },
+  });
+  const archiveError = branchArchiveMutation.error;
+  const archiveErrorCode = archiveError instanceof ApiClientError ? archiveError.code : null;
+  const archiveNeedsReload = archiveError instanceof ApiClientError && archiveError.kind === "precondition";
+
   const handleSaveBranchEdit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -287,6 +315,7 @@ export function BranchDetailPage() {
         return;
       }
       const areaNormalized = branchDraft.area_m2.trim().replace(",", ".");
+      const heatedArea = branchDraft.heated_area_m2.trim().replace(",", ".");
       const floorsNum = Number(branchDraft.floors);
       if (!branchDraft.settlement_id || !branchDraft.branch_type_id) {
         setBranchSaveError("Выберите населённый пункт и тип отделения.");
@@ -300,6 +329,11 @@ export function BranchDetailPage() {
         setBranchSaveError("Проверьте площадь и этажность отделения.");
         return;
       }
+      if (heatedArea && (!Number.isFinite(Number(heatedArea)) || Number(heatedArea) <= 0
+        || Number(heatedArea) > Number(areaNormalized))) {
+        setBranchSaveError("Отапливаемая площадь должна быть больше 0 и не больше общей.");
+        return;
+      }
       setBranchSaveError(null);
       branchPatchMutation.mutate({
         postal_code: branchDraft.postal_code.trim(),
@@ -307,6 +341,8 @@ export function BranchDetailPage() {
         branch_type_id: branchDraft.branch_type_id,
         address: branchDraft.address.trim(),
         area_m2: areaNormalized,
+        heated_area_m2: heatedArea || undefined,
+        placement_type: branchDraft.placement_type || undefined,
         floors: floorsNum,
         weekly_open_hours: branchDraft.weekly_open_hours.trim().replace(",", "."),
         timezone: branchDraft.timezone.trim(),
@@ -528,6 +564,7 @@ export function BranchDetailPage() {
   const region = settlement ? regionsById.get(settlement.region_id) : undefined;
   const branchType = branchTypesById.get(branchData.branch_type_id);
   const canEditBranch = canWriteBranches(user.role_code);
+  const isEngineer = user.role_code === "engineer";
   const canEditEquipment = canWriteEquipment(user.role_code);
   const canEditBranchValues = canWriteCustomValues(user.role_code);
   const canEditEquipmentValues = canWriteCustomValues(user.role_code);
@@ -567,7 +604,7 @@ export function BranchDetailPage() {
             ["maintenance", "Работы и журнал"],
             ["analytics", "Аналитика"],
           ] as const
-        ).map(([tabKey, label]) => (
+        ).filter(([tabKey]) => !isEngineer || tabKey === "passport" || tabKey === "equipment").map(([tabKey, label]) => (
           <button
             key={tabKey}
             type="button"
@@ -591,25 +628,93 @@ export function BranchDetailPage() {
                 Паспорт отделения
               </h2>
               {canEditBranch ? (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    if (isEditingBranch) {
-                      setIsEditingBranch(false);
-                      setBranchDraft(null);
-                      setBranchSaveError(null);
-                      setBranchStaleConflict(false);
-                    } else {
-                      setBranchDraft(branchToDraft(branchData, settlementRegionMap));
-                      setIsEditingBranch(true);
-                    }
-                  }}
-                >
-                  {isEditingBranch ? "Отменить редактирование" : "Редактировать паспорт"}
-                </button>
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={isClosingBranch}
+                    onClick={() => {
+                      if (isEditingBranch) {
+                        setIsEditingBranch(false);
+                        setBranchDraft(null);
+                        setBranchSaveError(null);
+                        setBranchStaleConflict(false);
+                      } else {
+                        setBranchDraft(branchToDraft(branchData, settlementRegionMap));
+                        setIsEditingBranch(true);
+                      }
+                    }}
+                  >
+                    {isEditingBranch ? "Отменить редактирование" : "Редактировать паспорт"}
+                  </button>
+                  {!isEditingBranch && !isClosingBranch ? (
+                    <button className="danger-button" type="button" onClick={() => setIsClosingBranch(true)}>
+                      Закрыть ОПС
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
+
+            {canEditBranch && isClosingBranch ? (
+              <div className="alert-box alert-warning" role="group" aria-labelledby="close-branch-heading">
+                <strong id="close-branch-heading">Закрыть ОПС {branchData.postal_code}?</strong>
+                <p>Отделение исчезнет из списка действующих ОПС. Паспорт и история сохранятся в архиве.</p>
+                {archiveError ? (
+                  <div role="alert">
+                    <p>{archiveNeedsReload
+                      ? "Паспорт обновился. Загрузите актуальную версию перед закрытием."
+                      : archiveError instanceof ApiClientError
+                        ? archiveError.message
+                        : "Не удалось закрыть ОПС."}</p>
+                    {archiveErrorCode === "BRANCH_HAS_ACTIVE_METERS" ? (
+                      <Link className="table-link" to={`/readings?branch_id=${branchId}`}>Перейти к приборам учёта</Link>
+                    ) : null}
+                    {archiveErrorCode === "BRANCH_HAS_ACTIVE_TASKS" ? (
+                      <Link className="table-link" to={`/maintenance?branch_id=${branchId}`}>Перейти к регламентным работам</Link>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="button-row">
+                  {archiveNeedsReload ? (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={branchQuery.isFetching}
+                      onClick={async () => {
+                        const refreshed = await branchQuery.refetch();
+                        if (refreshed.isSuccess) {
+                          branchArchiveMutation.reset();
+                          setIsClosingBranch(false);
+                        }
+                      }}
+                    >
+                      Загрузить актуальный паспорт
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="danger-button"
+                      disabled={branchArchiveMutation.isPending}
+                      onClick={() => branchArchiveMutation.mutate()}
+                    >
+                      {branchArchiveMutation.isPending ? "Закрываем ОПС…" : "Подтвердить закрытие"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={branchArchiveMutation.isPending}
+                    onClick={() => {
+                      branchArchiveMutation.reset();
+                      setIsClosingBranch(false);
+                    }}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             {!isEditingBranch || !branchDraft ? (
               <dl className="info-grid">
@@ -636,6 +741,14 @@ export function BranchDetailPage() {
                 <div className="info-item">
                   <dt>Площадь</dt>
                   <dd>{branchData.area_m2} м²</dd>
+                </div>
+                <div className="info-item">
+                  <dt>Отапливаемая площадь</dt>
+                  <dd>{branchData.heated_area_m2 == null ? "—" : `${branchData.heated_area_m2} м²`}</dd>
+                </div>
+                <div className="info-item">
+                  <dt>Размещение</dt>
+                  <dd>{branchData.placement_type ? PLACEMENT_LABELS[branchData.placement_type] : "—"}</dd>
                 </div>
                 <div className="info-item">
                   <dt>Этажность</dt>
@@ -666,6 +779,27 @@ export function BranchDetailPage() {
             ) : (
               <form onSubmit={handleSaveBranchEdit} noValidate>
                 <div className="form-grid">
+                  <div className="field-group">
+                    <label className="field-label">Отапливаемая площадь, м²
+                      <input className="field-input" inputMode="decimal" value={branchDraft.heated_area_m2}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          setBranchDraft((prev) => prev ? { ...prev, heated_area_m2: val } : prev);
+                        }} />
+                    </label>
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">Размещение
+                      <select className="field-select" value={branchDraft.placement_type}
+                        onChange={(event) => {
+                          const val = event.target.value as BranchEditDraft["placement_type"];
+                          setBranchDraft((prev) => prev ? { ...prev, placement_type: val } : prev);
+                        }}>
+                        <option value="">Выберите размещение</option>
+                        {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                      </select>
+                    </label>
+                  </div>
                   <div className="field-group">
                     <label htmlFor="edit-region" className="field-label">
                       Регион
@@ -972,20 +1106,29 @@ export function BranchDetailPage() {
               <h2 id="equipment-heading" className="card-title">
                 Оборудование отделения ({equipmentItems.length})
               </h2>
-              {canEditEquipment ? (
+              {canEditEquipment || isEngineer ? (
                 <button
                   type="button"
                   className="action-button"
                   onClick={() => {
+                    setEnergyEditing(null);
                     setIsAddingEquipment((prev) => !prev);
                     setEquipmentFormError(null);
                   }}
                 >
-                  {isAddingEquipment ? "Скрыть форму" : "Добавить оборудование"}
+                  {isAddingEquipment ? "Скрыть форму" : isEngineer ? "Добавить электрооборудование" : "Добавить оборудование"}
                 </button>
               ) : null}
             </div>
 
+            {isAddingEquipment && isEngineer ? (
+              <ElectricEquipmentForm key={branchId} branchId={branchId} scope={scope}
+                types={equipmentTypes} equipment={equipmentItems} onClose={() => setIsAddingEquipment(false)} />
+            ) : null}
+            {energyEditing && isEngineer ? (
+              <ElectricEquipmentForm key={energyEditing.id} branchId={branchId} scope={scope}
+                types={equipmentTypes} equipment={equipmentItems} editing={energyEditing} onClose={() => setEnergyEditing(null)} />
+            ) : null}
             {isAddingEquipment && canEditEquipment ? (
               <form
                 onSubmit={(event) => {
@@ -1138,8 +1281,13 @@ export function BranchDetailPage() {
                       const eqType = equipmentTypesById.get(item.equipment_type_id);
                       const isSelected = selectedEquipment?.id === item.id;
                       return (
-                        <tr key={item.id}>
-                          <td className="wrap-text">{item.name}</td>
+                        <tr key={item.id} id={`equipment-${item.id}`}>
+                          <td className="wrap-text">{item.name}
+                            {item.energy_history?.length ? <div className="meta-note">
+                              {item.energy_history.at(-1)?.profile.power_w} Вт × {item.energy_history.at(-1)?.profile.quantity}
+                              {item.energy_history.at(-1)?.profile.retired_on ? ` · вывод ${item.energy_history.at(-1)?.profile.retired_on}` : ""}
+                            </div> : null}
+                          </td>
                           <td>{eqType ? eqType.name : "Не указан"}</td>
                           <td>{item.serial_number ?? "Не указан"}</td>
                           <td>{item.installed_on ?? "Не указана"}</td>
@@ -1168,7 +1316,15 @@ export function BranchDetailPage() {
                             >
                               {isSelected ? "Свернуть" : "Карточка / параметры"}
                             </button>
-                            {canEditEquipment ? (
+                            {isEngineer ? (
+                              <button type="button" className="secondary-button" onClick={() => {
+                                setIsAddingEquipment(false);
+                                setEnergyEditing(item);
+                              }}>
+                                Энергетические параметры
+                              </button>
+                            ) : null}
+                            {canEditEquipment && !item.energy_history?.length ? (
                               <button
                                 type="button"
                                 className="danger-button"
@@ -1214,9 +1370,15 @@ export function BranchDetailPage() {
             ) : null}
           </section>
 
+          {user.role_code === "network_owner" ? (
+            <details className="surface-card" onToggle={(event) => setShowExpectation(event.currentTarget.open)}>
+              <summary>Ожидаемый расход ресурсов</summary>
+              {showExpectation ? <OwnerReceiptComparison branchId={branchId} scope={scope} /> : null}
+            </details>
+          ) : null}
           {selectedEquipment && equipmentEditDraft ? (
             <div>
-              {canEditEquipment ? (
+              {canEditEquipment && !selectedEquipment.energy_history?.length ? (
                 <section className="surface-card" aria-labelledby="edit-eq-heading">
                   <h2 id="edit-eq-heading" className="card-title">
                     Редактирование оборудования: {selectedEquipment.name}

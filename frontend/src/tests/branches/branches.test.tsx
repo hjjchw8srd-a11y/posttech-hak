@@ -121,6 +121,7 @@ const EQUIPMENT_1: EquipmentSchema = {
   equipment_type_id: EQUIPMENT_TYPE_BOILER.id,
   serial_number: "SN-100",
   installed_on: "2024-05-12",
+  energy_history: [],
 };
 
 const BRANCH_CUSTOM_FIELDS: CustomFieldSchema[] = [
@@ -579,6 +580,75 @@ function setupCommonHandlers(
 }
 
 describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
+  it("closes a branch only after confirmation, using the latest passport version", async () => {
+    setupCommonHandlers(REG_MANAGER_USER);
+    let version = BRANCH_1.version;
+    let closed = false;
+    const seenVersions: Array<string | null> = [];
+    server.use(
+      http.get("/api/v1/branches/:id", () => HttpResponse.json(
+        { ...BRANCH_1, version }, { headers: { ETag: `"${version}"` } },
+      )),
+      http.get("/api/v1/branches", () => HttpResponse.json({
+        items: closed ? [] : [BRANCH_1], total: closed ? 0 : 1, limit: 20, offset: 0, revision: 2,
+      })),
+      http.delete(`/api/v1/branches/${BRANCH_1.id}`, ({ request }) => {
+        const etag = request.headers.get("If-Match");
+        seenVersions.push(etag);
+        if (etag !== `"${version}"`) {
+          return HttpResponse.json({
+            error: {
+              code: "STALE_VERSION", message: "Версия отделения устарела.", details: [],
+              request_id: "00000000-0000-4000-8000-000000000412",
+            },
+          }, { status: 412 });
+        }
+        closed = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await user.click(await screen.findByRole("button", { name: "Закрыть ОПС" }));
+    const confirmation = screen.getByRole("group", { name: "Закрыть ОПС 170000?" });
+    await user.click(within(confirmation).getByRole("button", { name: "Отмена" }));
+    expect(seenVersions).toEqual([]);
+
+    version++;
+    await user.click(screen.getByRole("button", { name: "Закрыть ОПС" }));
+    await user.click(screen.getByRole("button", { name: "Подтвердить закрытие" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Паспорт обновился");
+    await user.click(screen.getByRole("button", { name: "Загрузить актуальный паспорт" }));
+    await user.click(await screen.findByRole("button", { name: "Закрыть ОПС" }));
+    await user.click(screen.getByRole("button", { name: "Подтвердить закрытие" }));
+
+    expect(await screen.findByText("ОПС 170000 закрыто.")).toBeInTheDocument();
+    expect(await screen.findByText("Отделения не найдены")).toBeInTheDocument();
+    expect(seenVersions).toEqual([`"${BRANCH_1.version}"`, `"${version}"`]);
+  });
+
+  it.each([
+    ["BRANCH_HAS_ACTIVE_METERS", "Перейти к приборам учёта", "/readings"],
+    ["BRANCH_HAS_ACTIVE_TASKS", "Перейти к регламентным работам", "/maintenance"],
+  ])("links to the prerequisite when closure is blocked by %s", async (code, label, path) => {
+    setupCommonHandlers(REG_MANAGER_USER);
+    server.use(http.delete(`/api/v1/branches/${BRANCH_1.id}`, () => HttpResponse.json({
+      error: {
+        code, message: "Устраните причину перед закрытием.", details: [],
+        request_id: "00000000-0000-4000-8000-000000000409",
+      },
+    }, { status: 409 })));
+
+    const user = userEvent.setup();
+    renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await user.click(await screen.findByRole("button", { name: "Закрыть ОПС" }));
+    await user.click(screen.getByRole("button", { name: "Подтвердить закрытие" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Устраните причину перед закрытием.");
+    expect(within(alert).getByRole("link", { name: label })).toHaveAttribute("href", `${path}?branch_id=${BRANCH_1.id}`);
+  });
+
   it.each([false, true])("assigns and clears responsibility with a current version, stale first: %s", async (staleFirst) => {
     setupCommonHandlers(REG_MANAGER_USER);
     let branch = { ...BRANCH_1, responsible_user_ids: [] as string[] };
@@ -658,6 +728,14 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     await user.type(screen.getByLabelText("Почтовый индекс *"), "180000");
     await user.type(screen.getByLabelText("Адрес *"), "г. Псков, Октябрьский пр-т, 5");
     await user.type(screen.getByLabelText("Площадь, м² *"), "95");
+    await user.click(screen.getByRole("button", { name: "Создать отделение" }));
+    expect(screen.getByText("Укажите отапливаемую площадь больше 0 и не больше общей.")).toBeInTheDocument();
+    expect(screen.getByText("Выберите размещение отделения.")).toBeInTheDocument();
+    expect(state.createdBranchPayloads).toHaveLength(0);
+    await user.type(screen.getByLabelText("Отапливаемая площадь, м² *"), "80");
+    await user.selectOptions(screen.getByLabelText("Размещение *"), "embedded");
+    await user.type(screen.getByLabelText("Этажей *"), "1");
+    await user.selectOptions(screen.getByLabelText("Отопление *"), "central");
 
     await user.click(screen.getByRole("button", { name: "Создать отделение" }));
     expect(await screen.findByText("Обязательное поле.")).toBeInTheDocument();
@@ -667,6 +745,9 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     await user.type(screen.getByLabelText("Примечание по зданию *"), "Охраняемый двор");
     await user.click(screen.getByRole("button", { name: "Создать отделение" }));
     expect(await screen.findByRole("link", { name: "180000" })).toBeInTheDocument();
+    expect(state.createdBranchPayloads[0]).toMatchObject({
+      heated_area_m2: "80", placement_type: "embedded", weekly_open_hours: "45",
+    });
     expect(state.createdBranchPayloads[0]?.custom_values).toEqual([
       { definition_id: BRANCH_CUSTOM_FIELDS[0]!.id, value: "Охраняемый двор" },
     ]);
@@ -887,6 +968,8 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     cleanup();
     setupCommonHandlers(EMPLOYEE_USER);
     renderBranchesApp([`/branches/${BRANCH_1.id}`]);
+    await screen.findByRole("heading", { name: "Паспорт отделения" });
+    expect(screen.queryByRole("button", { name: "Закрыть ОПС" })).not.toBeInTheDocument();
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Оборудование" }));
     await screen.findByRole("button", { name: "Карточка / параметры" });
     expect(screen.queryByRole("button", { name: /Удалить оборудование:/ })).not.toBeInTheDocument();

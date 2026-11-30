@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     dataset_index: Path | None = None
     forecast_python: Path | None = None
     forecast_features_dir: Path | None = None
+    receipt_tesseract: Path | None = None
+    receipt_tessdata: Path | None = None
     ops_metadata_runtime: bool = False
     ops_metadata_dsn: SecretStr | None = None
     media_dir: Path | None = None

@@ -136,6 +136,11 @@ def get_benefit(
             code = base.branch_codes.get(branch_id)
             if code not in allowed:
                 raise NotFoundError("BRANCH_NOT_FOUND", "Отделение не найдено.")
+            if branch_id in base.collections.get("branches", {}):
+                raise ValidationDomainError(
+                    "FORECAST_INPUTS_UNAVAILABLE",
+                    "Для дополнительных синтетических ОПС нет сохранённого прогноза.",
+                )
             if not "2023-01" <= month <= "2025-12":
                 raise ValidationDomainError("INVALID_DEMO_PERIOD", "Месяц вне данных 2023–2025.")
             return BenefitListDTO(

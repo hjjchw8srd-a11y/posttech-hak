@@ -1003,6 +1003,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/branches/{branch_id}/electricity-expectation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Electricity Expectation */
+        get: operations["getElectricityExpectation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/equipment-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Equipment Month */
+        post: operations["previewEquipmentMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipt-expectation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipt Expectation */
+        get: operations["getReceiptExpectation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch_id}/receipts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Branch Receipt */
+        post: operations["previewBranchReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1134,7 +1202,7 @@ export interface components {
             archived_at: string | null;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
@@ -1146,7 +1214,7 @@ export interface components {
         UserCreate: {
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             branch_ids: string[];
             region_ids: string[];
             active: boolean;
@@ -1154,7 +1222,7 @@ export interface components {
         UserPatch: {
             display_name?: string;
             /** @enum {string} */
-            role_code?: "employee" | "network_owner";
+            role_code?: "employee" | "engineer" | "network_owner";
             branch_ids?: string[];
             region_ids?: string[];
             active?: boolean;
@@ -1357,6 +1425,10 @@ export interface components {
             photo_ids: string[];
             /** Dataset Code */
             dataset_code?: string | null;
+            /** Heated Area M2 */
+            heated_area_m2?: string | null;
+            /** Placement Type */
+            placement_type?: ("embedded" | "detached") | null;
         };
         BranchCreate: {
             postal_code: string;
@@ -1374,6 +1446,13 @@ export interface components {
             /** @enum {string} */
             heating_kind: "central" | "gas" | "electric" | "other";
             custom_values?: components["schemas"]["CustomValue"][];
+            /** Heated Area M2 */
+            heated_area_m2: string;
+            /**
+             * Placement Type
+             * @enum {string}
+             */
+            placement_type: "embedded" | "detached";
         };
         BranchPatch: {
             postal_code?: string;
@@ -1391,6 +1470,10 @@ export interface components {
             /** @enum {string} */
             heating_kind?: "central" | "gas" | "electric" | "other";
             custom_values?: components["schemas"]["CustomValue"][];
+            /** Heated Area M2 */
+            heated_area_m2?: string | null;
+            /** Placement Type */
+            placement_type?: ("embedded" | "detached") | null;
         };
         BranchList: {
             items: components["schemas"]["Branch"][];
@@ -1415,6 +1498,13 @@ export interface components {
             equipment_type_id: string;
             serial_number: string | null;
             installed_on: string | null;
+            /**
+             * Energy History
+             * @default []
+             */
+            energy_history: components["schemas"]["EnergyRevision"][];
+            /** Replaces Equipment Id */
+            replaces_equipment_id?: string | null;
         };
         EquipmentCreate: {
             /** Format: uuid */
@@ -1425,6 +1515,9 @@ export interface components {
             serial_number: string | null;
             installed_on: string | null;
             custom_values?: components["schemas"]["CustomValue"][];
+            energy?: components["schemas"]["EnergyProfile-Input"] | null;
+            /** Replaces Equipment Id */
+            replaces_equipment_id?: string | null;
         };
         EquipmentPatch: {
             name?: string;
@@ -1433,6 +1526,7 @@ export interface components {
             serial_number?: string | null;
             installed_on?: string | null;
             custom_values?: components["schemas"]["CustomValue"][];
+            energy?: components["schemas"]["EnergyProfile-Input"] | null;
         };
         EquipmentList: {
             items: components["schemas"]["Equipment"][];
@@ -1938,7 +2032,7 @@ export interface components {
             id: string;
             display_name: string;
             /** @enum {string} */
-            role_code: "employee" | "network_owner";
+            role_code: "employee" | "engineer" | "network_owner";
             scope_label: string;
         };
         DemoUsers: {
@@ -2293,6 +2387,241 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ElectricityExpectationDTO */
+        ElectricityExpectationDTO: {
+            /** Peer Count */
+            peer_count?: number | null;
+            /** Peer Month */
+            peer_month?: string | null;
+            /**
+             * Peer Relaxed
+             * @default false
+             */
+            peer_relaxed: boolean;
+            /** Deviation Pct */
+            deviation_pct?: string | null;
+            /** Month */
+            month: string;
+            /** Equipment Kwh */
+            equipment_kwh: string;
+            /** Power Kw */
+            power_kw: {
+                [key: string]: string | null;
+            };
+            /** Power Change Kw */
+            power_change_kw: {
+                [key: string]: string;
+            };
+            /** Curtain Installed */
+            curtain_installed: boolean | null;
+            /** Led Share Needs Review */
+            led_share_needs_review: boolean;
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentContributionDTO"][];
+            /** Dataset Forecast Quantity */
+            dataset_forecast_quantity?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+            /** Actual Quantity */
+            actual_quantity?: string | null;
+            /** Deviation Kwh */
+            deviation_kwh?: string | null;
+            /** Calculated On */
+            calculated_on?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EnergyProfile */
+        "EnergyProfile-Input": {
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Power W */
+            power_w: number | string;
+            /** Quantity */
+            quantity: number;
+            /** Load Percent */
+            load_percent: number | string;
+            /**
+             * Schedule Mode
+             * @enum {string}
+             */
+            schedule_mode: "branch" | "continuous" | "custom";
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /** Hours Per Day */
+            hours_per_day?: number | string | null;
+            /** Included In Baseline */
+            included_in_baseline: boolean;
+            /** Retired On */
+            retired_on?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Inventory Number */
+            inventory_number?: string | null;
+        };
+        /** EnergyProfile */
+        "EnergyProfile-Output": {
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Power W */
+            power_w: string;
+            /** Quantity */
+            quantity: number;
+            /** Load Percent */
+            load_percent: string;
+            /**
+             * Schedule Mode
+             * @enum {string}
+             */
+            schedule_mode: "branch" | "continuous" | "custom";
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /** Hours Per Day */
+            hours_per_day?: string | null;
+            /** Included In Baseline */
+            included_in_baseline: boolean;
+            /** Retired On */
+            retired_on?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Inventory Number */
+            inventory_number?: string | null;
+        };
+        /** EnergyRevision */
+        EnergyRevision: {
+            profile: components["schemas"]["EnergyProfile-Output"];
+            /**
+             * Feature
+             * @enum {string}
+             */
+            feature: "installed_equipment_kw" | "lighting_kw" | "electric_heater_power_kw" | "curtain_power_kw";
+            /** Hours By Weekday */
+            hours_by_weekday: string[];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+        };
+        /** EquipmentContributionDTO */
+        EquipmentContributionDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kwh */
+            kwh: string;
+        };
+        /** EquipmentMonthDTO */
+        EquipmentMonthDTO: {
+            /** Month */
+            month: string;
+            /** Equipment Kwh */
+            equipment_kwh: string;
+            /** Power Kw */
+            power_kw: {
+                [key: string]: string | null;
+            };
+            /** Power Change Kw */
+            power_change_kw: {
+                [key: string]: string;
+            };
+            /** Curtain Installed */
+            curtain_installed: boolean | null;
+            /** Led Share Needs Review */
+            led_share_needs_review: boolean;
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentContributionDTO"][];
+        };
+        /** ReceiptExpectationDTO */
+        ReceiptExpectationDTO: {
+            /** Peer Count */
+            peer_count?: number | null;
+            /** Peer Month */
+            peer_month?: string | null;
+            /**
+             * Peer Relaxed
+             * @default false
+             */
+            peer_relaxed: boolean;
+            /** Deviation Pct */
+            deviation_pct?: string | null;
+            /** Month */
+            month: string;
+            /** Unit */
+            unit: string;
+            /** Dataset Forecast Quantity */
+            dataset_forecast_quantity?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+            /** Actual Quantity */
+            actual_quantity?: string | null;
+            /** Deviation Quantity */
+            deviation_quantity?: string | null;
+            /** Calculated On */
+            calculated_on?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ReceiptPreviewDTO */
+        ReceiptPreviewDTO: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "xlsx" | "pdf_text" | "ocr";
+            /** Branch Postal Code */
+            branch_postal_code: string;
+            /** Resource Type Id */
+            resource_type_id: string | null;
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["ReceiptPreviewFieldDTO"];
+            };
+            /** Image Base64 */
+            image_base64?: string | null;
+        };
+        /** ReceiptPreviewFieldDTO */
+        ReceiptPreviewFieldDTO: {
+            /** Value */
+            value: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "review" | "missing";
+            /** Message */
+            message?: string | null;
+        };
+        /** Body_previewBranchReceipt */
+        Body_previewBranchReceipt: {
+            /** File */
+            file: string;
         };
     };
     responses: never;
@@ -16427,6 +16756,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getElectricityExpectation: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectricityExpectationDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewEquipmentMonth: {
+        parameters: {
+            query: {
+                month: string;
+                equipment_type_id: string;
+                replaces_equipment_id?: string | null;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnergyProfile-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentMonthDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getReceiptExpectation: {
+        parameters: {
+            query: {
+                resource_type_id: string;
+                month: string;
+            };
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptExpectationDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewBranchReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_previewBranchReceipt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptPreviewDTO"];
+                };
+            };
+            /** @description Ошибка HTTP 400 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 403 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 413 */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 415 */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка HTTP 429 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

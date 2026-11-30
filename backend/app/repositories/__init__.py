@@ -191,8 +191,13 @@ def allow_user(
         or entity.id == scope.user_id
         or (
             scope.network_id is not None
-            and entity.role_code == RoleCode.EMPLOYEE
-            and entity.primary_branch_id in scope.allowed_branch_ids
+            and (
+                (
+                    entity.role_code == RoleCode.EMPLOYEE
+                    and entity.primary_branch_id in scope.allowed_branch_ids
+                )
+                or (entity.role_code == RoleCode.ENGINEER and entity.network_id == scope.network_id)
+            )
         )
     )
 

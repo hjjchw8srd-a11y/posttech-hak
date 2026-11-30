@@ -25,6 +25,7 @@ class PermissionAction(StrEnum):
     PHOTO_WRITE = "photo:write"
     EQUIPMENT_READ = "equipment:read"
     EQUIPMENT_WRITE = "equipment:write"
+    ENERGY_EQUIPMENT_WRITE = "energy_equipment:write"
     METER_READ = "meter:read"
     METER_WRITE = "meter:write"
     TARIFF_READ = "tariff:read"
@@ -34,6 +35,7 @@ class PermissionAction(StrEnum):
     VISITOR_READ = "visitor:read"
     VISITOR_WRITE = "visitor:write"
     IMPORT_WRITE = "import:write"
+    RECEIPT_READ = "receipt:read"
     TASK_READ = "task:read"
     TASK_WRITE = "task:write"
     TASK_COMPLETE = "task:complete"
@@ -59,6 +61,7 @@ class PermissionAction(StrEnum):
 ALL_AUTHENTICATED_READ = frozenset(
     {
         PermissionAction.BRANCH_READ,
+        PermissionAction.RECEIPT_READ,
         PermissionAction.PHOTO_READ,
         PermissionAction.EQUIPMENT_READ,
         PermissionAction.METER_READ,
@@ -88,6 +91,19 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
             PermissionAction.IMPORT_WRITE,
             PermissionAction.TASK_COMPLETE,
             PermissionAction.LOG_APPEND,
+        }
+    ),
+    RoleCode.ENGINEER: frozenset(
+        {
+            PermissionAction.BRANCH_READ,
+            PermissionAction.PHOTO_READ,
+            PermissionAction.EQUIPMENT_READ,
+            PermissionAction.EQUIPMENT_WRITE,
+            PermissionAction.ENERGY_EQUIPMENT_WRITE,
+            PermissionAction.CATALOG_READ,
+            PermissionAction.CUSTOM_FIELD_DEF_READ,
+            PermissionAction.CUSTOM_VALUE_READ,
+            PermissionAction.USER_ME_READ,
         }
     ),
     RoleCode.NETWORK_OWNER: ALL_AUTHENTICATED_READ
@@ -216,6 +232,8 @@ def build_scope_label(user: UserRecord, snapshot: ReadSnapshot) -> str:
         return next(
             (item.name for item in snapshot.networks if item.id == user.network_id), "Сеть ОПС"
         )
+    if user.role_code == RoleCode.ENGINEER:
+        return f"Назначенные ОПС ({len(build_access_scope(user, snapshot).allowed_branch_ids)})"
     branch = next((item for item in snapshot.branches if item.id == user.primary_branch_id), None)
     if branch is None:
         return "Отделение"

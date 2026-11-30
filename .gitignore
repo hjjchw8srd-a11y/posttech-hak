@@ -23,3 +23,5 @@ data/dataset-2.1.zip
 data/media/*
 !data/media/.gitkeep
 *.log
+
+data/*.forecasts.sqlite3

@@ -1,6 +1,8 @@
 from datetime import datetime
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from pytest import MonkeyPatch
 
 from app.config import Settings
 from app.domain.common import RoleCode
@@ -9,6 +11,47 @@ from app.seed.generator import build_seed_snapshot
 from app.storage.json_uow import JsonUnitOfWork
 
 ORIGIN = {"Origin": "http://127.0.0.1:5173"}
+
+
+def test_water_receipt_compares_historical_month_and_reports_missing_inputs(
+    test_settings: Settings, monkeypatch: MonkeyPatch,
+) -> None:
+    clock = SimpleNamespace(now=lambda: datetime.fromisoformat("2026-11-29T12:00:00Z"))
+    assert test_settings.state_file is not None
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
+    JsonUnitOfWork(test_settings.state_file, clock=clock).write_initial_snapshot(snapshot)
+    app = create_app(test_settings)
+    app.state.clock = clock
+    resource = next(item for item in snapshot.resource_types if item.code == "water")
+    employee = next(item for item in snapshot.users if item.role_code == RoleCode.EMPLOYEE)
+    base = f"/api/v1/branches/{employee.primary_branch_id}"
+    archive = {"months": {"2026-09": {"water": {"forecast": "22.5"}}}}
+    monkeypatch.setattr(JsonUnitOfWork, "dataset_base", property(
+        lambda _: SimpleNamespace(branch_view=lambda _: archive),
+    ))
+
+    with TestClient(app) as client:
+        assert client.post(
+            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": str(employee.id)},
+        ).status_code == 200
+        comparison = f"{base}/receipt-expectation?resource_type_id={resource.id}"
+        for month, actual in (("2026-09", "30"), ("2026-10", "18")):
+            saved = client.put(
+                f"{base}/receipts/{resource.id}", headers=ORIGIN, params={"month": month},
+                json={"quantity": actual},
+            )
+            assert saved.status_code == 200, saved.text
+        september = client.get(f"{comparison}&month=2026-09").json()
+        assert (september["month"], september["quantity"], september["actual_quantity"]) == (
+            "2026-09", "22.5", "30",
+        )
+        assert september["deviation_quantity"] == "7.5"
+        assert september["source"] == "dataset_forecast"
+
+        october = client.get(f"{comparison}&month=2026-10").json()
+        assert october["actual_quantity"] == "18"
+        assert october["deviation_quantity"] is None
+        assert october["reason"] == "features_unavailable"
 
 
 def test_receipt_confirmation_is_scoped_versioned_and_durable(test_settings: Settings) -> None:

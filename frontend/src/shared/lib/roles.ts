@@ -22,6 +22,7 @@ export interface NavItemConfig {
 
 export const ROLE_LABELS: Readonly<Record<RoleCode, string>> = {
   employee: "Сотрудник отделения",
+  engineer: "Инженер",
   network_owner: "Владелец сети ОПС",
 };
 
@@ -42,6 +43,7 @@ const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
   employee: STANDARD_USER_SECTIONS,
+  engineer: new Set<AppSectionKey>(["branches"]),
   network_owner: ADMIN_SECTIONS,
 };
 
@@ -112,5 +114,5 @@ export function formatUserScopeSummary(user: UserSchema): string {
   if (user.role_code === "network_owner") {
     return "Своя сеть ОПС";
   }
-  return "Назначенное отделение";
+  return user.role_code === "engineer" ? "Назначенные отделения" : "Назначенное отделение";
 }

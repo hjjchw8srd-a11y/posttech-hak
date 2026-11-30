@@ -22,7 +22,10 @@ export function ResourcesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const branchIdFilter = searchParams.get("branch_id") ?? "";
-  const [activeTab, setActiveTab] = useState<ResourcesTabKey>("readings");
+  const [activeTab, setActiveTab] = useState<ResourcesTabKey>(() =>
+    searchParams.get("tab") === "visitors" ? "visitors" : "readings",
+  );
+  const monthParam = searchParams.get("month") ?? "";
 
   const scope = useMemo(
     () => ({
@@ -163,6 +166,7 @@ export function ResourcesPage() {
               scope={scope}
               roleCode={user.role_code}
               branchIdFilter={branchIdFilter}
+              initialVisitorMonth={/^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : undefined}
               branches={branches}
               branchesById={branchesById}
               resourceTypes={resourceTypes}

@@ -7,6 +7,8 @@ from types import MappingProxyType
 from typing import Any, Literal
 from uuid import UUID
 
+from app.domain.equipment_energy import EnergyRevision
+
 
 class DomainError(Exception):
     def __init__(self, code: str, message: str) -> None:
@@ -53,6 +55,7 @@ class SnapshotQuotaExceededError(DomainError):
 
 class RoleCode(StrEnum):
     EMPLOYEE = "employee"
+    ENGINEER = "engineer"
     NETWORK_OWNER = "network_owner"
 
 
@@ -325,6 +328,8 @@ class BranchRecord:
     photo_ids: tuple[UUID, ...]
     network_id: UUID | None = None
     dataset_code: str | None = None
+    heated_area_m2: Decimal | None = None
+    placement_type: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))
@@ -344,6 +349,8 @@ class EquipmentRecord:
     equipment_type_id: UUID
     serial_number: str | None
     installed_on: date | None
+    energy_history: tuple[EnergyRevision, ...] = ()
+    replaces_equipment_id: UUID | None = None
 
 
 @dataclass(frozen=True)

@@ -32,6 +32,7 @@ import {
   QUALITY_TONES,
   UNIT_LABELS,
 } from "./analyticsApi";
+import { useBranchDataset } from "./branchDataset";
 import { RecommendationCard } from "./RecommendationCard";
 
 type AnalyticsTabKey = "consumption" | "anomalies" | "recommendations";
@@ -68,7 +69,7 @@ export function AnalyticsPage() {
   }, []);
 
   const activeTab = parseAnalyticsTab(searchParams.get("tab"));
-  const monthParam = searchParams.get("month") ?? DEFAULT_ANALYTICS_MONTH;
+  const requestedMonth = searchParams.get("month");
   const regionParam = searchParams.get("region_id") ?? "";
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
@@ -77,8 +78,6 @@ export function AnalyticsPage() {
   const sortParam = searchParams.get("sort") ?? defaultSortForTab(activeTab);
   const rawPage = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-
-  const isMonthValid = isValidIsoMonth(monthParam);
 
   const scope = useMemo(
     () => ({
@@ -118,6 +117,13 @@ export function AnalyticsPage() {
     [settlementsQuery.data?.items],
   );
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
+  const datasetBranchId = branches.find((branch) => branch.dataset_code)?.id;
+  const datasetCalendar = useBranchDataset(datasetBranchId);
+  const latestDatasetMonth = datasetCalendar.data?.months.at(-1);
+  const resolvingDefaultMonth = requestedMonth === null &&
+    (branchesQuery.isPending || (Boolean(datasetBranchId) && datasetCalendar.isPending));
+  const monthParam = requestedMonth ?? latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
+  const isMonthValid = isValidIsoMonth(monthParam);
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
     [resourceTypesQuery.data?.items],
@@ -200,7 +206,7 @@ export function AnalyticsPage() {
     ],
   );
 
-  const canRunQuery = Boolean(user) && isMonthValid && !isStaleSettlementMismatch;
+  const canRunQuery = Boolean(user) && isMonthValid && !isStaleSettlementMismatch && !resolvingDefaultMonth;
 
   const consumptionQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-consumption", listQueryFilters),
@@ -388,10 +394,10 @@ export function AnalyticsPage() {
               id="analytics-month"
               type="month"
               className="field-input"
-              value={monthParam}
+              value={resolvingDefaultMonth ? "" : monthParam}
               onChange={(event) => {
                 updateParams({
-                  month: event.target.value || DEFAULT_ANALYTICS_MONTH,
+                  month: event.target.value || null,
                   page: "1",
                 });
               }}
@@ -540,6 +546,21 @@ export function AnalyticsPage() {
           </div>
         </div>
       </section>
+
+      {isMonthValid && latestDatasetMonth && monthParam > latestDatasetMonth ? (
+        <div className="alert-box alert-warning" role="status">
+          <span>Последний месяц с показаниями в поставке — {latestDatasetMonth}. Для расчёта за более поздние месяцы нужны внесённые показания.</span>
+          <div className="state-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => updateParams({ month: latestDatasetMonth, page: "1" })}
+            >
+              Открыть последний месяц датасета
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">

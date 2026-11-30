@@ -317,6 +317,10 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await page.locator("#create-postal-code").fill("887766");
     await page.locator("#create-address").fill("ул. Перезапуска, 88");
     await page.locator("#create-area").fill("140");
+    await page.locator("#create-heated-area").fill("110");
+    await page.locator("#create-placement").selectOption("embedded");
+    await page.locator("#create-floors").fill("1");
+    await page.locator("#create-heating").selectOption("central");
     const branchForm = page.locator("section[aria-labelledby='create-branch-heading']");
     const thermostatSelect = branchForm.getByLabel("Установлен регулятор отопления", { exact: false });
     await expect(thermostatSelect).toBeVisible();

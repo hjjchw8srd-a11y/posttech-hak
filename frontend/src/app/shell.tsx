@@ -106,7 +106,7 @@ export function AppShell() {
             </span>
           </div>
 
-          <NotificationsPanel user={user} />
+          {user.role_code !== "engineer" ? <NotificationsPanel user={user} /> : null}
 
           <button
             type="button"

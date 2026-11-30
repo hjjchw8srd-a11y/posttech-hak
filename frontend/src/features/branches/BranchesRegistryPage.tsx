@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router";
+import { Link, useLocation, useSearchParams, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { ApiClientError, createMutationAttempt } from "../../shared/api/client";
@@ -19,6 +19,7 @@ import {
   fetchRegions,
   fetchSettlements,
   HEATING_KIND_LABELS,
+  PLACEMENT_LABELS,
   type BranchCreateSchema,
   type HeatingKind,
 } from "./branchesApi";
@@ -39,17 +40,22 @@ interface CreateBranchDraft {
   postal_code: string;
   address: string;
   area_m2: string;
+  heated_area_m2: string;
+  placement_type: keyof typeof PLACEMENT_LABELS | "";
   floors: string;
-  weekly_open_hours: string;
+  days: number[];
+  opens: string;
+  closes: string;
   timezone: string;
-  heating_kind: HeatingKind;
+  heating_kind: HeatingKind | "";
 }
 
-const DEFAULT_SCHEDULE = [1, 2, 3, 4, 5].map((weekday) => ({
-  weekday,
-  open: "09:00",
-  close: "18:00",
-}));
+const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+function clockMinutes(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours === undefined || minutes === undefined ? NaN : hours * 60 + minutes;
+}
 
 function buildEmptyBranchDraft(defaultTimezone = "Europe/Moscow"): CreateBranchDraft {
   return {
@@ -59,16 +65,21 @@ function buildEmptyBranchDraft(defaultTimezone = "Europe/Moscow"): CreateBranchD
     postal_code: "",
     address: "",
     area_m2: "",
-    floors: "1",
-    weekly_open_hours: "45",
+    heated_area_m2: "",
+    placement_type: "",
+    floors: "",
+    days: [1, 2, 3, 4, 5],
+    opens: "09:00",
+    closes: "18:00",
     timezone: defaultTimezone,
-    heating_kind: "central",
+    heating_kind: "",
   };
 }
 
 export function BranchesRegistryPage() {
   const client = useApiClient();
   const navigate = useNavigate();
+  const location = useLocation();
   const addEquipmentAfterCreate = useRef(false);
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -280,13 +291,23 @@ export function BranchesRegistryPage() {
       if (!normalizedArea || !Number.isFinite(areaNum) || areaNum <= 0) {
         nextErrors.area_m2 = "Площадь должна быть больше 0.";
       }
+      const heatedArea = draft.heated_area_m2.trim().replace(",", ".");
+      if (!Number.isFinite(Number(heatedArea)) || Number(heatedArea) <= 0 || Number(heatedArea) > areaNum) {
+        nextErrors.heated_area_m2 = "Укажите отапливаемую площадь больше 0 и не больше общей.";
+      }
+      if (!draft.placement_type) {
+        nextErrors.placement_type = "Выберите размещение отделения.";
+      }
       const floorsNum = Number(draft.floors);
       if (!Number.isInteger(floorsNum) || floorsNum < 1) {
         nextErrors.floors = "Количество этажей — целое число от 1.";
       }
-      const hoursNum = Number(draft.weekly_open_hours.trim().replace(",", "."));
-      if (!Number.isFinite(hoursNum) || hoursNum <= 0 || hoursNum > 168) {
-        nextErrors.weekly_open_hours = "Укажите часы работы от 1 до 168.";
+      if (!draft.heating_kind) {
+        nextErrors.heating_kind = "Выберите тип отопления.";
+      }
+      const hoursNum = draft.days.length * (clockMinutes(draft.closes) - clockMinutes(draft.opens)) / 60;
+      if (!Number.isFinite(hoursNum) || hoursNum <= 0) {
+        nextErrors.days = "Выберите рабочие дни и укажите время закрытия позже времени открытия.";
       }
 
       const customValidation = validateAndCollectCustomValues(activeBranchFields, customDraft);
@@ -294,7 +315,7 @@ export function BranchesRegistryPage() {
       setFormErrors(nextErrors);
       setCustomFieldErrors(customValidation.errors);
       if (
-        Object.keys(nextErrors).length > 0 ||
+        !draft.placement_type || !draft.heating_kind || Object.keys(nextErrors).length > 0 ||
         Object.keys(customValidation.errors).length > 0
       ) {
         setCreateError("Проверьте корректность заполнения обязательных полей формы.");
@@ -308,10 +329,14 @@ export function BranchesRegistryPage() {
         branch_type_id: draft.branch_type_id,
         address: draft.address.trim(),
         area_m2: normalizedArea,
+        heated_area_m2: heatedArea,
+        placement_type: draft.placement_type,
         floors: floorsNum,
-        weekly_open_hours: draft.weekly_open_hours.trim().replace(",", "."),
+        weekly_open_hours: String(Number(hoursNum.toFixed(6))),
         timezone: draft.timezone.trim() || "Europe/Moscow",
-        schedule: DEFAULT_SCHEDULE,
+        schedule: [...draft.days].sort((a, b) => a - b).map((weekday) => ({
+          weekday, open: draft.opens, close: draft.closes,
+        })),
         responsible_user_ids: user ? [user.id] : [],
         heating_kind: draft.heating_kind,
         custom_values: customValidation.values,
@@ -332,6 +357,7 @@ export function BranchesRegistryPage() {
   const filterSettlements = filterSettlementsQuery.data?.items ?? [];
   const formSettlements = formSettlementsQuery.data?.items ?? [];
   const branchTypes = (branchTypesQuery.data?.items ?? []).filter((item) => item.active);
+  const closedBranch = (location.state as { closedBranch?: string } | null)?.closedBranch;
 
   return (
     <div>
@@ -357,11 +383,14 @@ export function BranchesRegistryPage() {
         ) : null}
       </div>
 
+      {closedBranch ? <p className="surface-card" role="status">ОПС {closedBranch} закрыто.</p> : null}
+
       {isCreateOpen && canWrite ? (
         <section className="surface-card" aria-labelledby="create-branch-heading">
           <h2 id="create-branch-heading" className="card-title">
             Новое отделение
           </h2>
+          <p className="meta-note">Заполните поля со звёздочкой. Паспорт нужен для подбора аналогов при первой квитанции.</p>
           <form onSubmit={handleCreateSubmit} noValidate>
             <div className="form-grid">
               <div className="field-group">
@@ -539,24 +568,20 @@ export function BranchesRegistryPage() {
               </div>
 
               <div className="field-group">
-                <label htmlFor="create-hours" className="field-label">
-                  Часов работы в неделю *
-                </label>
-                <input
-                  id="create-hours"
-                  className="field-input"
-                  inputMode="decimal"
-                  value={draft.weekly_open_hours}
-                  onChange={(event) => {
-                    const val = event.target.value;
-                    setDraft((prev) => ({ ...prev, weekly_open_hours: val }));
-                  }}
-                />
-                {formErrors.weekly_open_hours ? (
-                  <span className="field-error" role="alert">
-                    {formErrors.weekly_open_hours}
-                  </span>
-                ) : null}
+                <label htmlFor="create-heated-area" className="field-label">Отапливаемая площадь, м² *</label>
+                <input id="create-heated-area" className="field-input" inputMode="decimal"
+                  value={draft.heated_area_m2}
+                  onChange={(event) => setDraft({ ...draft, heated_area_m2: event.target.value })} />
+                {formErrors.heated_area_m2 ? <span className="field-error" role="alert">{formErrors.heated_area_m2}</span> : null}
+              </div>
+              <div className="field-group">
+                <label htmlFor="create-placement" className="field-label">Размещение *</label>
+                <select id="create-placement" className="field-select" value={draft.placement_type}
+                  onChange={(event) => setDraft({ ...draft, placement_type: event.target.value as CreateBranchDraft["placement_type"] })}>
+                  <option value="">Выберите размещение</option>
+                  {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
+                {formErrors.placement_type ? <span className="field-error" role="alert">{formErrors.placement_type}</span> : null}
               </div>
 
               <div className="field-group">
@@ -568,18 +593,47 @@ export function BranchesRegistryPage() {
                   className="field-select"
                   value={draft.heating_kind}
                   onChange={(event) => {
-                    const val = event.target.value as HeatingKind;
+                    const val = event.target.value as CreateBranchDraft["heating_kind"];
                     setDraft((prev) => ({ ...prev, heating_kind: val }));
                   }}
                 >
+                  <option value="">Выберите отопление</option>
                   {Object.entries(HEATING_KIND_LABELS).map(([code, label]) => (
                     <option key={code} value={code}>
                       {label}
                     </option>
                   ))}
                 </select>
+                {formErrors.heating_kind ? <span className="field-error" role="alert">{formErrors.heating_kind}</span> : null}
               </div>
             </div>
+            <fieldset className="field-group">
+              <legend className="field-label">График работы *</legend>
+              <div className="button-row">
+                {WEEKDAYS.map((day, index) => (
+                  <label key={day} className="field-label">
+                    <input type="checkbox" checked={draft.days.includes(index + 1)} onChange={(event) => {
+                      const checked = event.target.checked;
+                      setDraft((prev) => ({
+                        ...prev,
+                        days: checked ? [...prev.days, index + 1] : prev.days.filter((value) => value !== index + 1),
+                      }));
+                    }} /> {day}
+                  </label>
+                ))}
+              </div>
+              <div className="form-grid">
+                <label className="field-label">Открытие
+                  <input type="time" className="field-input" value={draft.opens}
+                    onChange={(event) => setDraft({ ...draft, opens: event.target.value })} />
+                </label>
+                <label className="field-label">Закрытие
+                  <input type="time" className="field-input" value={draft.closes}
+                    onChange={(event) => setDraft({ ...draft, closes: event.target.value })} />
+                </label>
+              </div>
+              {formErrors.days ? <span className="field-error" role="alert">{formErrors.days}</span> : null}
+            </fieldset>
 
             {activeBranchFields.length > 0 ? (
               <div style={{ marginBottom: 16 }}>

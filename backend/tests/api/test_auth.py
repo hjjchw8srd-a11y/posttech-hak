@@ -499,6 +499,8 @@ def test_owner_access_and_employee_assignment_are_limited_to_network(
         "branch_type_id": str(own_branch.branch_type_id),
         "address": "Синтетический адрес",
         "area_m2": "45",
+        "heated_area_m2": "30",
+        "placement_type": "embedded",
         "floors": 1,
         "weekly_open_hours": "40",
         "timezone": own_branch.timezone,

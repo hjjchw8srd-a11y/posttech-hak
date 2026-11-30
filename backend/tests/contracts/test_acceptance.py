@@ -100,6 +100,8 @@ def _create_branch(
             "branch_type_id": branch_type_id,
             "address": f"ул. Приёмочная, {postal_code}",
             "area_m2": area_m2,
+            "heated_area_m2": "30",
+            "placement_type": "embedded",
             "floors": 1,
             "weekly_open_hours": weekly_open_hours,
             "timezone": timezone,

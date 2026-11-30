@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
 from pydantic import Field, model_validator
@@ -44,6 +44,20 @@ class ReceiptDTO(StrictDTO):
         )
 
 
+class ReceiptPreviewFieldDTO(StrictDTO):
+    value: str | None
+    status: Literal["ok", "review", "missing"]
+    message: str | None = None
+
+
+class ReceiptPreviewDTO(StrictDTO):
+    method: Literal["xlsx", "pdf_text", "ocr"]
+    branch_postal_code: str
+    resource_type_id: UUID | None
+    fields: dict[str, ReceiptPreviewFieldDTO]
+    image_base64: str | None = None
+
+
 class ReceiptForecastDTO(StrictDTO):
     month: str
     calculated_on: str | None = None
@@ -52,3 +66,48 @@ class ReceiptForecastDTO(StrictDTO):
     unit: str
     reason: str | None = None
     missing_months: list[str] = Field(default_factory=list)
+
+
+class EquipmentContributionDTO(StrictDTO):
+    id: UUID
+    name: str
+    kwh: str
+
+
+class EquipmentMonthDTO(StrictDTO):
+    month: str
+    equipment_kwh: str
+    power_kw: dict[str, str | None]
+    power_change_kw: dict[str, str]
+    curtain_installed: bool | None
+    led_share_needs_review: bool
+    equipment: list[EquipmentContributionDTO]
+
+
+class ReceiptPeerContext(StrictDTO):
+    peer_count: int | None = None
+    peer_month: str | None = None
+    peer_relaxed: bool = False
+    deviation_pct: str | None = None
+
+
+class ElectricityExpectationDTO(EquipmentMonthDTO, ReceiptPeerContext):
+    dataset_forecast_quantity: str | None = None
+    quantity: str | None = None
+    actual_quantity: str | None = None
+    deviation_kwh: str | None = None
+    calculated_on: str | None = None
+    source: str | None = None
+    reason: str | None = None
+
+
+class ReceiptExpectationDTO(ReceiptPeerContext):
+    month: str
+    unit: str
+    dataset_forecast_quantity: str | None = None
+    quantity: str | None = None
+    actual_quantity: str | None = None
+    deviation_quantity: str | None = None
+    calculated_on: str | None = None
+    source: str | None = None
+    reason: str | None = None

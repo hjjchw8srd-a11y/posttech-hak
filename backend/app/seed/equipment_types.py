@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from app.domain.access_scope import AccessScope
-from app.domain.common import EquipmentTypeRecord, RoleCode
+from app.domain.common import EquipmentTypeRecord, RoleCode, RoleRecord
 from app.domain.repository import UnitOfWork
 from app.seed.config import deterministic_uuid
 
@@ -25,15 +25,30 @@ EQUIPMENT_TYPE_PRESETS = (
 
 
 def ensure_equipment_types(uow: UnitOfWork, now: datetime) -> None:
+    snapshot = uow.read_snapshot()
     if {code for code, _ in EQUIPMENT_TYPE_PRESETS} <= {
-        item.code for item in uow.read_snapshot().equipment_types
-    }:
+        item.code for item in snapshot.equipment_types
+    } and any(role.code == RoleCode.ENGINEER for role in snapshot.roles):
         return
     scope = AccessScope(
         UUID(int=0), RoleCode.NETWORK_OWNER, 0, True, frozenset(), frozenset(), None
     )
     with uow.transaction() as tx:
-        existing = {item.code for item in tx.snapshot().equipment_types}
+        snapshot = tx.snapshot()
+        if not any(role.code == RoleCode.ENGINEER for role in snapshot.roles):
+            tx.roles.add(
+                RoleRecord(
+                    deterministic_uuid("role", "engineer"),
+                    1,
+                    now,
+                    now,
+                    None,
+                    RoleCode.ENGINEER,
+                    "Инженер",
+                ),
+                scope,
+            )
+        existing = {item.code for item in snapshot.equipment_types}
         for code, name in EQUIPMENT_TYPE_PRESETS:
             if code not in existing:
                 tx.equipment_types.add(

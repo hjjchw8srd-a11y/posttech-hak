@@ -142,22 +142,22 @@ try {
         throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'
     }
 
-    if (-not $usePostgresMetadata -and (Test-Path $seedMain)) {
-        if ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))) {
-            Write-Host '==> Подготовка данных ОПС из поставки 2.1'
-            if ($null -ne $SeedCommandRunner) {
-                & $SeedCommandRunner $venvPython $seedArgs $backendDir
-            } else {
-                $previousPythonPath = $env:PYTHONPATH
-                $env:PYTHONPATH = $backendDir
-                try {
-                    & $venvPython @seedArgs
-                    if ($LASTEXITCODE -ne 0) {
-                        throw "Ошибка подготовки данных ОПС (код $LASTEXITCODE)."
-                    }
-                } finally {
-                    $env:PYTHONPATH = $previousPythonPath
+    if (-not $usePostgresMetadata -and (Test-Path $seedMain) -and
+        (((Test-Path $stateFile) -and (Test-Path $datasetIndex)) -or
+            ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))))) {
+        Write-Host '==> Проверка данных ОПС из поставки 2.1'
+        if ($null -ne $SeedCommandRunner) {
+            & $SeedCommandRunner $venvPython $seedArgs $backendDir
+        } else {
+            $previousPythonPath = $env:PYTHONPATH
+            $env:PYTHONPATH = $backendDir
+            try {
+                & $venvPython @seedArgs
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Ошибка подготовки данных ОПС (код $LASTEXITCODE)."
                 }
+            } finally {
+                $env:PYTHONPATH = $previousPythonPath
             }
         }
     }

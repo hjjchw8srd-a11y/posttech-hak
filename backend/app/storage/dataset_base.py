@@ -7,7 +7,15 @@ from uuid import UUID
 from zipfile import ZipFile
 
 from app.domain.common import ReadSnapshot, StorageCorruptedError
-from app.storage.codec import _decode_reading, _decode_tariff, _decode_visitor
+from app.storage.codec import (
+    _decode_branch,
+    _decode_custom_field_value,
+    _decode_equipment,
+    _decode_meter,
+    _decode_reading,
+    _decode_tariff,
+    _decode_visitor,
+)
 
 DATASET_SEED_VERSION = 21
 DATASET_ARCHIVE_NAME = "dataset-2.1.zip"
@@ -15,6 +23,12 @@ DATASET_COLLECTIONS = {
     "meter_readings": _decode_reading,
     "tariffs": _decode_tariff,
     "visitor_statistics": _decode_visitor,
+}
+DATASET_PEER_COLLECTIONS = {
+    "branches": _decode_branch,
+    "meters": _decode_meter,
+    "equipment": _decode_equipment,
+    "custom_field_values": _decode_custom_field_value,
 }
 
 
@@ -30,11 +44,17 @@ class DatasetBase:
             self.branch_codes = {
                 UUID(key): value for key, value in manifest.get("branch_codes", {}).items()
             }
+            names = set(archive.namelist())
+            decoders = DATASET_COLLECTIONS | {
+                name: decode
+                for name, decode in DATASET_PEER_COLLECTIONS.items()
+                if f"{name}.json" in names
+            }
             self.collections = {
                 name: {
                     item.id: item for item in map(decode, json.loads(archive.read(f"{name}.json")))
                 }
-                for name, decode in DATASET_COLLECTIONS.items()
+                for name, decode in decoders.items()
             }
             adjustments = (
                 json.loads(archive.read("cost-rounding.json"))
@@ -60,6 +80,15 @@ class DatasetBase:
                 return json.loads(archive.read(f"branches/{branch_id}.json"))
             except KeyError:
                 return None
+
+    def branch_passports(self, branch_ids: set[UUID]) -> dict[UUID, dict]:
+        with ZipFile(self.path) as archive:
+            members = set(archive.namelist())
+            return {
+                branch_id: json.loads(archive.read(member)).get("passport", {})
+                for branch_id in branch_ids
+                if (member := f"branches/{branch_id}.json") in members
+            }
 
     def merge(self, overlay: ReadSnapshot) -> ReadSnapshot:
         if overlay.seed_version != DATASET_SEED_VERSION:

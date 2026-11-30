@@ -63,11 +63,7 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         if runtime is not None:
             uow.read_snapshot()
         application.state.uow = uow
-    if (
-        settings.state_file is not None
-        and settings.state_file.is_file()
-        and not settings.ops_metadata_runtime
-    ):
+    if settings.state_file is not None and settings.state_file.is_file():
         catalog_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)
         ensure_equipment_types(catalog_uow, application.state.clock.now())
     if getattr(application.state, "reporting_service", None) is None:

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -220,40 +220,74 @@ it("loads a staff member's own forecast at the latest available month without lo
   expect(leaderboardRequest).not.toHaveBeenCalled();
 });
 
-it("confirms receipt data before forecasting and renders the returned month and volume", async () => {
+it.each([RESOURCE_ELEC, RESOURCE_WATER])("shows the receipt month's overspend for $code before optional forecasting", async (resource) => {
+  const month = "2025-12";
+  let releaseCatalog = () => {};
+  const catalogReady = new Promise<void>((resolve) => { releaseCatalog = resolve; });
+  let stored = false;
   const quote = {
-    resource_type_id: RESOURCE_ELEC.id, month: "2025-12", quantity: "0", cost_rub: "124.55", version: 1,
+    resource_type_id: resource.id, month, quantity: "650", cost_rub: "124.55", version: 1,
   };
   const save = vi.fn(async ({ request }: { request: Request }) => {
-    expect(await request.json()).toEqual({ quantity: "0", cost_rub: "124.55" });
+    expect(new URL(request.url).searchParams.get("month")).toBe(month);
+    expect(await request.json()).toEqual({ quantity: "650", cost_rub: "124.55" });
+    stored = true;
     return HttpResponse.json(quote);
   });
   const calculate = vi.fn(() => HttpResponse.json({
     month: "2026-01", quantity: "34.2", unit: "kwh", cost_rub: "120.22", reason: null,
   }));
+  const expectation = (request: Request, electric: boolean) => {
+    const params = new URL(request.url).searchParams;
+    const result = {
+      month: params.get("month"),
+      quantity: "500",
+      actual_quantity: stored && params.get("month") === month ? "650" : null,
+    };
+    if (!electric) expect(params.get("resource_type_id")).toBe(resource.id);
+    return HttpResponse.json(electric
+      ? { ...result, deviation_kwh: result.actual_quantity ? "150" : null, equipment_kwh: "0", equipment: [] }
+      : { ...result, unit: resource.unit, deviation_quantity: result.actual_quantity ? "150" : null });
+  };
   server.use(
     ...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
     http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json(null)),
     http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
     http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
-    http.get(`/api/v1/branches/${BRANCH_1.id}/receipts`, () => HttpResponse.json([])),
-    http.put(`/api/v1/branches/${BRANCH_1.id}/receipts/${RESOURCE_ELEC.id}`, save),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipts`, () => HttpResponse.json(stored ? [quote] : [])),
+    http.put(`/api/v1/branches/${BRANCH_1.id}/receipts/${resource.id}`, save),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/electricity-expectation`, ({ request }) => expectation(request, true)),
+    http.get(`/api/v1/branches/${BRANCH_1.id}/receipt-expectation`, ({ request }) => expectation(request, false)),
     http.get(`/api/v1/branches/${BRANCH_1.id}/receipt-forecast`, calculate),
   );
+  server.use(http.get("/api/v1/catalogs/resource-types", async () => {
+    await catalogReady;
+    return HttpResponse.json({ items: [RESOURCE_ELEC, RESOURCE_WATER], revision: 1 });
+  }));
   const user = userEvent.setup();
   renderAnalyticsApp(["/"]);
   await user.click(await screen.findByText("Квитанция за месяц"));
+  await user.click(screen.getByRole("button", { name: "Загрузить таблицу" }));
+  const upload = screen.getByLabelText("Файл таблицы (Excel или CSV)");
+  expect(upload).toBeDisabled();
+  releaseCatalog();
+  await waitFor(() => expect(upload).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("Месяц квитанции"), { target: { value: month } });
+  await user.selectOptions(screen.getByLabelText("Ресурс квитанции"), resource.id);
 
   const cost = await screen.findByRole("textbox", { name: "Начислено, ₽" });
   await user.type(cost, "124,55");
-  await user.type(screen.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }), "0");
-  const forecast = screen.getByRole("button", { name: "Рассчитать прогноз на следующий месяц" });
-  expect(forecast).toBeDisabled();
+  await user.type(screen.getByRole("textbox", { name: `Расход за месяц, ${resource.unit_label}` }), "650");
   await user.click(screen.getByRole("button", { name: "Подтвердить данные квитанции" }));
   await screen.findByText("Данные квитанции сохранены.");
+  expect(await screen.findByText(`Перерасход за месяц — 150 ${resource.unit_label}`)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: `${resource.name} за ${month}` })).toBeInTheDocument();
+  expect(calculate).not.toHaveBeenCalled();
+
+  await user.click(screen.getByText("Прогноз на следующий месяц", { exact: true }));
   await user.click(screen.getByRole("button", { name: "Рассчитать прогноз на следующий месяц" }));
   expect(await screen.findByText("Прогноз на 2026-01")).toBeInTheDocument();
-  expect(screen.getByText(/34,2 кВт·ч/)).toBeInTheDocument();
+  expect(screen.getByText(`34,2 ${resource.unit_label}`, { exact: false })).toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
   expect(calculate).toHaveBeenCalledTimes(1);
 });

@@ -31,6 +31,7 @@ MULTIPART_UPLOAD_ROUTES = frozenset(
     {
         ("POST", "/api/v1/branches/{id}/photos"),
         ("POST", "/api/v1/imports/readings/preview"),
+        ("POST", "/api/v1/branches/{branch_id}/receipts/preview"),
     }
 )
 CUSTOM_VALIDATED_MIN_FIELDS = frozenset(
@@ -993,6 +994,8 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
                 "branch_type_id": first_branch["branch_type_id"],
                 "address": "ул. Тест, 1",
                 "area_m2": "100",
+                "heated_area_m2": "30",
+                "placement_type": "embedded",
                 "floors": 1,
                 "weekly_open_hours": "40",
                 "timezone": first_branch["timezone"],
@@ -1014,6 +1017,8 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
                 "branch_type_id": first_branch["branch_type_id"],
                 "address": "ул. Тест, 2",
                 "area_m2": "100",
+                "heated_area_m2": "30",
+                "placement_type": "embedded",
                 "floors": 0,
                 "weekly_open_hours": "40",
                 "timezone": first_branch["timezone"],
@@ -1042,6 +1047,8 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
                 "branch_type_id": first_branch["branch_type_id"],
                 "address": "А" * 2001,
                 "area_m2": "100",
+                "heated_area_m2": "30",
+                "placement_type": "embedded",
                 "floors": 1,
                 "weekly_open_hours": "40",
                 "timezone": first_branch["timezone"],
@@ -1062,6 +1069,8 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
                 "branch_type_id": first_branch["branch_type_id"],
                 "address": "ул. Тест, 3",
                 "area_m2": "100",
+                "heated_area_m2": "30",
+                "placement_type": "embedded",
                 "floors": 1,
                 "weekly_open_hours": "40",
                 "timezone": "Invalid/Timezone",

@@ -39,6 +39,7 @@ interface TariffsVisitorsTabProps {
   scope: QueryScopeContext;
   roleCode: RoleCode;
   branchIdFilter: string;
+  initialVisitorMonth?: string;
   branches: readonly BranchSchema[];
   branchesById: ReadonlyMap<string, BranchSchema>;
   resourceTypes: readonly ResourceTypeSchema[];
@@ -50,6 +51,7 @@ export function TariffsVisitorsTab({
   scope,
   roleCode,
   branchIdFilter,
+  initialVisitorMonth,
   branches,
   branchesById,
   resourceTypes,
@@ -75,7 +77,7 @@ export function TariffsVisitorsTab({
   const [isVisitorOpen, setIsVisitorOpen] = useState(false);
   const [editingVisitor, setEditingVisitor] = useState<VisitorSchema | null>(null);
   const [visitorBranchId, setVisitorBranchId] = useState(branchIdFilter);
-  const [visitorMonth, setVisitorMonth] = useState("2026-11");
+  const [visitorMonth, setVisitorMonth] = useState(initialVisitorMonth ?? "2026-11");
   const [visitorCount, setVisitorCount] = useState("");
   const [visitorError, setVisitorError] = useState<string | null>(null);
   const [visitorStale, setVisitorStale] = useState(false);
@@ -619,7 +621,7 @@ export function TariffsVisitorsTab({
             onClick={() => {
               setEditingVisitor(null);
               setVisitorBranchId(branchIdFilter || branches[0]?.id || "");
-              setVisitorMonth("2026-11");
+              setVisitorMonth(initialVisitorMonth ?? "2026-11");
               setVisitorCount("");
               setVisitorError(null);
               setVisitorStale(false);

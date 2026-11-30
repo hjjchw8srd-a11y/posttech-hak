@@ -570,7 +570,7 @@ export function OverviewPage() {
           Открыть последний месяц датасета ({latestDatasetMonth})
         </Link>
       ) : null}
-      {employeeBranchId ? <ReceiptPanel branchId={employeeBranchId} scope={scope} resources={resourceTypes} /> : null}
+      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
         <summary>Краткий рейтинг отделений</summary>
         <div className="disclosure-content"><LeaderboardSection

@@ -104,6 +104,7 @@ def build_seed_snapshot(
         for code, name in (
             (RoleCode.EMPLOYEE, "Сотрудник отделения"),
             (RoleCode.NETWORK_OWNER, "Владелец сети ОПС"),
+            (RoleCode.ENGINEER, "Инженер"),
         )
     )
 

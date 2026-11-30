@@ -595,7 +595,7 @@ def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Setting
     app, _ = _seed_app(test_settings)
     with TestClient(app) as client:
         profiles = client.get("/api/v1/auth/demo-users").json()["items"]
-        assert {item["role_code"] for item in profiles} == {"employee", "network_owner"}
+        assert {item["role_code"] for item in profiles} == {"employee", "engineer", "network_owner"}
         _login_role(client, "network_owner")
         owner_branches = client.get("/api/v1/branches?limit=100")
         assert owner_branches.status_code == 200
@@ -616,6 +616,11 @@ def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Setting
         own_export = client.get("/api/v1/exports/branches?format=csv")
         assert own_export.status_code == 200
         assert len(own_export.text.splitlines()) == 2
+
+        engineer = _login_role(client, "engineer")
+        allowed = client.get("/api/v1/engineering/branches").json()["items"]
+        assert {item["id"] for item in allowed} == set(engineer["branch_ids"])
+        assert client.get("/api/v1/exports/branches?format=csv").status_code == 403
 
 
 def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(

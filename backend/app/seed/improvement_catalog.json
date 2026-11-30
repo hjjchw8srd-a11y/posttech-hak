@@ -1,0 +1,1658 @@
+[
+  {
+    "id": "01",
+    "title": "LED-панель 36 Вт",
+    "unit": "1 светильник зала",
+    "application": "Электричество, прежняя мощность и равная освещённость",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 1500,
+      "high": 4000
+    },
+    "installation_rub": {
+      "low": 600,
+      "high": 1500
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": [
+      {
+        "article": "equipment",
+        "label": "Панель IEK у продавца",
+        "url": "https://ytek.pro/product/li-iek-dvo-6561-p-36w",
+        "region": "Россия",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "02",
+    "title": "Наружный LED-прожектор",
+    "unit": "1 точка",
+    "application": "Электричество, мощность и ночные часы",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 2000,
+      "high": 8000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 4000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "03",
+    "title": "Датчик присутствия",
+    "unit": "1 подсобка",
+    "application": "Электричество, часы горения без людей",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 1000,
+      "high": 4000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 3000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "04",
+    "title": "Фотореле наружного освещения",
+    "unit": "1 линия",
+    "application": "Электричество, дневные часы ошибочного включения",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 800,
+      "high": 3000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 3000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "05",
+    "title": "Диммер и датчик дневного света",
+    "unit": "1 зона",
+    "application": "Электричество, совместимые драйверы и освещённость",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 5000,
+      "high": 20000
+    },
+    "installation_rub": {
+      "low": 3000,
+      "high": 10000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "06",
+    "title": "Недельное реле и контактор",
+    "unit": "1 линия вывески",
+    "application": "Электричество, часы вне расписания",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "lighting",
+    "interaction": "lighting",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 3000,
+      "high": 9000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 6000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "07",
+    "title": "Управляемый блок розеток",
+    "unit": "1 группа оргтехники",
+    "application": "Электричество, измеренная мощность ожидания отключаемых устройств",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "electrical_appliance",
+    "interaction": "office",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 2000,
+      "high": 7000
+    },
+    "installation_rub": {
+      "low": 500,
+      "high": 2000
+    },
+    "life_years": 6,
+    "life_range_years": [
+      4,
+      8
+    ],
+    "sources": []
+  },
+  {
+    "id": "08",
+    "title": "Мини-ПК взамен системного блока",
+    "unit": "1 место",
+    "application": "Электричество, одинаковая рабочая нагрузка; сравнить с плановой заменой",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "computer",
+    "interaction": "office",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 25000,
+      "high": 60000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 6000
+    },
+    "life_years": 6,
+    "life_range_years": [
+      4,
+      8
+    ],
+    "sources": []
+  },
+  {
+    "id": "09",
+    "title": "ИБП с высоким КПД",
+    "unit": "1 узел 1–3 кВА",
+    "application": "Электричество, измеренные потери при фактической загрузке",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "electrical_appliance",
+    "interaction": "power_supply",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 30000,
+      "high": 130000
+    },
+    "installation_rub": {
+      "low": 4000,
+      "high": 18000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "10",
+    "title": "Инверторная сплит-система",
+    "unit": "1 помещение",
+    "application": "Электричество, сезонная эффективность при одинаковом охлаждении",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "air_conditioner",
+    "interaction": "cooling",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 45000,
+      "high": 110000
+    },
+    "installation_rub": {
+      "low": 15000,
+      "high": 35000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "11",
+    "title": "EC-вентилятор",
+    "unit": "1 вентустановка",
+    "application": "Электричество, равный расход воздуха и давление",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "ventilation",
+    "interaction": "fans",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 20000,
+      "high": 90000
+    },
+    "installation_rub": {
+      "low": 8000,
+      "high": 30000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "12",
+    "title": "Частотный преобразователь",
+    "unit": "1 двигатель вентилятора",
+    "application": "Электричество, часы частичной нагрузки",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "ventilation",
+    "interaction": "fans",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 15000,
+      "high": 60000
+    },
+    "installation_rub": {
+      "low": 8000,
+      "high": 25000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "13",
+    "title": "Датчик CO₂ с контроллером",
+    "unit": "1 зона вентиляции",
+    "application": "Вентилятор и нагрев наружного воздуха, минимальный воздухообмен",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "ventilation",
+    "interaction": "air_exchange",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 15000,
+      "high": 55000
+    },
+    "installation_rub": {
+      "low": 8000,
+      "high": 30000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "14",
+    "title": "Датчик открытия окна и блокировка кондиционера",
+    "unit": "1 зона",
+    "application": "Электричество, пересечение открытого окна и работы охлаждения",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "air_conditioner",
+    "interaction": "cooling",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 2000,
+      "high": 9000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 7000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "15",
+    "title": "Рекуператор",
+    "unit": "1 приточно-вытяжная зона",
+    "application": "Отопление за вычетом питания вентиляторов и оттайки",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "ventilation",
+    "interaction": "air_exchange",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 45000,
+      "high": 200000
+    },
+    "installation_rub": {
+      "low": 15000,
+      "high": 90000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "16",
+    "title": "Дверной доводчик",
+    "unit": "1 дверь",
+    "application": "Отопление, время лишнего открывания",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "entrance",
+    "method": "infiltration",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 3000,
+      "high": 12000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 6000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "17",
+    "title": "Комплект уплотнения наружной двери",
+    "unit": "1 проём",
+    "application": "Отопление, подтверждённая инфильтрация",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "entrance",
+    "method": "infiltration",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 1000,
+      "high": 5000
+    },
+    "installation_rub": {
+      "low": 1500,
+      "high": 5000
+    },
+    "life_years": 4,
+    "life_range_years": [
+      3,
+      5
+    ],
+    "sources": []
+  },
+  {
+    "id": "18",
+    "title": "Внутренний остеклённый тамбур",
+    "unit": "1 вход с дополнительной дверью",
+    "application": "Отопление, поток входящих и потери воздуха; проверить место и доступность",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "entrance",
+    "method": "infiltration",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 110000,
+      "high": 320000
+    },
+    "installation_rub": {
+      "low": 35000,
+      "high": 120000
+    },
+    "life_years": 20,
+    "life_range_years": [
+      16,
+      24
+    ],
+    "sources": [
+      {
+        "article": "specification",
+        "label": "Цена и состав входной группы от изготовителя",
+        "url": "https://www.glasstroy.ru/catalog/expanding",
+        "region": "Москва",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "19",
+    "title": "Скоростные ворота",
+    "unit": "1 погрузочный проём",
+    "application": "Отопление за вычетом электричества привода, циклы погрузки",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "entrance",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 180000,
+      "high": 480000
+    },
+    "installation_rub": {
+      "low": 40000,
+      "high": 120000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "20",
+    "title": "Воздушная завеса с управлением по двери",
+    "unit": "1 вход",
+    "application": "Снижение инфильтрации за вычетом нагрева и вентилятора завесы",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "air_curtain",
+    "interaction": "entrance",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 18000,
+      "high": 80000
+    },
+    "installation_rub": {
+      "low": 4000,
+      "high": 20000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": [
+      {
+        "article": "installation",
+        "label": "Базовое подключение завесы 2–6 кВт",
+        "url": "https://elsysteme.ru/prays",
+        "region": "По прайсу подрядчика",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "21",
+    "title": "Энергоэффективный оконный блок",
+    "unit": "1 м²",
+    "application": "Отопление, разница сопротивлений теплопередаче",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "envelope",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 12000,
+      "high": 28000
+    },
+    "installation_rub": {
+      "low": 3000,
+      "high": 9000
+    },
+    "life_years": 25,
+    "life_range_years": [
+      20,
+      30
+    ],
+    "sources": []
+  },
+  {
+    "id": "22",
+    "title": "Утепление чердачного перекрытия",
+    "unit": "1 м²",
+    "application": "Отопление, площадь и состав существующего перекрытия",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "envelope",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 1000,
+      "high": 3500
+    },
+    "installation_rub": {
+      "low": 800,
+      "high": 2500
+    },
+    "life_years": 25,
+    "life_range_years": [
+      20,
+      30
+    ],
+    "sources": []
+  },
+  {
+    "id": "23",
+    "title": "Утепление наружной стены",
+    "unit": "1 м² готовой системы",
+    "application": "Отопление, состав стены и градусо-сутки",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "building_envelope",
+    "interaction": "envelope",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 3000,
+      "high": 8000
+    },
+    "installation_rub": {
+      "low": 2500,
+      "high": 7000
+    },
+    "life_years": 25,
+    "life_range_years": [
+      20,
+      30
+    ],
+    "sources": []
+  },
+  {
+    "id": "24",
+    "title": "Изоляция трубы в неотапливаемой зоне",
+    "unit": "1 пог. м",
+    "application": "Отопление или ГВС, диаметр и температура",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "distribution",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 200,
+      "high": 1200
+    },
+    "installation_rub": {
+      "low": 200,
+      "high": 900
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "25",
+    "title": "Съёмный теплоизоляционный кожух",
+    "unit": "1 крупный клапан",
+    "application": "Отопление или ГВС, потери горячего узла",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "distribution",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 3000,
+      "high": 12000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 4000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "26",
+    "title": "Термоклапан с головкой",
+    "unit": "1 радиатор",
+    "application": "Отопление, перегрев помещения и регулируемая подача",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "room_heat",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 2400,
+      "high": 6000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 4000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": [
+      {
+        "article": "equipment",
+        "label": "Комплекты VALTEC",
+        "url": "https://valtec.ru/catalog/radiatornaya_armatura/komplekty_termoreguliruyushego_oborudovaniya_dlya_radiatorov/",
+        "region": "Россия",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "27",
+    "title": "Балансировочный клапан",
+    "unit": "1 ветвь с наладкой",
+    "application": "Отопление, замер дисбаланса и перегрева",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "room_heat",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 5000,
+      "high": 25000
+    },
+    "installation_rub": {
+      "low": 5000,
+      "high": 18000
+    },
+    "life_years": 15,
+    "life_range_years": [
+      12,
+      18
+    ],
+    "sources": []
+  },
+  {
+    "id": "28",
+    "title": "Погодное регулирование",
+    "unit": "комплект на 1 тепловой ввод",
+    "application": "Покупное тепло, регулируемый ввод и переменная часть счёта",
+    "resources": [
+      "heat"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "room_heat",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 70000,
+      "high": 250000
+    },
+    "installation_rub": {
+      "low": 35000,
+      "high": 130000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "29",
+    "title": "Программируемый зональный термостат с приводом",
+    "unit": "1 зона",
+    "application": "Отопление, график пустующей зоны и допустимые температуры",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "room_heat",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 5000,
+      "high": 20000
+    },
+    "installation_rub": {
+      "low": 3000,
+      "high": 10000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "30",
+    "title": "Электронный циркуляционный насос",
+    "unit": "1 малый контур",
+    "application": "Электричество, подача и напор старого насоса",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "pump",
+    "interaction": "pump",
+    "method": "power",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 12000,
+      "high": 55000
+    },
+    "installation_rub": {
+      "low": 5000,
+      "high": 18000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "31",
+    "title": "Конденсационный газовый котёл класса 24 кВт",
+    "unit": "1 котёл",
+    "application": "Газ, тепловая нагрузка, обратная температура и сезонный КПД",
+    "resources": [
+      "gas"
+    ],
+    "equipment_type": "boiler",
+    "interaction": "gas_generation",
+    "method": "boiler",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": true,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 98000,
+      "high": 120000
+    },
+    "installation_rub": {
+      "low": 12000,
+      "high": 50000
+    },
+    "life_years": 15,
+    "life_range_years": [
+      12,
+      18
+    ],
+    "sources": [
+      {
+        "article": "equipment",
+        "label": "BAXI Duo-tec Compact, класс 24 кВт",
+        "url": "https://shop.baxi.ru/products/category/duo-tec-compact",
+        "region": "Москва",
+        "checked_on": "2026-12-01"
+      },
+      {
+        "article": "installation",
+        "label": "Базовый монтаж, дополнительные работы отдельно",
+        "url": "https://otoplenie-lipetsk.com/montazh-otopleniya/kondensacionnyj-kotel/",
+        "region": "Липецк",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "32",
+    "title": "Наружный датчик и автоматика совместимого котла",
+    "unit": "1 котёл",
+    "application": "Газ, прежняя и новая отопительная кривая",
+    "resources": [
+      "gas"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "gas_generation",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": true,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 7000,
+      "high": 30000
+    },
+    "installation_rub": {
+      "low": 4000,
+      "high": 15000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "33",
+    "title": "Модулируемая горелка",
+    "unit": "1 совместимый напольный котёл",
+    "application": "Газ и электричество, тактование и рабочий диапазон",
+    "resources": [
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "boiler",
+    "interaction": "gas_generation",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": true,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 100000,
+      "high": 320000
+    },
+    "installation_rub": {
+      "low": 25000,
+      "high": 100000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "34",
+    "title": "Контроллер каскада",
+    "unit": "1 котельная с двумя котлами",
+    "application": "Газ, распределение часов и частичная нагрузка",
+    "resources": [
+      "gas"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "gas_generation",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": true,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 35000,
+      "high": 130000
+    },
+    "installation_rub": {
+      "low": 15000,
+      "high": 55000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "35",
+    "title": "Тепловой насос «воздух–воздух»",
+    "unit": "1 зона с электроотоплением",
+    "application": "Электричество, сезонный COP и резервный нагрев в морозы",
+    "resources": [
+      "electricity"
+    ],
+    "equipment_type": "air_conditioner",
+    "interaction": "electric_heat",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": true,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 65000,
+      "high": 170000
+    },
+    "installation_rub": {
+      "low": 18000,
+      "high": 55000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "36",
+    "title": "Бойлер косвенного нагрева",
+    "unit": "1 бак 100–150 л",
+    "application": "Замещение электрического ГВС теплом котла; прибавить газ и потери бака",
+    "resources": [
+      "gas",
+      "water",
+      "electricity",
+      "heat"
+    ],
+    "equipment_type": "water_heater",
+    "interaction": "dhw",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": true,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 40000,
+      "high": 110000
+    },
+    "installation_rub": {
+      "low": 15000,
+      "high": 45000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "37",
+    "title": "Таймер и термостат рециркуляции ГВС",
+    "unit": "1 контур",
+    "application": "Тепловые потери и насос; проверить режим ГВС",
+    "resources": [
+      "heat",
+      "gas",
+      "electricity"
+    ],
+    "equipment_type": "heating_control",
+    "interaction": "dhw",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": true,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 8000,
+      "high": 30000
+    },
+    "installation_rub": {
+      "low": 5000,
+      "high": 18000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "38",
+    "title": "Водонагреватель малого объёма у точки разбора",
+    "unit": "1 точка",
+    "application": "Вода до прогрева и потери длинной подводки за вычетом электричества",
+    "resources": [
+      "water",
+      "electricity",
+      "heat",
+      "gas"
+    ],
+    "equipment_type": "water_heater",
+    "interaction": "dhw",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 9000,
+      "high": 28000
+    },
+    "installation_rub": {
+      "low": 4000,
+      "high": 12000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "39",
+    "title": "Аэратор 5 л/мин",
+    "unit": "1 кран",
+    "application": "Вода и ГВС, исходный расход и длительность пользования",
+    "resources": [
+      "water",
+      "electricity",
+      "heat",
+      "gas"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "flow",
+    "alternative": "tap",
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 200,
+      "high": 1200
+    },
+    "installation_rub": {
+      "low": 200,
+      "high": 800
+    },
+    "life_years": 3,
+    "life_range_years": [
+      2,
+      4
+    ],
+    "sources": [
+      {
+        "article": "specification",
+        "label": "Технический лист KWC, 5 л/мин",
+        "url": "https://kwc-professional.com/assets-original/products/2030041011/data_sheets/2030041011-en_AE.pdf",
+        "region": "Технический лист",
+        "checked_on": "2026-12-01"
+      }
+    ]
+  },
+  {
+    "id": "40",
+    "title": "Порционный кран",
+    "unit": "1 умывальник",
+    "application": "Вода и ГВС, число и длительность включений",
+    "resources": [
+      "water",
+      "electricity",
+      "heat",
+      "gas"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "metered",
+    "alternative": "tap",
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 4000,
+      "high": 16000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 6000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "41",
+    "title": "Сенсорный смеситель",
+    "unit": "1 умывальник",
+    "application": "Вода и ГВС, фактическое время подачи; учесть питание",
+    "resources": [
+      "water",
+      "electricity",
+      "heat",
+      "gas"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "metered",
+    "alternative": "tap",
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": true,
+    "equipment_rub": {
+      "low": 7000,
+      "high": 28000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 8000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "42",
+    "title": "Двухрежимный сливной механизм",
+    "unit": "1 бачок",
+    "application": "Вода, число смывов и средний объём",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "flush",
+    "method": "metered",
+    "alternative": "wc",
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 1000,
+      "high": 4000
+    },
+    "installation_rub": {
+      "low": 1000,
+      "high": 3000
+    },
+    "life_years": 6,
+    "life_range_years": [
+      4,
+      8
+    ],
+    "sources": []
+  },
+  {
+    "id": "43",
+    "title": "Экономичный унитаз с бачком",
+    "unit": "1 прибор",
+    "application": "Вода, литры на смыв при несовместимой старой арматуре",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "flush",
+    "method": "metered",
+    "alternative": "wc",
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 9000,
+      "high": 25000
+    },
+    "installation_rub": {
+      "low": 3000,
+      "high": 9000
+    },
+    "life_years": 15,
+    "life_range_years": [
+      12,
+      18
+    ],
+    "sources": []
+  },
+  {
+    "id": "44",
+    "title": "Индивидуальный клапан смыва писсуара",
+    "unit": "1 прибор",
+    "application": "Вода, прежний непрерывный или групповой смыв",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "flush",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 6000,
+      "high": 22000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 7000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "45",
+    "title": "Редуктор давления",
+    "unit": "1 ввод",
+    "application": "Вода при избыточном давлении и зависимом от него расходе",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "water_main",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 4000,
+      "high": 20000
+    },
+    "installation_rub": {
+      "low": 3000,
+      "high": 12000
+    },
+    "life_years": 12,
+    "life_range_years": [
+      9,
+      15
+    ],
+    "sources": []
+  },
+  {
+    "id": "46",
+    "title": "Датчики протечки с отсечным краном",
+    "unit": "1 зона",
+    "application": "Объём реально предотвращаемых утечек; события и время реакции",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "water_main",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 12000,
+      "high": 40000
+    },
+    "installation_rub": {
+      "low": 6000,
+      "high": 18000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "47",
+    "title": "Импульсный водомер и регистратор",
+    "unit": "1 ввод",
+    "application": "Обнаружение ночного расхода; эффект только вместе с устранением потерь",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "water_main",
+    "method": "monitor",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 8000,
+      "high": 30000
+    },
+    "installation_rub": {
+      "low": 4000,
+      "high": 15000
+    },
+    "life_years": 10,
+    "life_range_years": [
+      8,
+      12
+    ],
+    "sources": []
+  },
+  {
+    "id": "48",
+    "title": "Педальный клапан",
+    "unit": "1 мойка уборочного инвентаря",
+    "application": "Вода, длительность подачи при ополаскивании",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 5000,
+      "high": 18000
+    },
+    "installation_rub": {
+      "low": 2000,
+      "high": 6000
+    },
+    "life_years": 8,
+    "life_range_years": [
+      6,
+      10
+    ],
+    "sources": []
+  },
+  {
+    "id": "49",
+    "title": "Ограничитель расхода душа",
+    "unit": "1 служебная душевая",
+    "application": "Вода и ГВС, число использований и исходный расход",
+    "resources": [
+      "water",
+      "electricity",
+      "heat",
+      "gas"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "flow",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 400,
+      "high": 2000
+    },
+    "installation_rub": {
+      "low": 300,
+      "high": 1000
+    },
+    "life_years": 4,
+    "life_range_years": [
+      3,
+      5
+    ],
+    "sources": []
+  },
+  {
+    "id": "50",
+    "title": "Промывной пистолет с запорным курком",
+    "unit": "1 моечный шланг",
+    "application": "Вода, время свободного истечения между операциями",
+    "resources": [
+      "water"
+    ],
+    "equipment_type": "plumbing",
+    "interaction": "tap",
+    "method": "metered",
+    "alternative": null,
+    "heating_based": false,
+    "gas_required": false,
+    "electricity_required": false,
+    "affects_other_resources": false,
+    "equipment_rub": {
+      "low": 2000,
+      "high": 9000
+    },
+    "installation_rub": {
+      "low": 500,
+      "high": 3000
+    },
+    "life_years": 5,
+    "life_range_years": [
+      4,
+      6
+    ],
+    "sources": []
+  }
+]

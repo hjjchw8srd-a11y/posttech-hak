@@ -46,6 +46,7 @@ from app.domain.common import (
     SettlementRecord,
     StorageCorruptedError,
     TariffRecord,
+    EngineeringRecord,
     ServiceRequestRecord,
     TaskRecord,
     TaskStatus,
@@ -86,6 +87,7 @@ COLLECTION_NAMES = (
     "media",
     "monthly_receipts",
     "service_requests",
+    "engineering_records",
 )
 
 
@@ -450,6 +452,11 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                  "data": thaw_value(item.data)}
                 for item in snapshot.service_requests
             ],
+            "engineering_records": [
+                {**serialize_base(item), "branch_id": str(item.branch_id),
+                 "author_id": str(item.author_id), "kind": item.kind, "data": thaw_value(item.data)}
+                for item in snapshot.engineering_records
+            ],
             "maintenance_tasks": [
                 {
                     **serialize_base(item),
@@ -652,9 +659,9 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         )
     require_keys(
         collections,
-        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests"},
+        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests", "engineering_records"},
         "collections",
-        optional=frozenset({"networks", "monthly_receipts", "service_requests"}),
+        optional=frozenset({"networks", "monthly_receipts", "service_requests", "engineering_records"}),
     )
     for name in collections:
         if not isinstance(collections[name], list):
@@ -732,6 +739,9 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         tariffs=tariffs,
         visitor_statistics=visitor_statistics,
         service_requests=tuple(_decode_service_request(item) for item in collections.get("service_requests", ())),
+        engineering_records=tuple(
+            _decode_engineering_record(item) for item in collections.get("engineering_records", ())
+        ),
         maintenance_tasks=maintenance_tasks,
         maintenance_logs=maintenance_logs,
         custom_field_definitions=custom_field_definitions,
@@ -1588,5 +1598,23 @@ def _decode_service_request(item: Any) -> ServiceRequestRecord:
         author_id=parse_uuid(item["author_id"], "service_requests.author_id"),
         title=parse_str(item["title"], "service_requests.title"),
         equipment_id=parse_optional_uuid(item.get("equipment_id"), "service_requests.equipment_id"),
+        data=freeze_mapping(item["data"]),
+    )
+
+
+def _decode_engineering_record(item: Any) -> EngineeringRecord:
+    key = "engineering_records"
+    base = parse_base_fields(item, key)
+    require_keys(
+        item, {"id", "version", "created_at", "updated_at", "archived_at",
+               "branch_id", "author_id", "kind", "data"}, key,
+    )
+    if not isinstance(item["data"], dict):
+        raise StorageCorruptedError("STORAGE_CORRUPTED", "Некорректная запись инженера.")
+    return EngineeringRecord(
+        *base,
+        branch_id=parse_uuid(item["branch_id"], f"{key}.branch_id"),
+        author_id=parse_uuid(item["author_id"], f"{key}.author_id"),
+        kind=parse_str(item["kind"], f"{key}.kind"),
         data=freeze_mapping(item["data"]),
     )

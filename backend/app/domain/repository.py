@@ -29,6 +29,7 @@ from app.domain.common import (
     SessionRecord,
     SettlementRecord,
     TariffRecord,
+    EngineeringRecord,
     ServiceRequestRecord,
     TaskRecord,
     UserRecord,
@@ -95,6 +96,7 @@ class AppendOnlyRepository(Protocol[EntityT]):
 
 class UnitOfWorkTransaction(Protocol):
     service_requests: Repository[ServiceRequestRecord]
+    engineering_records: Repository[EngineeringRecord]
 
     @property
     def base_revision(self) -> int: ...

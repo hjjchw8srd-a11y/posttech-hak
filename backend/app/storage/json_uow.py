@@ -46,6 +46,7 @@ from app.domain.common import (
     StorageBusyError,
     StorageCorruptedError,
     TariffRecord,
+    EngineeringRecord,
     ServiceRequestRecord,
     TaskRecord,
     UserRecord,
@@ -348,6 +349,9 @@ class JsonTransaction(UnitOfWorkTransaction):
         )
         self.service_requests = SnapshotCollectionRepository[ServiceRequestRecord](
             self._state, "service_requests", allow_branch_child
+        )
+        self.engineering_records = SnapshotCollectionRepository[EngineeringRecord](
+            self._state, "engineering_records", allow_branch_child
         )
         self._maintenance_tasks = SnapshotCollectionRepository[TaskRecord](
             self._state, "maintenance_tasks", allow_branch_child

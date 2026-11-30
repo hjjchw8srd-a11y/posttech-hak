@@ -543,8 +543,9 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       queryClient
         .getQueryCache()
         .getAll()
-        .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id),
-    ).toHaveLength(2);
+        .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id)
+        .map(q => q.queryKey[2]),
+    ).toEqual(expect.arrayContaining(["notifications", "workflow-notifications", "telemetry-notifications"]));
 
     logoutBehavior = "fail-429";
     await user.click(screen.getByRole("button", { name: "Повторить выход" }));

@@ -25,3 +25,4 @@ data/media/*
 *.log
 
 data/*.forecasts.sqlite3
+data/*.telemetry.sqlite3*

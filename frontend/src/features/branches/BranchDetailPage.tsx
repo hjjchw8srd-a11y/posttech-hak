@@ -602,6 +602,8 @@ export function BranchDetailPage() {
           </p>
         </div>
         <div className="button-row">
+          {(isEngineer || user.role_code === "network_owner") && <Link className="secondary-button"
+            to={`/engineering/${branchId}`}>Техническое состояние</Link>}
           <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
           {canDeleteBranch(user.role_code, user.id, branchData) ? <button type="button" className="danger-button"
             disabled={isDeleted || branchDeleteMutation.isPending}

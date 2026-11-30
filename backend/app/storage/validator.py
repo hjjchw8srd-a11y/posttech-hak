@@ -536,6 +536,45 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             raise ValidationDomainError("INVALID_REQUEST_STATE", "Неверный статус заявки.")
     ensure_unique_key(linked_tasks, "DUPLICATE_REQUEST_TASK", "Работа уже связана с другой заявкой.")
 
+    from app.schemas.engineering import InspectionInput, PlanState, TechnicalProfile
+
+    models = {"inspection": InspectionInput, "plan": PlanState, "profile": TechnicalProfile}
+    request_by_id = {row.id: row for row in snapshot.service_requests}
+    equipment_by_id = {row.id: row for row in snapshot.equipment}
+    ensure_unique_key(
+        [e.branch_id for e in snapshot.engineering_records if e.kind == "profile" and not e.archived_at],
+        "DUPLICATE_TECHNICAL_PROFILE", "У ОПС уже есть технический профиль.",
+    )
+    for entry in snapshot.engineering_records:
+        if entry.branch_id not in branch_ids or entry.author_id not in user_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Некорректная ссылка в записи инженера.")
+        if entry.kind not in models:
+            raise ValidationDomainError("INVALID_ENGINEERING_RECORD", "Неизвестный вид записи.")
+        try:
+            parsed = models[entry.kind].model_validate(thaw_value(entry.data))
+        except ValidationError as exc:
+            raise ValidationDomainError(
+                "INVALID_ENGINEERING_RECORD", "Некорректные данные записи инженера.",
+            ) from exc
+        if isinstance(parsed, InspectionInput) and parsed.equipment_id is not None:
+            equipment = equipment_by_id.get(parsed.equipment_id)
+            if equipment is None or equipment.branch_id != entry.branch_id:
+                raise ValidationDomainError("FK_VIOLATION", "Некорректный узел осмотра.")
+        if isinstance(parsed, PlanState):
+            ensure_unique_key(
+                [link.index for link in parsed.links], "DUPLICATE_PLAN_ITEM",
+                "К позиции плана уже привязана заявка.",
+            )
+            for link in parsed.links:
+                request = request_by_id.get(link.request_id)
+                if (
+                    request is None or request.branch_id != entry.branch_id
+                    or request.data.get("engineering_plan_id") != str(entry.id)
+                    or request.data.get("engineering_plan_index") != link.index
+                    or not 0 <= link.index < len(parsed.plan.estimate.measures)
+                ):
+                    raise ValidationDomainError("FK_VIOLATION", "Заявка относится к другому плану.")
+
     for log in snapshot.maintenance_logs:
         if log.task_id not in task_ids or log.author_user_id not in user_ids:
             raise ValidationDomainError(

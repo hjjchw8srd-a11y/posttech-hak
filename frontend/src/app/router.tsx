@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
 
 import { adminRouteObjects } from "../features/admin/routes";
@@ -13,8 +13,12 @@ import { reportsRouteObjects } from "../features/reports/routes";
 import { resourcesRouteObjects } from "../features/resources/routes";
 import type { AppSectionKey } from "../shared/lib/roles";
 import { ModulePlaceholderPage } from "../shared/ui/ModulePlaceholderPage";
-import { NotFoundState } from "../shared/ui/StateViews";
+import { LoadingState, NotFoundState } from "../shared/ui/StateViews";
 import { AppShell } from "./shell";
+
+const EngineeringPage = lazy(async () => ({
+  default: (await import("../features/engineering/EngineeringPage")).EngineeringPage,
+}));
 
 export type AppPageSlots = Partial<Record<AppSectionKey | "branchDetail", ReactNode>>;
 
@@ -30,6 +34,13 @@ const FEATURE_CHILD_ROUTES: RouteObject[] = [
   ...resourcesRouteObjects,
   ...maintenanceRouteObjects,
   ...serviceRequestRoutes,
+  ...["engineering", "engineering/:branchId"].map(path => ({
+    path, element: <RequireSection section="engineering">
+      <Suspense fallback={<LoadingState title="Открываем техническое состояние" />}>
+        <EngineeringPage />
+      </Suspense>
+    </RequireSection>,
+  })),
   ...analyticsRouteObjects,
   ...leaderboardRouteObjects,
   ...reportsRouteObjects,
@@ -61,6 +72,12 @@ function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {
     {
       path: "analytics",
       element: pages.analytics ?? <ModulePlaceholderPage sectionKey="analytics" />,
+    },
+    {
+      path: "engineering",
+      element: <RequireSection section="engineering">
+        {pages.engineering ?? <ModulePlaceholderPage sectionKey="engineering" />}
+      </RequireSection>,
     },
     {
       path: "rating",

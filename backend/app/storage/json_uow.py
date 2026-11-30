@@ -4,7 +4,9 @@ import errno
 import os
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 from pathlib import Path
+from threading import Lock
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -282,7 +284,7 @@ class JsonTransaction(UnitOfWorkTransaction):
         self,
         base_snapshot: ReadSnapshot,
         clock: Clock,
-        on_commit: Callable[[bytes], None],
+        on_commit: Callable[[bytes, ReadSnapshot], None],
         encode_candidate: Callable[[ReadSnapshot], bytes] = validate_snapshot_for_write,
     ) -> None:
         self._base_snapshot = base_snapshot
@@ -555,7 +557,7 @@ class JsonTransaction(UnitOfWorkTransaction):
         candidate_state.idempotency_records = pruned_idempotency
         candidate = candidate_state.to_snapshot()
         payload = self._encode_candidate(candidate)
-        self._on_commit(payload)
+        self._on_commit(payload, candidate)
 
         self._state.idempotency_records = pruned_idempotency
         self._state.revision = candidate.revision
@@ -585,6 +587,7 @@ class JsonUnitOfWork(UnitOfWork):
         self._dataset_base = dataset_base
         self._ops_metadata = ops_metadata
         self._cached: tuple[bytes, ReadSnapshot] | None = None
+        self._cache_lock = Lock()
 
     def _load(self) -> ReadSnapshot:
         if self._ops_metadata is not None:
@@ -593,12 +596,13 @@ class JsonUnitOfWork(UnitOfWork):
             return load_and_validate_snapshot(self._state_file, self._dataset_base)
         else:
             payload = self._state_file.read_bytes()
-        cached = self._cached
-        if cached is not None and payload == cached[0]:
-            return cached[1]
-        loaded = decode_and_validate_snapshot(payload, self._dataset_base)
-        self._cached = payload, loaded
-        return loaded
+        with self._cache_lock:
+            cached = self._cached
+            if cached is not None and payload == cached[0]:
+                return cached[1]
+            loaded = decode_and_validate_snapshot(payload, self._dataset_base)
+            self._cached = payload, loaded
+            return loaded
 
     def _encode_candidate(self, snapshot: ReadSnapshot) -> bytes:
         if self._dataset_base is None:
@@ -645,7 +649,7 @@ class JsonUnitOfWork(UnitOfWork):
             if expected_versions:
                 self._assert_expected_versions(latest, expected_versions)
 
-            def commit_payload(payload: bytes) -> None:
+            def commit_payload(payload: bytes, candidate: ReadSnapshot) -> None:
                 if self._ops_metadata is not None:
                     self._ops_metadata.write(payload)
                     return
@@ -655,6 +659,12 @@ class JsonUnitOfWork(UnitOfWork):
                     max_snapshot_bytes=self._max_snapshot_bytes,
                     crash_before_replace_hook=self._crash_before_replace_hook,
                 )
+                if self._dataset_base is not None:
+                    # The candidate was validated by the encoder before the atomic write.
+                    with self._cache_lock:
+                        self._cached = payload, replace(
+                            candidate, dataset_rounding=self._dataset_base.rounding,
+                        )
 
             tx = JsonTransaction(latest, self._clock, commit_payload, self._encode_candidate)
             try:

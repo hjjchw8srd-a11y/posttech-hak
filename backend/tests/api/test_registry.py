@@ -797,6 +797,8 @@ def branch_creation_payload(snapshot: Any, postal_code: str = "179996") -> dict[
         "branch_type_id": str(snapshot.branch_types[0].id),
         "address": "Синтетическое тестовое ОПС, ул. Проверочная, 1",
         "area_m2": "120",
+        "heated_area_m2": "100",
+        "placement_type": "embedded",
         "floors": 1,
         "weekly_open_hours": "40",
         "timezone": "Europe/Moscow",

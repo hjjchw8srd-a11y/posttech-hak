@@ -29,9 +29,12 @@ async function assertPortFree(port: number): Promise<void> {
   });
 }
 
-async function waitForUrl(url: string, timeoutMs = 30_000): Promise<void> {
+async function waitForUrl(url: string, timeoutMs = 30_000, child?: ChildProcess): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (child && (child.exitCode !== null || child.signalCode !== null)) {
+      throw new Error(`Server exited before ${url} became available (${child.exitCode ?? child.signalCode}).`);
+    }
     try {
       const response = await fetch(url);
       if (response.ok) {
@@ -157,8 +160,15 @@ export class E2EStack {
       },
     );
     this.backendProc.stdout?.resume();
-    this.backendProc.stderr?.resume();
-    await waitForUrl(`${this.backendOrigin}/api/v1/health`);
+    let startupLog = "";
+    this.backendProc.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+      startupLog = (startupLog + chunk).slice(-6000);
+    });
+    try {
+      await waitForUrl(`${this.backendOrigin}/api/v1/health`, this.options.dataset ? 90_000 : 30_000, this.backendProc);
+    } catch (error) {
+      throw new Error(`${String(error)}\n${startupLog}`, { cause: error });
+    }
   }
 
   async restartBackend(): Promise<void> {

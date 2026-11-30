@@ -802,7 +802,9 @@ def branch_creation_payload(snapshot: Any, postal_code: str = "179996") -> dict[
         "floors": 1,
         "weekly_open_hours": "40",
         "timezone": "Europe/Moscow",
-        "schedule": [],
+        "schedule": [
+            {"weekday": day, "open": "09:00", "close": "17:00"} for day in range(1, 6)
+        ],
         "responsible_user_ids": [],
         "heating_kind": "central",
         "custom_values": [
@@ -835,7 +837,7 @@ def test_only_creator_owner_can_archive_branch_and_creator_cannot_be_forged(
         )
         assert forged.status_code == 422
         created = client.post("/api/v1/branches", json=payload, headers=headers)
-        assert created.status_code == 201
+        assert created.status_code == 201, created.text
         branch_id = created.json()["id"]
         assert created.json()["created_by_user_id"] == str(owner_id)
         path = f"/api/v1/branches/{branch_id}"

@@ -94,6 +94,13 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
 test("Первый расход нового ОПС сравнивается с аналогами из датасета", async ({ page }) => {
   page.setDefaultTimeout(20_000);
   const stack = new E2EStack(stackOptions);
+  const confirmReceipt = async () => {
+    const writing = page.waitForResponse((response) => response.request().method() === "PUT"
+      && response.url().includes("/receipts/"), { timeout: 60_000 });
+    await page.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
+    const written = await writing;
+    expect(written.status(), await written.text()).toBe(200);
+  };
   const login = async (label: string) => {
     await page.goto(`${stack.origin}/login`);
     await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
@@ -143,19 +150,23 @@ test("Первый расход нового ОПС сравнивается с 
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await page.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }).fill("9999");
-    await page.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
+    await confirmReceipt();
     await expect(page.getByText(/Перерасход за месяц/)).toBeVisible();
     await expect(page.getByText(/Оценка по аналогам.*Период данных: 2025-10/)).toBeVisible();
 
     await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });
     await page.getByRole("textbox", { name: "Расход за месяц, м³" }).fill("500");
-    await page.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
+    await confirmReceipt();
     await expect(page.getByText(/для оценки расхода воды укажите число посетителей/i)).toBeVisible();
     await page.getByRole("link", { name: "Внести посещаемость" }).click();
     await page.getByRole("button", { name: "Добавить посещаемость" }).click();
     await expect(page.getByLabel("Месяц *", { exact: true })).toHaveValue("2026-10");
     await page.getByLabel("Количество посетителей *").fill("300");
+    const recordingVisitors = page.waitForResponse((response) => response.request().method() === "POST"
+      && response.url().endsWith("/api/v1/visitors"), { timeout: 60_000 });
     await page.getByRole("button", { name: "Сохранить посещаемость", exact: true }).click();
+    const visitorsResponse = await recordingVisitors;
+    expect(visitorsResponse.status(), await visitorsResponse.text()).toBe(201);
     await expect(page.getByRole("cell", { name: "300", exact: true })).toBeVisible();
     await page.goto(stack.origin);
     await page.getByText("Квитанция за месяц", { exact: true }).click();

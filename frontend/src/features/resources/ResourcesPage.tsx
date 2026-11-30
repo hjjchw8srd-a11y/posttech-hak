@@ -57,7 +57,7 @@ export function ResourcesPage() {
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
   const branchesById = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches]);
   const resourceTypes = useMemo(
-    () => resourceTypesQuery.data?.items ?? [],
+    () => resourceTypesQuery.data?.items.filter(item => item.code !== "work_services") ?? [],
     [resourceTypesQuery.data?.items],
   );
   const resourceTypesById = useMemo(

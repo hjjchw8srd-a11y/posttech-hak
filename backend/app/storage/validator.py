@@ -527,6 +527,11 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             e.id == item.equipment_id and e.branch_id == item.branch_id for e in snapshot.equipment
         ):
             raise ValidationDomainError("FK_VIOLATION", "Оборудование заявки из другого отделения.")
+        if data.expense is not None:
+            if data.quote_status != "approved" or data.work_status != "completed" or data.expense.amount_rub != data.quote_amount_rub:
+                raise ValidationDomainError("INVALID_SERVICE_EXPENSE", "Расход должен соответствовать согласованной стоимости и принятой работе.")
+            if data.expense.confirmed_by not in user_ids or data.expense.issuer_id != data.assigned_user_id:
+                raise ValidationDomainError("FK_VIOLATION", "Некорректный участник квитанции.")
         if data.task_id:
             task = tasks_by_id.get(data.task_id)
             if task is None or task.branch_id != item.branch_id or task.assigned_user_id != data.assigned_user_id:

@@ -200,7 +200,7 @@ export function LeaderboardPage() {
           branches={branchesQuery.data?.items ?? []}
           regions={regionsQuery.data?.items ?? []}
           settlements={settlementsQuery.data?.items ?? []}
-          resourceTypes={resourceTypesQuery.data?.items ?? []}
+          resourceTypes={resourceTypesQuery.data?.items.filter(item => item.code !== "work_services") ?? []}
           filters={filters}
           onFiltersChange={handleFiltersChange}
         />

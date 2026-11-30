@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Link, useParams } from "react-router";
-import { scopedQueryKey } from "../../shared/api/queries";
+import { invalidateAnalyticsQueries, scopedQueryKey } from "../../shared/api/queries";
 import { ApiClientError } from "../../shared/api/client";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { SelectField } from "../../shared/ui/SelectField";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { ServiceCostPanel } from "./ServiceCostPanel";
+import { WorkflowStatus } from "./WorkflowStatus";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import { fetchBranchDetail, fetchBranchEquipment, fetchCustomFieldDefinitions } from "../branches/branchesApi";
@@ -24,7 +26,7 @@ export function RequestDetailPage({ work = false }: { work?: boolean }) {
   const detail = useQuery({ queryKey: scopedQueryKey(scope, "service-requests", { id }),
     queryFn: ({ signal }) => requestDetail(client, id, signal) });
   return <section className="workflow-page">
-    <Link to={work ? "/work-orders" : "/requests"} className="text-action">← {work ? "К работам" : "К заявкам"}</Link>
+    <Link to={work ? user?.role_code === "network_owner" ? "/maintenance?view=list" : "/work-orders" : "/requests"} className="text-action">← {work ? "К работам" : "К заявкам"}</Link>
     {detail.isPending && <LoadingState title="Загружаем карточку" />}
     {detail.isError && <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />}
     {detail.data && <RequestCard key={id} item={detail.data} work={work} onReload={() => void detail.refetch()} />}
@@ -74,6 +76,10 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
     cache.setQueryData(scopedQueryKey(scope, "service-requests", { id: item.id }), value);
     void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "service-requests").slice(0, 3) });
     void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "workflow-notifications").slice(0, 3) });
+    void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "engineer-summary").slice(0, 3) });
+    void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "resource-types").slice(0, 3) });
+    void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "tasks").slice(0, 3) });
+    void invalidateAnalyticsQueries(cache, scope);
     setNote("");
     setFeedback("Изменения сохранены");
   }
@@ -107,18 +113,18 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
   return <>
     <header className="feature-header"><div><h1 className="page-title">{item.title}</h1>
       <p className="page-subtitle">ОПС {branch.data?.branch.postal_code ?? "…"} · {formatWorkDate(work ? data.due_at : item.created_at)}</p>
-    </div><StatusBadge tone={data.work_status === "completed" ? "success" : "info"}>{status}</StatusBadge></header>
+    </div><WorkflowStatus status={work ? data.work_status ?? data.status : data.work_status === "completed" ? "completed" : data.status}>{status}</WorkflowStatus></header>
     {feedback && <p className="alert-box alert-success action-feedback" role="status">{feedback}</p>}
     {action.isError && <ErrorState error={action.error} onRetry={action.error instanceof ApiClientError && action.error.kind === "precondition" ? onReload : undefined} />}
     <article className="surface-card workflow-card" aria-busy={busy}>
       <div className="badge-row"><StatusBadge tone={data.priority === "emergency" ? "danger" : data.priority === "urgent" ? "warning" : "neutral"}>{PRIORITY_LABELS[data.priority]}</StatusBadge>
-        {data.task_id && <Link to={work ? `/requests/${item.id}` : `/work-orders/${item.id}`} className="text-action">{work ? "Исходная заявка →" : "Связанная работа →"}</Link>}
+        {data.task_id && data.origin !== "direct" && <Link to={work ? `/requests/${item.id}` : owner ? `/maintenance/work/${item.id}` : `/work-orders/${item.id}`} className="text-action">{work ? "Исходная заявка →" : "Связанная работа →"}</Link>}
       </div>
       <p className="workflow-description">{data.description}</p>
       {data.urgency_reason && <p className="meta-note">Причина срочности — {data.urgency_reason}</p>}
       {item.equipment_id && <p className="meta-note">Оборудование — {selectedEquipment?.name ?? "Загружаем…"}</p>}
       {data.assigned_user_name && <p className="meta-note">Исполнитель — {data.assigned_user_name}</p>}
-      {data.work_status && <ol className="workflow-progress" aria-label="Этапы работы">
+      {data.work_status && <ol className={`workflow-progress workflow-progress-${data.work_status}`} aria-label="Этапы работы">
         {(["assigned", "in_progress", "review", "completed"] as const).map(step => <li key={step} aria-current={data.work_status === step ? "step" : undefined}>{WORK_LABELS[step]}</li>)}
       </ol>}
       {!work && owner && pending && <fieldset disabled={busy} className="workflow-fieldset">
@@ -175,6 +181,7 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
         <div className="button-row"><button className="secondary-button" disabled={!note.trim()} onClick={() => perform({ action: "return", note })}>Вернуть на доработку</button>
           <button className="action-button" onClick={() => perform({ action: "finish" })}>Принять результат</button></div>
       </fieldset>}
+      {work && data.task_id && <ServiceCostPanel item={item} owner={owner} executor={executor} busy={busy} onCommand={perform} />}
       <details className="details-block"><summary className="details-summary">Фото до и после · {data.photos?.length ?? 0}</summary>
         <div className="workflow-photos">{data.photos?.map(photo => <figure key={photo.id}><a href={`/api/v1/service-requests/${item.id}/photos/${photo.id}`} target="_blank" rel="noreferrer">
           <img src={`/api/v1/service-requests/${item.id}/photos/${photo.id}`} alt={photo.stage === "before" ? "До выполнения работы" : "После выполнения работы"} loading="lazy" /></a>
@@ -185,7 +192,7 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
         {photoError && <p role="alert">{photoError}</p>}{upload.isPending && <p role="status">Загружаем фотографию…</p>}
         {upload.isError && <ErrorState error={upload.error} onRetry={onReload} />}
       </details>
-      <details className="details-block"><summary className="details-summary">История заявки и работы</summary>
+      <details className="details-block"><summary className="details-summary">{data.origin === "direct" ? "История работы" : "История заявки и работы"}</summary>
         <ol className="workflow-history">{data.events?.map(event => <li key={event.id}><time dateTime={event.at}>{formatWorkDate(event.at)}</time> · {event.actor_name}<p>{event.text}</p></li>)}</ol>
       </details>
       {item.equipment_id && <details className="details-block"><summary className="details-summary">История оборудования</summary>

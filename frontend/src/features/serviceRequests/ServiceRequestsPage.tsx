@@ -6,18 +6,12 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import { Pagination } from "../../shared/ui/Pagination";
 import { SelectField } from "../../shared/ui/SelectField";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
-import { StatusBadge, type BadgeTone } from "../../shared/ui/StatusBadge";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import { fetchAllBranches } from "../branches/branchesApi";
-import { formatWorkDate, PRIORITY_LABELS, REQUEST_LABELS, requestList, WORK_LABELS, type ServiceRequest } from "./workflowApi";
+import { WorkflowStatus } from "./WorkflowStatus";
+import { formatWorkDate, PRIORITY_LABELS, REQUEST_LABELS, requestList, WORK_LABELS } from "./workflowApi";
 import "./workflow.css";
-
-function requestTone(item: ServiceRequest, work: boolean): BadgeTone {
-  if (item.data.status === "rejected") return "danger";
-  if (item.data.work_status === "completed" || (!work && item.data.status === "accepted")) return "success";
-  if (item.data.status === "clarification" || item.data.work_status === "waiting") return "warning";
-  return "info";
-}
 
 export function ServiceRequestsPage({ work = false }: { work?: boolean }) {
   const { user } = useAuth();
@@ -49,7 +43,7 @@ export function ServiceRequestsPage({ work = false }: { work?: boolean }) {
     </div><div className="button-row">
       {work ? <button className="secondary-button" aria-pressed={calendar} onClick={() => { setCalendar(!calendar); setPage(1); }}>{calendar ? "Список" : "Календарь"}</button>
         : <Link className="action-button" to="/requests/new">+ Создать заявку</Link>}
-      {user?.role_code === "network_owner" && <Link className="secondary-button" to={work ? "/requests" : "/work-orders"}>{work ? "Заявки" : "Работы по заявкам"}</Link>}
+      {user?.role_code === "network_owner" && <Link className="secondary-button" to={work ? "/requests" : "/maintenance?view=list"}>{work ? "Заявки" : "Список работ"}</Link>}
     </div></header>
     <div className="workflow-toolbar">
       <form onSubmit={submitSearch} className="workflow-search"><label className="field-group"><span className="field-label">Поиск по ОПС или названию</span>
@@ -84,15 +78,15 @@ export function ServiceRequestsPage({ work = false }: { work?: boolean }) {
               <p className="meta-note">ОПС {branch?.postal_code ?? "…"} · {work ? formatWorkDate(item.data.due_at) : new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(item.created_at))}</p>
               {item.data.priority !== "normal" && <StatusBadge tone={item.data.priority === "emergency" ? "danger" : "warning"}>{PRIORITY_LABELS[item.data.priority]}</StatusBadge>}
               {overdue && <StatusBadge tone="danger">Срок прошёл</StatusBadge>}
-              {!work && item.data.task_id && <Link className="text-action workflow-linked" to={`/work-orders/${item.id}`}>Создана работа · Открыть →</Link>}
+              {!work && item.data.task_id && <Link className="text-action workflow-linked" to={user?.role_code === "network_owner" ? `/maintenance/work/${item.id}` : `/work-orders/${item.id}`}>Создана работа · Открыть →</Link>}
             </div>
-            <StatusBadge tone={requestTone(item, work)}>{state}</StatusBadge>
+            <WorkflowStatus status={work ? item.data.work_status ?? item.data.status : item.data.work_status === "completed" ? "completed" : item.data.status}>{state}</WorkflowStatus>
             <Link to={href} className="secondary-button">{work && item.data.work_status === "in_progress" ? "Продолжить →" : "Открыть →"}</Link>
           </article>;
         })}
       </div>
       {requests.data.total > 20 && <Pagination page={page} totalPages={Math.ceil(requests.data.total / 20)} total={requests.data.total} onPageChange={setPage} />}
     </> : <EmptyState title={work ? "Работ пока нет" : "Заявок пока нет"}
-      description={work ? "После принятия заявки руководителем здесь появится назначенная работа." : "Создайте заявку или измените фильтры."} />)}
+      description={work ? "Здесь появятся работы, назначенные руководителем напрямую или по принятой заявке." : "Создайте заявку или измените фильтры."} />)}
   </section>;
 }

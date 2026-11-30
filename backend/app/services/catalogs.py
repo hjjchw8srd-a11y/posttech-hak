@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.domain.service_costs import WORK_SERVICES_CODE, WORK_SERVICES_ID
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.common import (
     AuditRecord,
@@ -334,6 +335,8 @@ class CatalogsService:
         authorize_role_action(auth.scope, PermissionAction.CATALOG_WRITE)
         spec = CATALOG_SPECS[catalog_key]
         request_hash = hash_request_payload(payload.model_dump(mode="json"))
+        if catalog_key == "resource_types" and payload.code == WORK_SERVICES_CODE:
+            raise ConflictError("RESERVED_RESOURCE", "Категория расходов на работы создаётся автоматически.")
 
         with self._uow.transaction() as tx:
             existing_idemp = tx.find_or_check_idempotency(
@@ -401,6 +404,8 @@ class CatalogsService:
     ) -> MutationOutcome[Any]:
         authorize_role_action(auth.scope, PermissionAction.CATALOG_WRITE)
         spec = CATALOG_SPECS[catalog_key]
+        if catalog_key == "resource_types" and (item_id == WORK_SERVICES_ID or getattr(payload, "code", None) == WORK_SERVICES_CODE):
+            raise ConflictError("RESERVED_RESOURCE", "Системная категория расходов на работы недоступна для изменения.")
 
         with self._uow.transaction() as tx:
             repo = spec.repo(tx)
@@ -470,6 +475,8 @@ class CatalogsService:
     ) -> None:
         authorize_role_action(auth.scope, PermissionAction.CATALOG_WRITE)
         spec = CATALOG_SPECS[catalog_key]
+        if catalog_key == "resource_types" and item_id == WORK_SERVICES_ID:
+            raise ConflictError("RESERVED_RESOURCE", "Нельзя удалить категорию подтверждённых расходов на работы.")
 
         with self._uow.transaction() as tx:
             repo = spec.repo(tx)

@@ -1,10 +1,12 @@
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from app.domain.access import authorize_branch_access
 from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import resolve_timezone
+from app.domain.service_costs import ensure_work_services_resource
 from app.domain.common import (
     ConflictError,
     CustomFieldEntityType,
@@ -30,6 +32,7 @@ from app.schemas.service_requests import (
     RequestEvent,
     ServiceRequestDTO,
     ServiceRequestListDTO,
+    ServiceReceipt,
 )
 from app.services.custom_fields import (
     apply_custom_values_in_tx,
@@ -129,6 +132,7 @@ class ServiceRequestsService:
             and scope.allows_branch_id(r.branch_id)
             and (branch_id is None or r.branch_id == branch_id)
             and (not work_only or r.data.get("task_id"))
+            and (work_only or unread_only or r.data.get("origin", "request") != "direct")
             and (
                 not query
                 or query
@@ -238,6 +242,44 @@ class ServiceRequestsService:
             tx.service_requests.add(record, scope)
             return self.commit_response(tx, auth, record, None, route, digest, key, request_id, now)
 
+    @staticmethod
+    def attach_task(tx, snapshot, scope, task, author_id, now):
+        assignee = next(user for user in snapshot.users if user.id == task.assigned_user_id)
+        data = RequestData(
+            description=task.title,
+            origin="direct",
+            status="accepted",
+            task_id=task.id,
+            assigned_user_id=assignee.id,
+            assigned_user_name=assignee.display_name,
+            work_status="in_progress" if task.status == TaskStatus.IN_PROGRESS else "assigned",
+            due_at=task.due_at,
+        )
+        data = ServiceRequestsService.event(
+            data,
+            snapshot,
+            scope,
+            task.branch_id,
+            author_id,
+            "Работа назначена руководителем",
+            now,
+            assignee.id,
+        )
+        record = ServiceRequestRecord(
+            uuid4(),
+            1,
+            now,
+            now,
+            None,
+            task.branch_id,
+            author_id,
+            task.title,
+            None,
+            freeze_mapping(data.model_dump(mode="json")),
+        )
+        tx.service_requests.add(record, scope)
+        return record
+
     def command(
         self, auth, item_id, payload: RequestCommandDTO, expected_version, key, now, request_id
     ):
@@ -254,7 +296,30 @@ class ServiceRequestsService:
                 raise StaleVersionError("STALE_VERSION", "Заявка изменилась. Обновите карточку.")
             data = RequestData.model_validate(thaw_value(record.data))
             action = payload.action
-            if action == "read":
+            if action in ("propose_cost", "approve_cost", "reject_cost", "record_payment"):
+                self.cost_action(tx, snapshot, scope, record, data, payload, now)
+                labels = {
+                    "propose_cost": "Предложена стоимость услуги",
+                    "approve_cost": "Стоимость согласована",
+                    "reject_cost": "Стоимость отклонена",
+                    "record_payment": "Квитанция учтена в расходах",
+                }
+                text = labels[action]
+                if payload.amount_rub is not None:
+                    text += ": " + payload.amount_rub + " ₽"
+                if payload.note:
+                    text += ". " + payload.note
+                data = self.event(
+                    data,
+                    snapshot,
+                    scope,
+                    record.branch_id,
+                    auth.user.id,
+                    text,
+                    now,
+                    data.assigned_user_id,
+                )
+            elif action == "read":
                 data.events = tuple(
                     e.model_copy(update={"read_by": tuple(set(e.read_by) | {auth.user.id})})
                     if auth.user.id in e.recipients
@@ -461,6 +526,101 @@ class ServiceRequestsService:
                 ),
                 scope,
             )
+
+        if action == "finish" and task.recurrence_days:
+            from app.services.maintenance import MaintenanceService
+
+            branch = next(b for b in snapshot.branches if b.id == task.branch_id)
+            due = task.due_at + timedelta(days=task.recurrence_days)
+            occurrence = due.astimezone(resolve_timezone(branch.timezone)).date()
+            series = task.series_id or uuid4()
+            if not any(
+                t.series_id == series and t.occurrence_date == occurrence and t.archived_at is None
+                for t in snapshot.maintenance_tasks
+            ):
+                next_task = replace(
+                    task,
+                    id=uuid4(),
+                    version=1,
+                    created_at=now,
+                    updated_at=now,
+                    status=TaskStatus.PLANNED,
+                    due_at=due,
+                    series_id=series,
+                    occurrence_date=occurrence,
+                )
+                tx.maintenance_tasks.add(next_task, scope)
+                MaintenanceService._copy_task_custom_values(
+                    tx, snapshot, task.id, next_task.id, scope, now
+                )
+                self.attach_task(tx, snapshot, scope, next_task, scope.user_id, now)
+
+    def cost_action(self, tx, snapshot, scope, record, data, payload, now):
+        if data.status != "accepted" or not data.task_id:
+            self.invalid()
+        if data.expense is not None:
+            raise ConflictError("EXPENSE_ALREADY_RECORDED", "Квитанция уже учтена в расходах.")
+        if payload.action == "propose_cost":
+            if scope.role_code != RoleCode.ENGINEER or data.assigned_user_id != scope.user_id:
+                raise ForbiddenError("FORBIDDEN", "Стоимость предлагает назначенный инженер.")
+            if payload.amount_rub is None:
+                raise ValidationDomainError("AMOUNT_REQUIRED", "Укажите стоимость услуги.")
+            data.quote_amount_rub = format(Decimal(payload.amount_rub), ".2f")
+            data.quote_status = "proposed"
+            data.quote_note = payload.note
+            data.quote_revision += 1
+            data.quote_decision_note = ""
+            data.quote_approved_by = None
+            data.quote_approved_at = None
+            return
+        self.owner(scope)
+        if payload.action in ("approve_cost", "reject_cost"):
+            if data.quote_status != "proposed":
+                self.invalid()
+            data.quote_status = "approved" if payload.action == "approve_cost" else "rejected"
+            if payload.action == "reject_cost":
+                self.note_required(payload.note)
+            data.quote_decision_note = payload.note
+            data.quote_approved_by = scope.user_id if data.quote_status == "approved" else None
+            data.quote_approved_at = now if data.quote_status == "approved" else None
+            return
+        if (
+            data.quote_status != "approved"
+            or data.quote_amount_rub is None
+            or data.work_status != "completed"
+        ):
+            raise ConflictError(
+                "EXPENSE_NOT_READY",
+                "Согласуйте стоимость и примите выполненную работу перед учётом квитанции.",
+            )
+        if payload.paid_on is None or not payload.document_number:
+            raise ValidationDomainError(
+                "RECEIPT_REQUIRED", "Укажите номер и дату оплаченной квитанции."
+            )
+        branch = next(b for b in snapshot.branches if b.id == record.branch_id)
+        if payload.paid_on > now.astimezone(resolve_timezone(branch.timezone)).date():
+            raise ValidationDomainError(
+                "FUTURE_PAYMENT", "Дата оплаченной квитанции не может быть в будущем."
+            )
+        if any(
+            item.data.get("expense")
+            and item.branch_id == record.branch_id
+            and item.data["expense"].get("document_number") == payload.document_number
+            and item.data["expense"].get("paid_on") == payload.paid_on.isoformat()
+            and item.data["expense"].get("issuer_id") == str(data.assigned_user_id)
+            for item in snapshot.service_requests
+        ):
+            raise ConflictError("DUPLICATE_RECEIPT", "Эта квитанция уже учтена по другой работе.")
+        ensure_work_services_resource(tx, snapshot, scope, now)
+        data.expense = ServiceReceipt(
+            id=uuid4(),
+            document_number=payload.document_number,
+            paid_on=payload.paid_on,
+            amount_rub=data.quote_amount_rub,
+            confirmed_by=scope.user_id,
+            issuer_id=data.assigned_user_id,
+            created_at=now,
+        )
 
     def photo(
         self, auth, item_id, content, stage, expected_version, key, now, request_id, media_dir

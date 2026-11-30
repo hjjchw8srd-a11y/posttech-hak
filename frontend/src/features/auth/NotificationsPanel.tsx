@@ -167,7 +167,7 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
           {workflow && workNotices.data?.items.map(item => {
             const event = [...(item.data.events ?? [])].reverse().find(value => value.recipients?.includes(user.id) && !value.read_by?.includes(user.id));
             return <div key={item.id} className="notification-item notification-item-unread">
-              <Link className="text-action" onClick={() => setIsOpen(false)} to={`${item.data.task_id ? "/work-orders" : "/requests"}/${item.id}`}>{item.title}</Link>
+              <Link className="text-action" onClick={() => setIsOpen(false)} to={`${item.data.task_id ? user.role_code === "network_owner" ? "/maintenance/work" : "/work-orders" : "/requests"}/${item.id}`}>{item.title}</Link>
               <p>{event?.text}</p>
               <button className="secondary-button" disabled={readWork.isPending} onClick={() => readWork.mutate(item)}>Прочитано</button>
             </div>;

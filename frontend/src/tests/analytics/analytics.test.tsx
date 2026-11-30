@@ -480,7 +480,7 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     expect(screen.getByText(/Известно по части рекомендаций: 3000\.00 ₽/)).toBeInTheDocument();
     expect(screen.queryByText(/^0 ₽$/)).not.toBeInTheDocument();
 
-    const resourcesCard = screen.getByRole("heading", { name: "Расходы по ресурсам" }).closest("article")!;
+    const resourcesCard = screen.getByRole("heading", { name: "Расходы по категориям" }).closest("article")!;
     const partialResource = within(resourcesCard).getByText("Вода").closest("details")!;
     const partialSummary = partialResource.querySelector("summary")!;
     expect(partialSummary).toHaveTextContent(/12\s300\s₽/);

@@ -158,6 +158,8 @@ class ResourcesService:
             )
             if res_type is None:
                 raise NotFoundError("NOT_FOUND", "Тип ресурса не найден.")
+            if res_type.code == "work_services":
+                raise ValidationDomainError("SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы.")
             if res_type.archived_at is not None or not res_type.active:
                 raise ConflictError(
                     "CATALOG_INACTIVE",
@@ -868,6 +870,8 @@ class ResourcesService:
             )
             if res_type is None:
                 raise NotFoundError("NOT_FOUND", "Тип ресурса не найден.")
+            if res_type.code == "work_services":
+                raise ValidationDomainError("SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы.")
             if res_type.archived_at is not None or not res_type.active:
                 raise ConflictError(
                     "CATALOG_INACTIVE",

@@ -1,68 +1,115 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown } from "lucide-react";
 
-interface SearchOption { value: string; label: string; searchText?: string }
+export interface SearchOption {
+  value: string;
+  label: string;
+  searchText?: string;
+  disabled?: boolean;
+}
+
 interface SearchableSelectProps {
   id: string;
   value: string;
   options: readonly SearchOption[];
   onChange: (value: string) => void;
   disabled?: boolean;
+  allowFreeText?: boolean;
+  placeholder?: string;
+  className?: string;
+  style?: CSSProperties;
+  required?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
 }
 
 const normalize = (value: string) => value.toLocaleLowerCase("ru-RU").replaceAll("ё", "е");
 
-export function SearchableSelect({ id, value, options, onChange, disabled }: SearchableSelectProps) {
+export function SearchableSelect({ id, value, options, onChange, disabled, allowFreeText = false,
+  placeholder = "Введите название для поиска", className = "", style, required, ariaLabel, ariaDescribedBy }: SearchableSelectProps) {
   const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
+  const [visibleCount, setVisibleCount] = useState(60);
+  const [above, setAbove] = useState(false);
   const selected = options.find(option => option.value === value);
-  const filtered = options.filter(option => normalize(`${option.label} ${option.searchText ?? ""}`).includes(normalize(query)));
-  const visible = filtered.slice(0, 60);
-  const choose = (option: SearchOption) => { onChange(option.value); setOpen(false); setQuery(""); };
+  const filtered = useMemo(() => {
+    const needle = normalize(query);
+    return options.filter(option => normalize(`${option.label} ${option.searchText ?? ""}`).includes(needle));
+  }, [options, query]);
+  const visible = filtered.slice(0, visibleCount);
+  const expanded = open && !disabled;
+
+  const show = () => {
+    const bounds = root.current?.getBoundingClientRect();
+    setAbove(Boolean(bounds && window.innerHeight - bounds.bottom < 280 && bounds.top > window.innerHeight - bounds.bottom));
+    setOpen(true); setQuery(""); setActive(-1); setVisibleCount(60);
+  };
+  const choose = (option: SearchOption) => {
+    if (option.disabled) return;
+    input.current?.focus();
+    onChange(option.value); setOpen(false); setQuery("");
+  };
 
   useEffect(() => {
-    if (!open) return;
+    if (!expanded) return;
     const close = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
+  }, [expanded]);
 
   return <div className="searchable-select" ref={root} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <input id={id} className="field-input" role="combobox" autoComplete="off"
-      aria-autocomplete="list" aria-expanded={open && !disabled} aria-controls={`${id}-options`}
-      aria-activedescendant={open && visible[active] ? `${id}-option-${active}` : undefined}
-      disabled={disabled} value={open ? query : selected?.label ?? ""}
-      placeholder="Введите название для поиска"
-      onFocus={() => { setOpen(true); setQuery(""); setActive(0); }}
-      onClick={() => { if (!open) { setOpen(true); setQuery(""); setActive(0); } }}
-      onChange={event => { setQuery(event.target.value); setActive(0); setOpen(true); }}
+    <input ref={input} id={id} className={`field-input ${className}`} role="combobox" autoComplete="off"
+      aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? `${id}-options` : undefined}
+      aria-label={ariaLabel} aria-describedby={ariaDescribedBy} aria-required={required} style={style}
+      aria-activedescendant={expanded && visible[active] ? `${id}-option-${active}` : undefined}
+      disabled={disabled} value={allowFreeText ? value : expanded ? query : selected?.label ?? ""}
+      placeholder={placeholder}
+      onFocus={show} onClick={() => { if (!expanded) show(); }}
+      onChange={event => {
+        setQuery(event.target.value); setActive(allowFreeText ? -1 : 0); setVisibleCount(60); setOpen(true);
+        if (allowFreeText) onChange(event.target.value);
+      }}
       onKeyDown={event => {
-        if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); }
+        if (event.key === "Escape" && expanded) { event.preventDefault(); event.stopPropagation(); setOpen(false); }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          event.preventDefault(); setOpen(true);
-          const next = Math.max(0, Math.min(visible.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)));
-          setActive(next); document.getElementById(`${id}-option-${next}`)?.scrollIntoView({ block: "nearest" });
+          event.preventDefault(); if (!expanded) show();
+          const direction = event.key === "ArrowDown" ? 1 : -1;
+          let next = active;
+          do { next += direction; } while (visible[next]?.disabled);
+          next = Math.max(0, Math.min(visible.length - 1, next));
+          setActive(next); document.getElementById(`${id}-option-${next}`)?.scrollIntoView?.({ block: "nearest" });
         }
-        if (event.key === "Enter" && open) { event.preventDefault(); if (visible[active]) choose(visible[active]); }
+        if (event.key === "Enter" && expanded) {
+          if (visible[active] && !visible[active].disabled) { event.preventDefault(); choose(visible[active]); }
+          else if (allowFreeText) setOpen(false);
+          else event.preventDefault();
+        }
       }} />
-    <ChevronDown className="searchable-select-chevron" size={15} aria-hidden="true" />
-    {open && !disabled ? <div className="searchable-select-popup">
-      <div role="listbox" id={`${id}-options`} aria-labelledby={id}>
+    <button type="button" className="select-toggle" tabIndex={-1} disabled={disabled}
+      aria-label="Показать варианты" aria-expanded={expanded} aria-controls={expanded ? `${id}-options` : undefined}
+      onPointerDown={event => event.preventDefault()}
+      onClick={() => { if (expanded) setOpen(false); else { input.current?.focus(); show(); } }}>
+      <ChevronDown size={15} aria-hidden="true" />
+    </button>
+    {expanded ? <div className="searchable-select-popup" data-side={above ? "above" : "below"}>
+      <div role="listbox" id={`${id}-options`} aria-label={ariaLabel ?? "Варианты"}>
         {visible.map((option, index) => <div key={option.value} role="option"
-          id={`${id}-option-${index}`} aria-selected={value === option.value}
+          id={`${id}-option-${index}`} aria-selected={value === option.value} aria-disabled={option.disabled || undefined}
           className={active === index ? "search-option search-option-active" : "search-option"}
-          onPointerDown={event => event.preventDefault()} onClick={() => choose(option)}>
+          onPointerDown={event => event.preventDefault()} onClick={event => { event.preventDefault(); choose(option); }}>
           {option.label}
         </div>)}
       </div>
       {visible.length === 0 ? <p role="status">Совпадений нет. Измените запрос.</p> : null}
-      {filtered.length > visible.length ? <p role="status">Показаны первые 60. Уточните название или адрес.</p> : null}
+      {filtered.length > visible.length ? <button type="button" className="select-show-more"
+        onClick={event => { event.preventDefault(); setVisibleCount(count => count + 60); }}>Показать ещё · осталось {filtered.length - visible.length}</button> : null}
     </div> : null}
   </div>;
 }

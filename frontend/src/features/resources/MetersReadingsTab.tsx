@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -386,7 +387,7 @@ export function MetersReadingsTab({
                     <label htmlFor="meter-resource" className="field-label">
                       Ресурс *
                     </label>
-                    <select
+                    <SelectField
                       id="meter-resource"
                       className="field-select"
                       value={meterResourceId}
@@ -402,7 +403,7 @@ export function MetersReadingsTab({
                             {rt.name} ({rt.unit_label})
                           </option>
                         ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </>
               ) : null}
@@ -512,8 +513,13 @@ export function MetersReadingsTab({
 
         <div className="field-group list-search">
           <label htmlFor="meter-search" className="field-label">Поиск прибора по номеру, ресурсу или отделению</label>
-          <input id="meter-search" type="search" className="field-input" placeholder="Например, M-OPS-1780 или электроэнергия"
-            value={meterSearch} onChange={event => { setMeterSearch(event.target.value); setMeterPage(1); }} />
+          <SearchableSelect id="meter-search" value={meterSearch} allowFreeText placeholder="Введите номер прибора или ресурс"
+            options={Array.from(new Map(meters.map(meter => {
+              const resource = resourceTypesById.get(meter.resource_type_id)?.name ?? "Ресурс";
+              const value = meter.serial_number ?? resource;
+              return [value, { value, label: `${value} · ${resource} · ${branchesById.get(meter.branch_id)?.postal_code ?? ""}` }];
+            })).values())}
+            onChange={value => { setMeterSearch(value); setMeterPage(1); }} />
         </div>
         {filteredMeters.length === 0 ? (
           <p className="page-subtitle">Приборы не найдены. Измените поиск или выбранное отделение.</p>
@@ -680,7 +686,7 @@ export function MetersReadingsTab({
                 <label htmlFor="reading-quality" className="field-label">
                   Тип значения
                 </label>
-                <select
+                <SelectField
                   id="reading-quality"
                   className="field-select"
                   value={readingQuality}
@@ -690,7 +696,7 @@ export function MetersReadingsTab({
                 >
                   <option value="actual">Фактическое</option>
                   <option value="estimated">Расчётное</option>
-                </select>
+                </SelectField>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -120,9 +121,9 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
         </label>
         <label className="field-label">
           Устранить перерасход
-          <select value={fraction} onChange={(e) => setFraction(Number(e.target.value))}>
+          <SelectField value={fraction} onChange={(e) => setFraction(Number(e.target.value))}>
             {[25, 50, 75, 100].map((value) => <option key={value} value={value}>{value}%</option>)}
-          </select>
+          </SelectField>
         </label>
         {demo && (
           <>
@@ -133,16 +134,16 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
             </label>
             <label className="field-label">
               Ресурс
-              <select value={resource} onChange={(e) => setResource(e.target.value as DemoResource)}>
+              <SelectField value={resource} onChange={(e) => setResource(e.target.value as DemoResource)}>
                 {RESOURCES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
+              </SelectField>
             </label>
             <label className="field-label">
               Режим
-              <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+              <SelectField value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
                 <option value="actual">Факт</option>
                 <option value="forecast">Прогноз</option>
-              </select>
+              </SelectField>
             </label>
           </>
         )}

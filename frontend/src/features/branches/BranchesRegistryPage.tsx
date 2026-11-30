@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams, useNavigate } from "react-router";
@@ -14,6 +15,7 @@ import {
   canWriteBranches,
   createBranch,
   fetchBranches,
+  fetchAllBranches,
   fetchBranchTypes,
   fetchCustomFieldDefinitions,
   fetchRegions,
@@ -127,6 +129,12 @@ export function BranchesRegistryPage() {
   const branchesQuery = useQuery({
     queryKey: scopedQueryKey(scope, "branches", branchQueryFilters),
     queryFn: ({ signal }) => fetchBranches(client, branchQueryFilters, signal),
+    enabled: Boolean(user),
+  });
+
+  const branchChoicesQuery = useQuery({
+    queryKey: scopedQueryKey(scope, "branches", { all: true }),
+    queryFn: ({ signal }) => fetchAllBranches(client, signal),
     enabled: Boolean(user),
   });
 
@@ -357,7 +365,6 @@ export function BranchesRegistryPage() {
   const filterSettlements = filterSettlementsQuery.data?.items ?? [];
   const formSettlements = formSettlementsQuery.data?.items ?? [];
   const branchTypes = (branchTypesQuery.data?.items ?? []).filter((item) => item.active);
-  const closedBranch = (location.state as { closedBranch?: string } | null)?.closedBranch;
 
   return (
     <div>
@@ -383,10 +390,10 @@ export function BranchesRegistryPage() {
         ) : null}
       </div>
 
-      {closedBranch ? <p className="surface-card" role="status">ОПС {closedBranch} закрыто.</p> : null}
+      {location.state?.branchDeleted ? <div className="alert-box alert-success action-feedback" role="status">ОПС удалено из рабочих списков. История сохранена.</div> : null}
 
       {isCreateOpen && canWrite ? (
-        <section className="surface-card" aria-labelledby="create-branch-heading">
+        <section className="surface-card branch-create-panel" aria-labelledby="create-branch-heading">
           <h2 id="create-branch-heading" className="card-title">
             Новое отделение
           </h2>
@@ -397,7 +404,7 @@ export function BranchesRegistryPage() {
                 <label htmlFor="create-region" className="field-label">
                   Регион *
                 </label>
-                <select
+                <SelectField
                   id="create-region"
                   className="field-select"
                   value={draft.region_id}
@@ -416,7 +423,7 @@ export function BranchesRegistryPage() {
                       {region.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 {formErrors.region_id ? (
                   <span className="field-error" role="alert">
                     {formErrors.region_id}
@@ -428,7 +435,7 @@ export function BranchesRegistryPage() {
                 <label htmlFor="create-settlement" className="field-label">
                   Населённый пункт *
                 </label>
-                <select
+                <SelectField
                   id="create-settlement"
                   className="field-select"
                   value={draft.settlement_id}
@@ -448,7 +455,7 @@ export function BranchesRegistryPage() {
                       {settlement.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 {formErrors.settlement_id ? (
                   <span className="field-error" role="alert">
                     {formErrors.settlement_id}
@@ -460,7 +467,7 @@ export function BranchesRegistryPage() {
                 <label htmlFor="create-branch-type" className="field-label">
                   Тип отделения *
                 </label>
-                <select
+                <SelectField
                   id="create-branch-type"
                   className="field-select"
                   value={draft.branch_type_id}
@@ -475,7 +482,7 @@ export function BranchesRegistryPage() {
                       {bt.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 {formErrors.branch_type_id ? (
                   <span className="field-error" role="alert">
                     {formErrors.branch_type_id}
@@ -588,7 +595,7 @@ export function BranchesRegistryPage() {
                 <label htmlFor="create-heating" className="field-label">
                   Отопление *
                 </label>
-                <select
+                <SelectField
                   id="create-heating"
                   className="field-select"
                   value={draft.heating_kind}
@@ -603,7 +610,7 @@ export function BranchesRegistryPage() {
                       {label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 {formErrors.heating_kind ? <span className="field-error" role="alert">{formErrors.heating_kind}</span> : null}
               </div>
             </div>
@@ -685,15 +692,14 @@ export function BranchesRegistryPage() {
             <label htmlFor="filter-q" className="field-label">
               Поиск по индексу, городу, области или улице
             </label>
-            <input
-              id="filter-q"
-              className="field-input"
-              value={searchInput}
-              placeholder="Например, Москва, область или Ленина"
-              onChange={(event) => {
-                setSearchInput(event.target.value);
-              }}
-            />
+            <SearchableSelect id="filter-q" value={searchInput} allowFreeText
+              placeholder="Введите индекс, город или улицу"
+              options={[{ value: "", label: "Все доступные отделения" }, ...(branchChoicesQuery.data?.items ?? [])
+                .filter(branch => (!settlementParam || branch.settlement_id === settlementParam)
+                  && (!regionParam || settlementsById.get(branch.settlement_id)?.region_id === regionParam))
+                .map(branch => ({ value: branch.postal_code, label: `${branch.postal_code} · ${branch.address}`,
+                  searchText: `${settlementsById.get(branch.settlement_id)?.name ?? ""} ${regionsById.get(settlementsById.get(branch.settlement_id)?.region_id ?? "")?.name ?? ""}` }))]}
+              onChange={setSearchInput} />
           </div>
 
           <div className="field-group">
@@ -718,7 +724,7 @@ export function BranchesRegistryPage() {
             <label htmlFor="filter-sort" className="field-label">
               Сортировка
             </label>
-            <select
+            <SelectField
               id="filter-sort"
               className="field-select"
               value={sortParam}
@@ -731,7 +737,7 @@ export function BranchesRegistryPage() {
               <option value="area_m2">Площадь (по возрастанию)</option>
               <option value="-area_m2">Площадь (по убыванию)</option>
               <option value="-updated_at">Недавно обновлённые</option>
-            </select>
+            </SelectField>
           </div>
 
           <div className="button-row registry-filter-actions">

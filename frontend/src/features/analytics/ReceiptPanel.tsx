@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
@@ -352,11 +353,11 @@ export function ReceiptPanel({ branchId, scope, resources }: {
                 </label>
                 <label className="field-label">
                   Ресурс квитанции
-                  <select className="field-input" value={resource?.id ?? ""}
+                  <SelectField id="receipt-resource" className="field-input" value={resource?.id ?? ""}
                     onChange={(event) => setResourceId(event.target.value)}>
                     {!resource ? <option value="">Выберите ресурс</option> : null}
                     {publishedResources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
+                  </SelectField>
                 </label>
               </div>
               {open && receipts.isFetching && !receipts.data ? <LoadingState title="Загружаем квитанцию" /> : null}

@@ -191,6 +191,7 @@ class BranchResponsibilityDTO(StrictDTO):
 class BranchDTO(BaseEntityDTO):
     postal_code: str
     dataset_code: str | None = None
+    created_by_user_id: UUID | None = Field(default=None, json_schema_extra={"readOnly": True})
     settlement_id: UUID
     branch_type_id: UUID
     address: str
@@ -210,7 +211,9 @@ class BranchDTO(BaseEntityDTO):
         return format_decimal_str(value)
 
     @classmethod
-    def from_record(cls, record: BranchRecord) -> "BranchDTO":
+    def from_record(
+        cls, record: BranchRecord, *, created_by_user_id: UUID | None = None
+    ) -> "BranchDTO":
         return cls(
             id=record.id,
             version=record.version,
@@ -219,6 +222,7 @@ class BranchDTO(BaseEntityDTO):
             archived_at=record.archived_at,
             postal_code=record.postal_code,
             dataset_code=record.dataset_code,
+            created_by_user_id=created_by_user_id or record.created_by_user_id,
             settlement_id=record.settlement_id,
             branch_type_id=record.branch_type_id,
             address=record.address,

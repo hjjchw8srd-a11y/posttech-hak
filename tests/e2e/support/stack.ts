@@ -140,6 +140,8 @@ export class E2EStack {
         stdio: "pipe",
       },
     );
+    this.frontendProc.stdout?.resume();
+    this.frontendProc.stderr?.resume();
 
     await waitForUrl(this.origin);
   }
@@ -154,6 +156,8 @@ export class E2EStack {
         stdio: "pipe",
       },
     );
+    this.backendProc.stdout?.resume();
+    this.backendProc.stderr?.resume();
     await waitForUrl(`${this.backendOrigin}/api/v1/health`);
   }
 

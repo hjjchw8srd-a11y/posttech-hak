@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useQuery } from "@tanstack/react-query";
 import { Component, lazy, Suspense, useCallback, useMemo, useState, useRef, useEffect, type ReactNode } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
@@ -354,7 +355,7 @@ export function OverviewPage() {
             <label htmlFor="overview-resource" className="field-label">
               Ресурс
             </label>
-            <select
+            <SelectField
               id="overview-resource"
               className="field-select"
               value={resourceParam}
@@ -368,7 +369,7 @@ export function OverviewPage() {
                   {rt.name} ({rt.unit_label})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <details className="filter-disclosure" ref={filtersRef}
             onToggle={event => { if (event.currentTarget.open) setFilterDraft({ region_id: regionParam, settlement_id: validSettlementParam, branch_id: validBranchParam }); }}

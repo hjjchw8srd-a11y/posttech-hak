@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiClientError, normalizeEtag } from "../../shared/api/client";
@@ -60,10 +61,10 @@ export function BranchResponsibilityPanel({ branchId, version, scope, canEdit }:
       }}>Назначить / изменить ответственного</button> : null}
       {editing && canEdit ? <form onSubmit={event => { event.preventDefault(); mutation.mutate(); }}>
         <label className="field-label" htmlFor="branch-responsible">Ответственный</label>
-        <select id="branch-responsible" className="field-select" value={selected} disabled={mutation.isPending} onChange={event => setSelected(event.target.value)}>
+        <SelectField id="branch-responsible" className="field-select" value={selected} disabled={mutation.isPending} onChange={event => setSelected(event.target.value)}>
           <option value="">Не назначен</option>
           {query.data.candidates.map(user => <option key={user.id} value={user.id}>{user.display_name}</option>)}
-        </select>
+        </SelectField>
         <p className="meta-note">Доступны только пользователи, уже имеющие доступ к отделению. Назначение не меняет их права.</p>
         <div className="button-row">
           <button className="action-button" type="submit" disabled={mutation.isPending || stale}>Сохранить ответственного</button>

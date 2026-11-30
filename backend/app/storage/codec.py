@@ -336,6 +336,9 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     **(
                         {"dataset_code": item.dataset_code} if item.dataset_code is not None else {}
                     ),
+                    "created_by_user_id": str(item.created_by_user_id)
+                    if item.created_by_user_id is not None
+                    else None,
                     "network_id": str(item.network_id) if item.network_id is not None else None,
                     "settlement_id": str(item.settlement_id),
                     "branch_type_id": str(item.branch_type_id),
@@ -987,7 +990,9 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
-        optional=frozenset({"network_id", "dataset_code", "heated_area_m2", "placement_type"}),
+        optional=frozenset({
+            "network_id", "dataset_code", "heated_area_m2", "placement_type", "created_by_user_id",
+        }),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -1015,6 +1020,11 @@ def _decode_branch(item: Any) -> BranchRecord:
         *base,
         postal_code=parse_str(item["postal_code"], "branches.postal_code"),
         dataset_code=parse_optional_str(item.get("dataset_code"), "branches.dataset_code"),
+        created_by_user_id=(
+            parse_uuid(item["created_by_user_id"], "branches.created_by_user_id")
+            if item.get("created_by_user_id") is not None
+            else None
+        ),
         network_id=_parse_network_id(item, "branches"),
         settlement_id=parse_uuid(item["settlement_id"], "branches.settlement_id"),
         branch_type_id=parse_uuid(item["branch_type_id"], "branches.branch_type_id"),

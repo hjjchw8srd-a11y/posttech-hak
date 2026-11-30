@@ -4,9 +4,16 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 import { E2EStack, REPO_ROOT } from "./support/stack";
+import { chooseSelect } from "./support/select";
+
+const stackOptions = {
+  dataset: true,
+  backendPort: Number(process.env.RECEIPT_E2E_BACKEND_PORT ?? 8137),
+  frontendPort: Number(process.env.RECEIPT_E2E_FRONTEND_PORT ?? 5197),
+};
 
 test("Квитанция заполняется из PDF, PNG, Excel и CSV и сравнивается за расчётный месяц", async ({ page }) => {
-  const stack = new E2EStack({ dataset: true, backendPort: 8137, frontendPort: 5197 });
+  const stack = new E2EStack(stackOptions);
   const sample = (ext: string) => join(REPO_ROOT, "output", "pdf", `receipt-v1-900304-2025-12.${ext}`);
   try {
     await stack.start();
@@ -86,7 +93,7 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
 
 test("Первый расход нового ОПС сравнивается с аналогами из датасета", async ({ page }) => {
   page.setDefaultTimeout(20_000);
-  const stack = new E2EStack({ dataset: true, backendPort: 8137, frontendPort: 5197 });
+  const stack = new E2EStack(stackOptions);
   const login = async (label: string) => {
     await page.goto(`${stack.origin}/login`);
     await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
@@ -106,17 +113,17 @@ test("Первый расход нового ОПС сравнивается с 
     await submit.click();
     await expect(form.getByText(/Укажите отапливаемую площадь/)).toBeVisible();
     await expect(form.getByText("Выберите размещение отделения.")).toBeVisible();
-    await form.getByLabel("Регион *").selectOption({ label: "Вологодская область" });
-    await form.getByLabel("Населённый пункт *").selectOption(peer.settlement_id);
-    await form.getByLabel("Тип отделения *").selectOption(peer.branch_type_id);
+    await chooseSelect(page, form.getByLabel("Регион *"), { label: "Вологодская область" });
+    await chooseSelect(page, form.getByLabel("Населённый пункт *"), { value: peer.settlement_id });
+    await chooseSelect(page, form.getByLabel("Тип отделения *"), { value: peer.branch_type_id });
     await form.getByLabel("Почтовый индекс *").fill("989981");
     await form.getByLabel("Адрес *").fill("Демонстрационный адрес нового отделения");
     await form.getByLabel("Площадь, м² *", { exact: true }).fill("130.1");
     await form.getByLabel("Отапливаемая площадь, м² *").fill("111.03");
     await form.getByLabel("Размещение *").selectOption("embedded");
     await form.getByLabel("Этажей *").fill("5");
-    await form.getByLabel("Отопление *").selectOption(peer.heating_kind);
-    await form.getByLabel(/регулятор отопления/i).selectOption("false");
+    await chooseSelect(page, form.getByLabel("Отопление *"), { value: peer.heating_kind });
+    await chooseSelect(page, form.getByLabel(/регулятор отопления/i), { value: "false" });
     const created = page.waitForResponse((response) => response.url().endsWith("/api/v1/branches")
       && response.request().method() === "POST");
     await submit.click();
@@ -140,7 +147,7 @@ test("Первый расход нового ОПС сравнивается с 
     await expect(page.getByText(/Перерасход за месяц/)).toBeVisible();
     await expect(page.getByText(/Оценка по аналогам.*Период данных: 2025-10/)).toBeVisible();
 
-    await page.getByLabel("Ресурс квитанции").selectOption({ label: "Водоснабжение" });
+    await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });
     await page.getByRole("textbox", { name: "Расход за месяц, м³" }).fill("500");
     await page.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
     await expect(page.getByText(/для оценки расхода воды укажите число посетителей/i)).toBeVisible();
@@ -153,7 +160,7 @@ test("Первый расход нового ОПС сравнивается с 
     await page.goto(stack.origin);
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
-    await page.getByLabel("Ресурс квитанции").selectOption({ label: "Водоснабжение" });
+    await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });
     await expect(page.getByText(/Оценка по аналогам.*Период данных: 2025-10/)).toBeVisible();
   } finally {
     await stack.stop();

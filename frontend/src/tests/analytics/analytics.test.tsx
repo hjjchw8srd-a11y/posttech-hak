@@ -1,3 +1,4 @@
+import { chooseOption, fieldValue } from "../shared/chooseOption";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -273,7 +274,7 @@ it.each([RESOURCE_ELEC, RESOURCE_WATER])("shows the receipt month's overspend fo
   releaseCatalog();
   await waitFor(() => expect(upload).toBeEnabled());
   fireEvent.change(screen.getByLabelText("Месяц квитанции"), { target: { value: month } });
-  await user.selectOptions(screen.getByLabelText("Ресурс квитанции"), resource.id);
+  await chooseOption(user, screen.getByLabelText("Ресурс квитанции"), resource.id);
 
   const cost = await screen.findByRole("textbox", { name: "Начислено, ₽" });
   await user.type(cost, "124,55");
@@ -648,8 +649,8 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     const regionSelect = screen.getByLabelText("Регион");
     const settlementSelect = screen.getByLabelText("Населённый пункт");
 
-    await user.selectOptions(regionSelect, REGION_TVER.id);
-    await user.selectOptions(settlementSelect, SETTLEMENT_TVER.id);
+    await chooseOption(user, regionSelect, REGION_TVER.id);
+    await chooseOption(user, settlementSelect, SETTLEMENT_TVER.id);
     await waitFor(() => {
       expect(seenConsumptionQueries).toContainEqual({
         regionId: REGION_TVER.id,
@@ -658,8 +659,8 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
       });
     });
 
-    await user.selectOptions(regionSelect, REGION_PSKOV.id);
-    expect((settlementSelect as HTMLSelectElement).value).toBe("");
+    await chooseOption(user, regionSelect, REGION_PSKOV.id);
+    expect(fieldValue(settlementSelect)).toBe("");
     await waitFor(() => {
       const last = seenConsumptionQueries[seenConsumptionQueries.length - 1];
       expect(last).toEqual({

@@ -1429,6 +1429,7 @@ export interface components {
             heated_area_m2?: string | null;
             /** Placement Type */
             placement_type?: ("embedded" | "detached") | null;
+            readonly created_by_user_id?: string | null;
         };
         BranchCreate: {
             postal_code: string;

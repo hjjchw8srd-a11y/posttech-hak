@@ -330,6 +330,7 @@ class BranchRecord:
     dataset_code: str | None = None
     heated_area_m2: Decimal | None = None
     placement_type: str | None = None
+    created_by_user_id: UUID | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "schedule", tuple(self.schedule))

@@ -308,6 +308,8 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             )
             if item.weekday > 7:
                 raise ValidationDomainError("INVALID_WEEKDAY", "День недели должен быть от 1 до 7.")
+        if branch.created_by_user_id is not None and branch.created_by_user_id not in user_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Автор создания отделения не найден.")
         for uid in branch.responsible_user_ids:
             if uid not in user_ids:
                 raise ValidationDomainError("FK_VIOLATION", "Ответственный пользователь не найден.")

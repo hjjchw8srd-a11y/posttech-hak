@@ -1,3 +1,4 @@
+import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -579,7 +580,7 @@ export function MaintenancePage() {
                 <label htmlFor="task-type" className="field-label">
                   Вид обслуживания *
                 </label>
-                <select
+                <SelectField
                   id="task-type"
                   className="field-select"
                   value={newTypeId || maintenanceTypes[0]?.id || ""}
@@ -594,7 +595,7 @@ export function MaintenancePage() {
                         {mt.name}
                       </option>
                     ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
@@ -615,7 +616,7 @@ export function MaintenancePage() {
                 <label htmlFor="task-assignee" className="field-label">
                   Ответственный *
                 </label>
-                <select
+                <SelectField
                   id="task-assignee"
                   className="field-select"
                   value={newAssignedUserId || user.id}
@@ -631,14 +632,14 @@ export function MaintenancePage() {
                         {u.display_name}
                       </option>
                     ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
                 <label htmlFor="task-contractor" className="field-label">
                   Подрядчик
                 </label>
-                <select
+                <SelectField
                   id="task-contractor"
                   className="field-select"
                   value={newContractorId}
@@ -652,7 +653,7 @@ export function MaintenancePage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
 
               <div className="field-group">
@@ -764,7 +765,7 @@ export function MaintenancePage() {
             <label htmlFor="maint-filter-status" className="field-label">
               Статус
             </label>
-            <select
+            <SelectField
               id="maint-filter-status"
               className="field-select"
               value={statusParam}
@@ -780,7 +781,7 @@ export function MaintenancePage() {
                   </option>
                 ),
               )}
-            </select>
+            </SelectField>
           </div>
 
           <div className="field-group">
@@ -1061,7 +1062,7 @@ export function MaintenancePage() {
                     <label htmlFor="edit-task-status" className="field-label">
                       Статус
                     </label>
-                    <select
+                    <SelectField
                       id="edit-task-status"
                       className="field-select"
                       value={editStatus}
@@ -1072,7 +1073,7 @@ export function MaintenancePage() {
                       <option value="planned">Запланирована</option>
                       <option value="in_progress">В работе</option>
                       <option value="cancelled">Отменена</option>
-                    </select>
+                    </SelectField>
                   </div>
                 </div>
                 {editError ? (

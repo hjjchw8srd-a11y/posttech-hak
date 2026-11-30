@@ -121,6 +121,7 @@ def get_benefit(
     mode: Literal["actual", "forecast"] = "actual",
     fraction_pct: Annotated[int, Query(ge=0, le=100)] = 100,
 ) -> BenefitListDTO:
+    filter_resource = demo_branch is not None
     if (branch_id is None) == (demo_branch is None):
         raise ValidationDomainError("INVALID_BENEFIT_BRANCH", "Укажите одно отделение.")
     base = uow.dataset_base
@@ -169,7 +170,11 @@ def get_benefit(
         now = clock.now()
         AnalyticsService._validate_not_future_month(month, now)
         return BenefitListDTO(
-            items=actual_branch_benefits(auth, branch_id, month, fraction_pct, now)
+            items=[
+                item
+                for item in actual_branch_benefits(auth, branch_id, month, fraction_pct, now)
+                if not filter_resource or item.resource == resource
+            ]
         )
     raise ValidationDomainError(
         "FORECAST_INPUTS_UNAVAILABLE",

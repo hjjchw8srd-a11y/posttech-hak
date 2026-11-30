@@ -370,7 +370,7 @@ export function BranchesRegistryPage() {
     <div>
       <div className="feature-header">
         <div>
-          <h1 className="page-title">Отделения</h1>
+          <h1 className="page-title">{user?.role_code === "engineer" ? "Мои ОПС" : "Отделения"}</h1>
           <p className="page-subtitle">
             Реестр отделений связи в вашей области доступа, паспорта, параметры и оборудование.
           </p>

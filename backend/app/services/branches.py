@@ -625,6 +625,14 @@ class BranchesService:
                     "BRANCH_HAS_ACTIVE_TASKS",
                     "Нельзя архивировать отделение с незавершёнными работами.",
                 )
+            if any(
+                item.branch_id == branch_id
+                and item.archived_at is None
+                and item.data.get("status") != "rejected"
+                and item.data.get("work_status") != "completed"
+                for item in snap.service_requests
+            ):
+                raise ConflictError("BRANCH_HAS_OPEN_REQUESTS", "Сначала закройте заявки отделения.")
 
             before_dict = BranchDTO.from_record(existing).model_dump(mode="json")
             archived = tx.branches.archive(

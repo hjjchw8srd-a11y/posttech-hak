@@ -1,3 +1,4 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -20,7 +21,7 @@ import type {
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 function enforceLimit100(request: Request) {
   const url = new URL(request.url);

@@ -41,12 +41,14 @@ export function DatasetForecast({ dataset, month }: { dataset: BranchDataset; mo
           </tbody>
         </table>
       </div>
+      <div className="state-actions">
       <Link to={`/analytics?tab=consumption&month=${month}`} className="text-action">
         Сравнение своего ОПС с аналогами →
       </Link>
       <Link to="/readings?tab=import" className="text-action">
         Загрузить показания из CSV или XLSX →
       </Link>
+      </div>
     </section>
   );
 }

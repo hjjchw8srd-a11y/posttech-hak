@@ -1,7 +1,7 @@
 import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { invalidateAnalyticsQueries } from "../../shared/api/queries";
@@ -505,7 +505,7 @@ export function MaintenancePage() {
     <div>
       <div className="feature-header">
         <div>
-          <h1 className="page-title">Эксплуатация</h1>
+          <h1 className="page-title">Эксплуатация</h1>{user.role_code === "network_owner" && <Link className="text-action" to="/work-orders">Работы по заявкам →</Link>}
           <p className="page-subtitle">
             Плановые и аварийные работы, календарь обслуживания и журнал выполнения.
           </p>

@@ -8,6 +8,7 @@ import { RequireAuth, RequireSection } from "../features/auth/RequireAuth";
 import { branchesRouteObjects } from "../features/branches/routes";
 import { leaderboardRouteObjects } from "../features/leaderboard/routes";
 import { maintenanceRouteObjects } from "../features/maintenance/routes";
+import { serviceRequestRoutes } from "../features/serviceRequests/routes";
 import { reportsRouteObjects } from "../features/reports/routes";
 import { resourcesRouteObjects } from "../features/resources/routes";
 import type { AppSectionKey } from "../shared/lib/roles";
@@ -28,6 +29,7 @@ const FEATURE_CHILD_ROUTES: RouteObject[] = [
   ...branchesRouteObjects,
   ...resourcesRouteObjects,
   ...maintenanceRouteObjects,
+  ...serviceRequestRoutes,
   ...analyticsRouteObjects,
   ...leaderboardRouteObjects,
   ...reportsRouteObjects,

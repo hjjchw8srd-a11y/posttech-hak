@@ -1,3 +1,4 @@
+import { workflowHandlers } from "../shared/workflowHandlers";
 import { chooseOption } from "../shared/chooseOption";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -23,7 +24,7 @@ import type {
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 const REGION_TVER: RegionSchema = {
   id: "11111111-1111-4111-8111-111111111101",

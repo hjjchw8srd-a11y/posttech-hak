@@ -46,6 +46,7 @@ from app.domain.common import (
     SettlementRecord,
     StorageCorruptedError,
     TariffRecord,
+    ServiceRequestRecord,
     TaskRecord,
     TaskStatus,
     UserRecord,
@@ -84,6 +85,7 @@ COLLECTION_NAMES = (
     "idempotency_records",
     "media",
     "monthly_receipts",
+    "service_requests",
 )
 
 
@@ -441,6 +443,13 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 }
                 for item in snapshot.visitor_statistics
             ],
+            "service_requests": [
+                {**serialize_base(item), "branch_id": str(item.branch_id),
+                 "author_id": str(item.author_id), "title": item.title,
+                 "equipment_id": str(item.equipment_id) if item.equipment_id else None,
+                 "data": thaw_value(item.data)}
+                for item in snapshot.service_requests
+            ],
             "maintenance_tasks": [
                 {
                     **serialize_base(item),
@@ -643,9 +652,9 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         )
     require_keys(
         collections,
-        set(COLLECTION_NAMES) - {"monthly_receipts"},
+        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests"},
         "collections",
-        optional=frozenset({"networks", "monthly_receipts"}),
+        optional=frozenset({"networks", "monthly_receipts", "service_requests"}),
     )
     for name in collections:
         if not isinstance(collections[name], list):
@@ -722,6 +731,7 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         meter_readings=meter_readings,
         tariffs=tariffs,
         visitor_statistics=visitor_statistics,
+        service_requests=tuple(_decode_service_request(item) for item in collections.get("service_requests", ())),
         maintenance_tasks=maintenance_tasks,
         maintenance_logs=maintenance_logs,
         custom_field_definitions=custom_field_definitions,
@@ -1564,4 +1574,19 @@ def _decode_media(item: Any) -> MediaRecord:
         mime="image/jpeg",
         size=parse_int(item["size"], "media.size", minimum=0),
         sha256=parse_str(item["sha256"], "media.sha256"),
+    )
+
+
+def _decode_service_request(item: Any) -> ServiceRequestRecord:
+    base = parse_base_fields(item, "service_requests")
+    require_keys(item, {"id", "version", "created_at", "updated_at", "archived_at", "branch_id", "author_id", "title", "equipment_id", "data"}, "service_requests")
+    if not isinstance(item["data"], dict):
+        raise StorageCorruptedError("STORAGE_CORRUPTED", "Некорректные данные заявки.")
+    return ServiceRequestRecord(
+        *base,
+        branch_id=parse_uuid(item["branch_id"], "service_requests.branch_id"),
+        author_id=parse_uuid(item["author_id"], "service_requests.author_id"),
+        title=parse_str(item["title"], "service_requests.title"),
+        equipment_id=parse_optional_uuid(item.get("equipment_id"), "service_requests.equipment_id"),
+        data=freeze_mapping(item["data"]),
     )

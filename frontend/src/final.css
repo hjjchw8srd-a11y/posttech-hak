@@ -283,3 +283,58 @@ html, body, .app-frame, .login-shell { background: var(--color-bg); color: var(-
   .select-toggle svg, .search-option, .app-frame .action-button, .app-frame .secondary-button, .app-frame .danger-button { transition: none; }
   .select-toggle[aria-expanded="true"] svg, .app-frame .action-button:active:not(:disabled), .app-frame .secondary-button:active:not(:disabled), .app-frame .danger-button:active:not(:disabled) { transform: none; }
 }
+.app-frame .benefit-filters { align-items: end; }
+.app-frame .benefit-filters .field-input { height: 44px; }
+.app-frame .surface-card, .app-frame .kpi-card {
+  box-shadow: 0 3px 12px #19263d06;
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+  animation: data-appear 240ms ease-out;
+}
+@media (hover: hover) {
+  .app-frame .surface-card:hover, .app-frame .kpi-card:hover {
+    border-color: #b8cce6;
+    box-shadow: 0 8px 24px #19263d12;
+  }
+}
+.app-frame .surface-card:focus-within { box-shadow: 0 6px 22px #0055bb12; }
+.notification-popover, .recharts-default-tooltip, details[open] > :not(summary), .recommendation-item {
+  animation: data-appear 200ms ease-out;
+}
+.app-frame .recharts-default-tooltip {
+  border: 1px solid var(--color-border) !important;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #19263d18;
+  max-width: min(360px, calc(100vw - 48px));
+  white-space: normal;
+}
+.cost-bar-track { animation: bar-appear 600ms ease-out; transform-origin: left; }
+@keyframes data-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bar-appear { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .app-frame .surface-card, .app-frame .kpi-card, .notification-popover,
+  .recharts-default-tooltip, details[open] > :not(summary), .recommendation-item, .cost-bar-track {
+    animation: none;
+    transition: none;
+  }
+}
+.app-frame .receipt-fields {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+.app-frame .receipt-file-input { padding: 8px; min-height: 48px; }
+.app-frame input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #edf4ff;
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.app-frame .disclosure-content > .field-group { margin-block: 16px; }
+.app-frame .state-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.app-frame .state-actions a.secondary-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

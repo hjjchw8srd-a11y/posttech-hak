@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { EngineerMetersPanel } from "./EngineerMetersPanel";
 import { ElectricEquipmentForm } from "./ElectricEquipmentForm";
 import { OwnerReceiptComparison } from "../analytics/ReceiptMonthComparison";
 import { useAuth } from "../auth/authContext";
@@ -62,7 +63,7 @@ import "./feature-layout.css";
 import { DeleteBranchDialog } from "./DeleteBranchDialog";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
 
-type DetailTab = "passport" | "equipment" | "resources" | "maintenance" | "analytics";
+type DetailTab = "meters" | "passport" | "equipment" | "resources" | "maintenance" | "analytics";
 
 interface BranchEditDraft {
   region_id: string;
@@ -622,16 +623,21 @@ export function BranchDetailPage() {
         onCancel={() => setIsDeleteOpen(false)} onConfirm={() => { if (!branchDeleteMutation.isPending) branchDeleteMutation.mutate(); }}
         onReload={() => { void branchQuery.refetch().then(result => { if (!result.isError) branchDeleteMutation.reset(); }); }} /> : null}
 
+      {isEngineer && <div className="button-row list-search">
+        <Link className="secondary-button" to={`/requests?branch_id=${branchId}`}>Заявки ОПС</Link>
+        <Link className="secondary-button" to={`/work-orders?branch_id=${branchId}`}>Работы ОПС</Link>
+      </div>}
       <div className="tab-row" role="tablist" aria-label="Разделы карточки отделения">
         {(
           [
             ["passport", "Паспорт"],
             ["equipment", "Оборудование"],
+            ["meters", "Приборы учёта"],
             ["resources", "Ресурсы и показания"],
             ["maintenance", "Работы и журнал"],
             ["analytics", "Аналитика"],
           ] as const
-        ).filter(([tabKey]) => !isEngineer || tabKey === "passport" || tabKey === "equipment").map(([tabKey, label]) => (
+        ).filter(([tabKey]) => isEngineer ? ["passport", "equipment", "meters"].includes(tabKey) : tabKey !== "meters").map(([tabKey, label]) => (
           <button
             key={tabKey}
             type="button"
@@ -1453,6 +1459,7 @@ export function BranchDetailPage() {
         </div>
       ) : null}
 
+      {isEngineer && activeTab === "meters" && <EngineerMetersPanel branchId={branchId} />}
       {activeTab === "resources" ? (
         <EmptyState
           title="Ресурсы и показания отделения"

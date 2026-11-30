@@ -514,13 +514,14 @@ export function OverviewPage() {
                   <summary>
                     <span>{part.name}</span>
                     <span className="resource-cost-value">
-                      <span>{part.cost_rub !== null ? formatCurrencyValue(part.cost_rub) : part.quality === "partial" ? formatCurrencyValue(part.known_total_rub) : "Недостаточно данных"}</span>
+                      <span>{part.cost_rub !== null && Number(part.cost_rub) === 0 && Number(part.quantity) > 0 ? `${formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit])} · ` : ""}{part.cost_rub !== null ? formatCurrencyValue(part.cost_rub) : part.quality === "partial" ? formatCurrencyValue(part.known_total_rub) : "Недостаточно данных"}</span>
                       {part.cost_rub === null && part.quality === "partial" ? <span className="resource-cost-quality inline-quality">Неполный итог</span> : null}
                     </span>
                     <ChevronDown size={15} className="resource-cost-chevron" aria-hidden="true" />
                   </summary>
                   <div className="resource-cost-detail">
                     <p className="meta-note">Потребление: {part.quantity !== null ? formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit]) : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    {part.cost_rub !== null && Number(part.cost_rub) === 0 && Number(part.quantity) > 0 && <p className="meta-note">Потребление учтено. Отдельное начисление за ресурс в выбранном периоде равно 0 ₽. Условия оплаты указаны в договоре.</p>}
                     {part.cost_rub === null ? <>
                       <p className="meta-note">Показана только подтверждённая сумма. Для полного итога проверьте показания и тарифы.</p>
                       <Link to={`/analytics?${new URLSearchParams({ month: monthParam, resource_id: part.resource_id, tab: "consumption" })}`} className="text-action" aria-label={`Проверить данные: ${part.name}`}>Проверить данные →</Link>
@@ -571,7 +572,7 @@ export function OverviewPage() {
           : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
           : null
       ) : null}
-      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} /> : null}
+      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} initialMonth={monthParam} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
         <summary>Краткий рейтинг отделений</summary>
         <div className="disclosure-content"><LeaderboardSection

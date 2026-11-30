@@ -1,3 +1,4 @@
+import { workflowHandlers } from "./shared/workflowHandlers";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -6,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { BootstrapApp } from "../app/bootstrap";
 
-const server = setupServer();
+const server = setupServer(...workflowHandlers);
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });

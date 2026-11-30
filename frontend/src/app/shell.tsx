@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Building2, FileDown, LayoutDashboard, Settings2, Trophy, Wrench } from "lucide-react";
+import { ClipboardList, Activity, BarChart3, Building2, FileDown, LayoutDashboard, Settings2, Trophy, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -17,6 +17,7 @@ const SECTION_ICONS = {
   branches: Building2,
   readings: Activity,
   maintenance: Wrench,
+  requests: ClipboardList,
   analytics: BarChart3,
   rating: Trophy,
   reports: FileDown,
@@ -106,7 +107,7 @@ export function AppShell() {
             </span>
           </div>
 
-          {user.role_code !== "engineer" ? <NotificationsPanel user={user} /> : null}
+          <NotificationsPanel user={user} />
 
           <button
             type="button"

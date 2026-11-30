@@ -7,6 +7,7 @@ import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { useAuth } from "../auth/authContext";
+import { fetchAllBranches } from "../branches/branchesApi";
 import { MonthInput } from "./MonthInput";
 import {
   DEFAULT_ANALYTICS_MONTH,
@@ -98,16 +99,24 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
 export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const demo = branchId === undefined;
   const [month, setMonth] = useState(demo ? "2025-01" : DEFAULT_ANALYTICS_MONTH);
-  const [demoBranch, setDemoBranch] = useState("OPS-0057");
+  const [demoBranch, setDemoBranch] = useState("");
   const [resource, setResource] = useState<DemoResource>("heat");
   const [mode, setMode] = useState<"actual" | "forecast">("actual");
   const [fraction, setFraction] = useState(100);
   const client = useApiClient();
   const { user } = useAuth();
   const scope = { userId: user?.id ?? "anonymous", scopeRevision: user?.version ?? 0 };
-  const params = { month, branch_id: branchId, demo_branch: demo ? demoBranch : undefined,
+  const branchesQuery = useQuery({
+    queryKey: scopedQueryKey(scope, "branches", { all: true }),
+    queryFn: ({ signal }) => fetchAllBranches(client, signal),
+    enabled: demo && Boolean(user),
+  });
+  const datasetBranches = branchesQuery.data?.items.filter(branch => branch.dataset_code) ?? [];
+  const selectedDemoBranch = demoBranch || datasetBranches.find(branch => branch.dataset_code === "OPS-0057")?.dataset_code
+    || datasetBranches[0]?.dataset_code || "";
+  const params = { month, branch_id: branchId, demo_branch: demo ? selectedDemoBranch : undefined,
     resource, mode, fraction_pct: fraction };
-  const valid = isValidIsoMonth(month) && (!demo || /^OPS-[0-9]{4}$/.test(demoBranch));
+  const valid = isValidIsoMonth(month) && (!demo || /^OPS-[0-9]{4}$/.test(selectedDemoBranch));
   const query = useQuery({
     queryKey: scopedQueryKey(scope, "benefit", params),
     queryFn: ({ signal }) => fetchBenefit(client, params, signal),
@@ -117,33 +126,38 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
   return (
     <section className="surface-card">
       <h2 className="card-title">{demo ? "Демо калькулятора выгоды" : "Калькулятор выгоды"}</h2>
-      <div className="info-grid">
-        <label className="field-label">
-          Месяц
+      <div className="form-grid benefit-filters">
+        <label className="field-group">
+          <span className="field-label">Месяц</span>
           <MonthInput value={month} min={demo ? "2023-01" : undefined}
             max={demo ? "2025-12" : undefined} onChange={setMonth} />
         </label>
-        <label className="field-label">
-          Устранить перерасход
+        <label className="field-group">
+          <span className="field-label">Устранить перерасход</span>
           <SelectField value={fraction} onChange={(e) => setFraction(Number(e.target.value))}>
             {[25, 50, 75, 100].map((value) => <option key={value} value={value}>{value}%</option>)}
           </SelectField>
         </label>
         {demo && (
           <>
-            <label className="field-label">
-              ОПС
-              <input value={demoBranch} placeholder="OPS-0057"
-                onChange={(e) => setDemoBranch(e.target.value.toUpperCase())} />
+            <label className="field-group">
+              <span className="field-label">ОПС</span>
+              <SelectField value={selectedDemoBranch} disabled={branchesQuery.isLoading || !datasetBranches.length}
+                onChange={(event) => setDemoBranch(event.target.value)}>
+                {!datasetBranches.length && <option value="">{branchesQuery.isLoading ? "Загружаем отделения…" : "Нет доступных ОПС"}</option>}
+                {datasetBranches.map(branch => <option key={branch.id} value={branch.dataset_code ?? ""}>
+                  {branch.dataset_code} · {branch.postal_code}
+                </option>)}
+              </SelectField>
             </label>
-            <label className="field-label">
-              Ресурс
+            <label className="field-group">
+              <span className="field-label">Ресурс</span>
               <SelectField value={resource} onChange={(e) => setResource(e.target.value as DemoResource)}>
                 {RESOURCES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </SelectField>
             </label>
-            <label className="field-label">
-              Режим
+            <label className="field-group">
+              <span className="field-label">Режим</span>
               <SelectField value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
                 <option value="actual">Факт</option>
                 <option value="forecast">Прогноз</option>
@@ -155,7 +169,8 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
       {demo ? (
         <p className="meta-note">
           Синтетическая сеть v2. Прогнозы Ridge + LightGBM доступны за 2025 год,
-          при известной синтетической погоде месяца. Для примера прогноза выберите OPS-0004.
+          при известной синтетической погоде месяца.
+          {datasetBranches.some(branch => branch.dataset_code === "OPS-0004") && " Для примера прогноза выберите OPS-0004."}
         </p>
       ) : (
         <p className="meta-note">
@@ -163,7 +178,9 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
           Прогноз доступен в <Link to="/analytics/benefit-demo">демонстрационной сети</Link>.
         </p>
       )}
-      {!valid && <p role="status">Укажите месяц и корректный код отделения.</p>}
+      {demo && branchesQuery.isError && <ErrorState error={branchesQuery.error} onRetry={() => void branchesQuery.refetch()} />}
+      {demo && branchesQuery.isSuccess && !datasetBranches.length && <p role="status">В вашей области доступа нет отделений демонстрационной сети.</p>}
+      {!valid && (!demo || selectedDemoBranch) && <p role="status">Укажите корректный месяц.</p>}
       {valid && query.isLoading && <LoadingState title="Рассчитываем перерасход" />}
       {valid && query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {query.data?.items.length === 0 && <EmptyState title="Нет данных"

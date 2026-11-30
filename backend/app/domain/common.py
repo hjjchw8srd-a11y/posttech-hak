@@ -434,6 +434,20 @@ class TaskRecord:
 
 
 @dataclass(frozen=True)
+class ServiceRequestRecord:
+    id: UUID
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    branch_id: UUID
+    author_id: UUID
+    title: str
+    equipment_id: UUID | None
+    data: MappingProxyType[str, Any]
+
+
+@dataclass(frozen=True)
 class MaintenanceLogRecord:
     id: UUID
     version: int
@@ -637,6 +651,7 @@ class ReadSnapshot:
     media: tuple[MediaRecord, ...]
     networks: tuple[NetworkRecord, ...] = ()
     monthly_receipts: tuple[MonthlyReceiptRecord, ...] = ()
+    service_requests: tuple[ServiceRequestRecord, ...] = ()
     dataset_rounding: (
         Mapping[tuple[UUID, UUID, str], tuple[Decimal, Decimal, Decimal, Decimal]] | None
     ) = None

@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from app.domain.common import (
+    thaw_value,
     ConflictError,
     CustomFieldEntityType,
     CustomFieldValueType,
@@ -508,6 +509,32 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
                 raise ValidationDomainError(
                     "INVALID_RECURRENCE", "Для периодической работы требуется series_id."
                 )
+
+    from pydantic import ValidationError
+    from app.schemas.service_requests import RequestData
+
+    ensure_unique_ids(snapshot.service_requests, "service_requests")
+    linked_tasks = []
+    tasks_by_id = {task.id: task for task in snapshot.maintenance_tasks}
+    for item in snapshot.service_requests:
+        try:
+            data = RequestData.model_validate(thaw_value(item.data))
+        except ValidationError as exc:
+            raise ValidationDomainError("INVALID_REQUEST", "Некорректные данные заявки.") from exc
+        if item.branch_id not in branch_ids or item.author_id not in user_ids:
+            raise ValidationDomainError("FK_VIOLATION", "Некорректная ссылка заявки.")
+        if item.equipment_id is not None and not any(
+            e.id == item.equipment_id and e.branch_id == item.branch_id for e in snapshot.equipment
+        ):
+            raise ValidationDomainError("FK_VIOLATION", "Оборудование заявки из другого отделения.")
+        if data.task_id:
+            task = tasks_by_id.get(data.task_id)
+            if task is None or task.branch_id != item.branch_id or task.assigned_user_id != data.assigned_user_id:
+                raise ValidationDomainError("FK_VIOLATION", "Некорректная связанная работа.")
+            linked_tasks.append(data.task_id)
+        if (data.status == "accepted") != (data.task_id is not None):
+            raise ValidationDomainError("INVALID_REQUEST_STATE", "Неверный статус заявки.")
+    ensure_unique_key(linked_tasks, "DUPLICATE_REQUEST_TASK", "Работа уже связана с другой заявкой.")
 
     for log in snapshot.maintenance_logs:
         if log.task_id not in task_ids or log.author_user_id not in user_ids:

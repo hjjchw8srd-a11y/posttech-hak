@@ -116,7 +116,7 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
         Ранее сохранено: {stored.quantity ?? "—"} {resource.unit_label} · {stored.cost_rub ?? "—"} ₽
       </p> : null}
       <form onSubmit={onSubmit} className="form-grid">
-        <label className="field-label">
+        <label className="field-group">
           Расход за месяц, {resource.unit_label}
           <input className="field-input" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,6})?"
             required={needsAmounts} value={quantity} onChange={(event) => {
@@ -124,7 +124,7 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
               onEdit?.({ quantity: event.target.value, cost });
             }} />
         </label>
-        <label className="field-label">
+        <label className="field-group">
           Начислено, ₽
           <input className="field-input" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"
             required={needsAmounts} value={cost} onChange={(event) => {
@@ -133,7 +133,7 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
             }} />
         </label>
         <div className="state-actions">
-          <button className="primary-button" disabled={save.isPending || stale || (!normalized.quantity && !normalized.cost_rub)}>
+          <button className="action-button" disabled={save.isPending || stale || (!normalized.quantity && !normalized.cost_rub)}>
             Подтвердить данные квитанции
           </button>
         </div>
@@ -173,15 +173,17 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
   );
 }
 
-export function ReceiptPanel({ branchId, scope, resources }: {
+export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
   branchId: string;
   scope: QueryScopeContext;
   resources: readonly ResourceTypeSchema[];
+  initialMonth?: string;
 }) {
   const client = useApiClient();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<InputMode>("manual");
-  const [month, setMonth] = useState(previousMonth);
+  const [selectedMonth, setMonth] = useState<string>();
+  const month = selectedMonth ?? initialMonth ?? previousMonth();
   const [resourceId, setResourceId] = useState<string>();
   const [upload, setUpload] = useState<{ amounts: Amounts; revision: number; preview?: Preview }>();
   const [unverified, setUnverified] = useState<Preview>();
@@ -281,32 +283,32 @@ export function ReceiptPanel({ branchId, scope, resources }: {
             ["manual", "Ввести вручную"], ["table", "Загрузить таблицу"], ["document", "Загрузить квитанцию"],
           ] as const).map(([value, label]) => (
             <button type="button" key={value} aria-pressed={mode === value}
-              className={mode === value ? "primary-button" : "secondary-button"}
+              className={mode === value ? "action-button" : "secondary-button"}
               onClick={() => { if (mode !== value) { cancelUpload(); setMode(value); } }}>
               {label}
             </button>
           ))}
         </div>
         {mode === "table" ? <>
-          <label className="field-label">
-            Файл таблицы (Excel или CSV)
-            <input type="file" accept=".xlsx,.csv" disabled={!publishedResources.length}
+          <label className="field-group">
+            <span className="field-label">Файл таблицы (Excel или CSV)</span>
+            <input className="field-input receipt-file-input" type="file" accept=".xlsx,.csv" disabled={!publishedResources.length}
               onChange={(event) => void readUpload(event)} />
           </label>
           <div className="state-actions">
-            <a href={excelExample} download="квитанция.xlsx">Образец Excel</a>
-            <a href={csvExample} download="квитанция.csv">Образец CSV</a>
+            <a className="secondary-button" href={excelExample} download="квитанция.xlsx">Образец Excel</a>
+            <a className="secondary-button" href={csvExample} download="квитанция.csv">Образец CSV</a>
           </div>
         </> : null}
         {mode === "document" ? <>
-          <label className="field-label">
-            Файл квитанции (PDF, PNG или JPEG)
-            <input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
+          <label className="field-group">
+            <span className="field-label">Файл квитанции (PDF, PNG или JPEG)</span>
+            <input className="field-input receipt-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
               onChange={(event) => void readUpload(event)} />
           </label>
           <div className="state-actions">
-            <a href={pdfExample} download="квитанция-OPS-R1.pdf">Образец PDF</a>
-            <a href={pngExample} download="квитанция-OPS-R1.png">Образец PNG</a>
+            <a className="secondary-button" href={pdfExample} download="квитанция-OPS-R1.pdf">Образец PDF</a>
+            <a className="secondary-button" href={pngExample} download="квитанция-OPS-R1.png">Образец PNG</a>
           </div>
         </> : null}
         {loading ? <p role="status">Читаем файл…</p> : null}
@@ -336,23 +338,23 @@ export function ReceiptPanel({ branchId, scope, resources }: {
                 <strong>{FIELD_LABELS[key] ?? key}.</strong> {field.message}
               </p>) : null}
             {unverified ? <div className="form-grid">
-              <label className="field-label">
-                Индекс ОПС из квитанции
+              <label className="field-group">
+                <span className="field-label">Индекс ОПС из квитанции</span>
                 <input className="field-input" inputMode="numeric" maxLength={6} value={verifiedIndex}
                   onChange={(event) => setVerifiedIndex(event.target.value)} />
               </label>
               <button type="button" className="secondary-button" disabled={verifiedIndex.trim() !== unverified.branch_postal_code}
                 onClick={() => applyPreview(unverified)}>Подтвердить индекс и заполнить форму</button>
             </div> : null}
-            <fieldset disabled={loading || Boolean(unverified)}>
+            <fieldset className="receipt-fields" disabled={loading || Boolean(unverified)}>
               <div className="form-grid">
-                <label className="field-label">
-                  Месяц квитанции
+                <label className="field-group">
+                  <span className="field-label">Месяц квитанции</span>
                   <input className="field-input" type="month" max={currentMonth()} value={month}
                     onChange={(event) => setMonth(event.target.value)} />
                 </label>
-                <label className="field-label">
-                  Ресурс квитанции
+                <label className="field-group">
+                  <span className="field-label">Ресурс квитанции</span>
                   <SelectField id="receipt-resource" className="field-input" value={resource?.id ?? ""}
                     onChange={(event) => setResourceId(event.target.value)}>
                     {!resource ? <option value="">Выберите ресурс</option> : null}

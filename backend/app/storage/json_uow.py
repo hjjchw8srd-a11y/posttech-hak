@@ -46,6 +46,7 @@ from app.domain.common import (
     StorageBusyError,
     StorageCorruptedError,
     TariffRecord,
+    ServiceRequestRecord,
     TaskRecord,
     UserRecord,
     VisitorRecord,
@@ -344,6 +345,9 @@ class JsonTransaction(UnitOfWorkTransaction):
         )
         self._visitor_statistics = SnapshotCollectionRepository[VisitorRecord](
             self._state, "visitor_statistics", allow_branch_child
+        )
+        self.service_requests = SnapshotCollectionRepository[ServiceRequestRecord](
+            self._state, "service_requests", allow_branch_child
         )
         self._maintenance_tasks = SnapshotCollectionRepository[TaskRecord](
             self._state, "maintenance_tasks", allow_branch_child

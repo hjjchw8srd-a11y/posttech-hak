@@ -191,9 +191,9 @@ export function UsersTab({ scope }: UsersTabProps) {
                   }}
                 />
               </div>
-              <label className="field-label">
-                Роль
-                <select className="field-select" value={draft.role}
+              <div className="field-group">
+                <label htmlFor="user-role" className="field-label">Роль</label>
+                <SelectField id="user-role" className="field-select" value={draft.role}
                   onChange={(event) => {
                     const role = event.target.value === "engineer" ? "engineer" : "employee";
                     setDraft((prev) => ({
@@ -202,8 +202,8 @@ export function UsersTab({ scope }: UsersTabProps) {
                   }}>
                   <option value="employee">Сотрудник отделения</option>
                   <option value="engineer">Инженер</option>
-                </select>
-              </label>
+                </SelectField>
+              </div>
               <div className="field-group">
                 <label htmlFor="user-branch" className="field-label">
                   {draft.role === "engineer" ? "Назначенные отделения *" : "Отделение *"}

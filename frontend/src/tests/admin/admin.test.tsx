@@ -111,7 +111,10 @@ describe("Управление сотрудниками своей сети", ()
     expect(await screen.findByText("Доступ запрещён · 403")).toBeInTheDocument();
   });
 
-  it("назначает сотруднику одно ОПС через список из нескольких страниц", async () => {
+  it.each([
+    { role: "employee", branchIds: ["branch-100"] },
+    { role: "engineer", branchIds: ["branch-0", "branch-100"] },
+  ] as const)("сохраняет назначенные ОПС для роли $role из списка с пагинацией", async ({ role, branchIds }) => {
     useProfile(ADMIN_USER);
     const branchPages: number[] = [];
     const requests: unknown[] = [];
@@ -147,15 +150,22 @@ describe("Управление сотрудниками своей сети", ()
     renderAdminApp(["/admin"]);
     expect(await screen.findByRole("heading", { name: "Управление сетью" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Добавить сотрудника" }));
-    await user.type(screen.getByLabelText("Имя пользователя *"), "Новый сотрудник");
+    await user.type(screen.getByLabelText("Имя пользователя *"), "Новый пользователь");
     await waitFor(() => expect(branchPages).toEqual([0, 100]));
-    expect(branchPages).toEqual([0, 100]);
-    await chooseOption(user, screen.getByLabelText("Отделение *"), "branch-100");
+    if (role === "engineer") {
+      await chooseOption(user, screen.getByLabelText("Роль"), "engineer");
+      const branchesField = screen.getByRole("listbox", { name: "Назначенные отделения *" });
+      for (const branchId of branchIds) {
+        await user.selectOptions(branchesField, branchId);
+      }
+    } else {
+      await chooseOption(user, screen.getByLabelText("Отделение *"), branchIds[0]);
+    }
     await user.click(screen.getByRole("button", { name: "Создать пользователя" }));
     await waitFor(() => expect(requests).toEqual([{
-      display_name: "Новый сотрудник",
-      role_code: "employee",
-      branch_ids: ["branch-100"],
+      display_name: "Новый пользователь",
+      role_code: role,
+      branch_ids: branchIds,
       region_ids: [],
       active: true,
     }]));

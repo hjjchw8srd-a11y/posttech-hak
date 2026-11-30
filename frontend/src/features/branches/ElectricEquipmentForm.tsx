@@ -5,6 +5,7 @@ import { createMutationAttempt, normalizeEtag } from "../../shared/api/client";
 import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import type { components } from "../../shared/api/schema";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { SelectField } from "../../shared/ui/SelectField";
 import { ErrorState } from "../../shared/ui/StateViews";
 import { createEquipment, updateEquipment, type EquipmentSchema, type EquipmentTypeSchema } from "./branchesApi";
 
@@ -120,12 +121,14 @@ export function ElectricEquipmentForm({ branchId, scope, types, equipment, editi
         <label className="field-label">Наименование
           <input className="field-input" required maxLength={250} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <label className="field-label">Тип оборудования
-          <select className="field-select" required value={type} disabled={Boolean(initial)} onChange={(e) => setType(e.target.value)}>
+        <div className="field-group">
+          <label htmlFor="electric-equipment-type" className="field-label">Тип оборудования</label>
+          <SelectField id="electric-equipment-type" className="field-select" required value={type}
+            disabled={Boolean(initial)} onChange={(event) => setType(event.target.value)}>
             <option value="">Выберите тип</option>
             {selectedTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
+          </SelectField>
+        </div>
         <label className="field-label">{initial ? "Дата действия изменений" : "Дата начала эксплуатации"}
           <input className="field-input" type="date" required min={initial ? editing?.installed_on ?? undefined : undefined} value={profile.effective_on}
             onChange={(e) => update("effective_on", e.target.value)} />
@@ -142,15 +145,17 @@ export function ElectricEquipmentForm({ branchId, scope, types, equipment, editi
           <input className="field-input" type="number" required min="0" max="100" step="0.01" placeholder="100 для постоянной нагрузки"
             value={profile.load_percent} onChange={(e) => update("load_percent", e.target.value)} />
         </label>
-        <label className="field-label">График
-          <select className="field-select" aria-label="График" value={profile.schedule_mode} onChange={(e) => setProfile((old) => ({
-            ...old, schedule_mode: e.target.value as Energy["schedule_mode"], weekdays: [], hours_per_day: null,
-          }))}>
+        <div className="field-group">
+          <label htmlFor="electric-equipment-schedule" className="field-label">График</label>
+          <SelectField id="electric-equipment-schedule" className="field-select" value={profile.schedule_mode}
+            onChange={(event) => setProfile((old) => ({
+              ...old, schedule_mode: event.target.value as Energy["schedule_mode"], weekdays: [], hours_per_day: null,
+            }))}>
             <option value="branch">По графику ОПС</option>
             <option value="continuous">Круглосуточно</option>
             <option value="custom">Свой график</option>
-          </select>
-        </label>
+          </SelectField>
+        </div>
         {profile.schedule_mode === "custom" ? <>
           <fieldset>
             <legend>Дни работы</legend>
@@ -167,22 +172,26 @@ export function ElectricEquipmentForm({ branchId, scope, types, equipment, editi
               value={profile.hours_per_day ?? ""} onChange={(e) => update("hours_per_day", e.target.value || null)} />
           </label>
         </> : null}
-        <label className="field-label">Исходная мощность
-          <select className="field-select" disabled={Boolean(initial) || Boolean(replacement)} value={profile.included_in_baseline ? "included" : "new"}
-            onChange={(e) => update("included_in_baseline", e.target.value === "included")}>
+        <div className="field-group">
+          <label htmlFor="electric-equipment-baseline" className="field-label">Исходная мощность</label>
+          <SelectField id="electric-equipment-baseline" className="field-select"
+            disabled={Boolean(initial) || Boolean(replacement)} value={profile.included_in_baseline ? "included" : "new"}
+            onChange={(event) => update("included_in_baseline", event.target.value === "included")}>
             <option value="new">Новая установка</option>
             <option value="included">Уже учтено в исходной мощности</option>
-          </select>
-        </label>
-        {!editing ? <label className="field-label">Заменяет прибор
-          <select className="field-select" value={replacement} onChange={(e) => {
-            setReplacement(e.target.value);
-            if (e.target.value) update("included_in_baseline", false);
-          }}>
+          </SelectField>
+        </div>
+        {!editing ? <div className="field-group">
+          <label htmlFor="electric-equipment-replacement" className="field-label">Заменяет прибор</label>
+          <SelectField id="electric-equipment-replacement" className="field-select" value={replacement}
+            onChange={(event) => {
+              setReplacement(event.target.value);
+              if (event.target.value) update("included_in_baseline", false);
+            }}>
             <option value="">Без замены</option>
             {equipment.filter((item) => item.energy_history?.length).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label> : null}
+          </SelectField>
+        </div> : null}
         <label className="field-label">Дата вывода из эксплуатации
           <input className="field-input" type="date" min={profile.effective_on}
             value={profile.retired_on ?? ""} onChange={(e) => update("retired_on", e.target.value || null)} />

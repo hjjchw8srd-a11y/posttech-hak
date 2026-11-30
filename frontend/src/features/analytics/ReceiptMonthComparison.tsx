@@ -6,6 +6,7 @@ import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries
 import type { components } from "../../shared/api/schema";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { previousMonth } from "../../shared/lib/format";
+import { SelectField } from "../../shared/ui/SelectField";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { fetchResourceTypes, type ResourceTypeSchema } from "../resources/resourcesApi";
 
@@ -121,11 +122,13 @@ export function OwnerReceiptComparison({ branchId, scope }: { branchId: string; 
     ?? options.find((item) => item.analytic_kind === "electricity") ?? options[0];
   if (!selected) return <p>Нет доступных ресурсов для сравнения.</p>;
   return <>
-    <label className="field-label">Ресурс для сравнения
-      <select className="field-input" value={selected.id} onChange={(event) => setResourceId(event.target.value)}>
+    <div className="field-group">
+      <label htmlFor="receipt-comparison-resource" className="field-label">Ресурс для сравнения</label>
+      <SelectField id="receipt-comparison-resource" className="field-input" value={selected.id}
+        onChange={(event) => setResourceId(event.target.value)}>
         {options.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
-    </label>
+      </SelectField>
+    </div>
     <ReceiptMonthComparison branchId={branchId} scope={scope} resource={selected} />
   </>;
 }

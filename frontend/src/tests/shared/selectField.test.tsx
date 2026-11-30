@@ -27,3 +27,34 @@ it("searches a rounded list, preserves native form values and sends the original
   await user.click(screen.getByRole("option", { name: "Отменена" }));
   expect(changed).toHaveBeenCalledTimes(1);
 });
+
+it("focuses the visible field when a required selection is missing", async () => {
+  const submitted = vi.fn();
+  function Form() {
+    const [value, setValue] = useState("");
+    return (
+      <form onSubmit={event => { event.preventDefault(); submitted(); }}>
+        <label htmlFor="equipment-kind">Тип оборудования</label>
+        <SelectField id="equipment-kind" required value={value} onChange={event => setValue(event.target.value)}>
+          <option value="">Выберите тип</option>
+          <option value="computer">Компьютер</option>
+        </SelectField>
+        <button type="submit">Сохранить</button>
+      </form>
+    );
+  }
+  render(<Form />);
+  const user = userEvent.setup();
+  const field = screen.getByRole("combobox", { name: "Тип оборудования" });
+  const save = screen.getByRole("button", { name: "Сохранить" });
+
+  await user.click(save);
+  expect(submitted).not.toHaveBeenCalled();
+  expect(field).toHaveFocus();
+  expect(field).toHaveAccessibleDescription("Выберите значение.");
+
+  await user.click(screen.getByRole("option", { name: "Компьютер" }));
+  await user.click(save);
+  expect(submitted).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

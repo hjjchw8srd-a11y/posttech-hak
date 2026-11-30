@@ -732,7 +732,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(screen.getByText("Выберите размещение отделения.")).toBeInTheDocument();
     expect(state.createdBranchPayloads).toHaveLength(0);
     await user.type(screen.getByLabelText("Отапливаемая площадь, м² *"), "80");
-    await user.selectOptions(screen.getByLabelText("Размещение *"), "embedded");
+    await chooseOption(user, screen.getByLabelText("Размещение *"), "embedded");
     await user.type(screen.getByLabelText("Этажей *"), "1");
     await chooseOption(user, screen.getByLabelText("Отопление *"), "central");
 

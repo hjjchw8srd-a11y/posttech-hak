@@ -750,16 +750,15 @@ export function BranchDetailPage() {
                     </label>
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Размещение
-                      <select className="field-select" value={branchDraft.placement_type}
-                        onChange={(event) => {
-                          const val = event.target.value as BranchEditDraft["placement_type"];
-                          setBranchDraft((prev) => prev ? { ...prev, placement_type: val } : prev);
-                        }}>
-                        <option value="">Выберите размещение</option>
-                        {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-                      </select>
-                    </label>
+                    <label htmlFor="branch-placement" className="field-label">Размещение</label>
+                    <SelectField id="branch-placement" className="field-select" value={branchDraft.placement_type}
+                      onChange={(event) => {
+                        const val = event.target.value as BranchEditDraft["placement_type"];
+                        setBranchDraft((prev) => prev ? { ...prev, placement_type: val } : prev);
+                      }}>
+                      <option value="">Выберите размещение</option>
+                      {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                    </SelectField>
                   </div>
                   <div className="field-group">
                     <label htmlFor="edit-region" className="field-label">

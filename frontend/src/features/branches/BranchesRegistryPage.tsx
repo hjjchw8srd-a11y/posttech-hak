@@ -583,11 +583,11 @@ export function BranchesRegistryPage() {
               </div>
               <div className="field-group">
                 <label htmlFor="create-placement" className="field-label">Размещение *</label>
-                <select id="create-placement" className="field-select" value={draft.placement_type}
+                <SelectField id="create-placement" className="field-select" value={draft.placement_type}
                   onChange={(event) => setDraft({ ...draft, placement_type: event.target.value as CreateBranchDraft["placement_type"] })}>
                   <option value="">Выберите размещение</option>
                   {Object.entries(PLACEMENT_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-                </select>
+                </SelectField>
                 {formErrors.placement_type ? <span className="field-error" role="alert">{formErrors.placement_type}</span> : null}
               </div>
 

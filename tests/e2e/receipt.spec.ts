@@ -127,7 +127,7 @@ test("Первый расход нового ОПС сравнивается с 
     await form.getByLabel("Адрес *").fill("Демонстрационный адрес нового отделения");
     await form.getByLabel("Площадь, м² *", { exact: true }).fill("130.1");
     await form.getByLabel("Отапливаемая площадь, м² *").fill("111.03");
-    await form.getByLabel("Размещение *").selectOption("embedded");
+    await chooseSelect(page, form.getByLabel("Размещение *"), { value: "embedded" });
     await form.getByLabel("Этажей *").fill("5");
     await chooseSelect(page, form.getByLabel("Отопление *"), { value: peer.heating_kind });
     await chooseSelect(page, form.getByLabel(/регулятор отопления/i), { value: "false" });

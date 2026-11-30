@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { useAuth } from "../auth/authContext";
+import { DatasetPeriodNotice } from "../analytics/DatasetPeriodNotice";
 import { DEFAULT_ANALYTICS_MONTH, isValidIsoMonth } from "../analytics/analyticsApi";
 import { useBranchDataset } from "../analytics/branchDataset";
 import "../analytics/analytics-layout.css";
@@ -171,6 +172,11 @@ export function LeaderboardPage() {
         </div>
       </div>
 
+      {isMonthValid ? <DatasetPeriodNotice
+        month={rawMonth}
+        months={datasetCalendar.data?.months}
+        onSelect={(month) => handleFiltersChange({ month, page: 1 })}
+      /> : null}
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">
           <span>Некорректный формат месяца: «{rawMonth}». Ожидается ГГГГ-ММ.</span>

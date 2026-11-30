@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import type { BranchSchema, RegionSchema, SettlementSchema } from "../branches/branchesApi";
 import { useAuth } from "../auth/authContext";
+import { MonthInput } from "../analytics/MonthInput";
 import { formatDeviation, formatReduction } from "../analytics/analyticsApi";
 import {
   downloadExportDataset,
@@ -343,14 +344,10 @@ export function LeaderboardSection({
             <label htmlFor={`lb-month-${mode}`} className="field-label">
               Месяц (закрытый период)
             </label>
-            <input
+            <MonthInput
               id={`lb-month-${mode}`}
-              type="month"
-              className="field-input"
               value={filters.month}
-              onChange={(event) => {
-                onFiltersChange({ month: event.target.value, page: 1 });
-              }}
+              onChange={(month) => onFiltersChange({ month, page: 1 })}
             />
           </div>
         ) : null}

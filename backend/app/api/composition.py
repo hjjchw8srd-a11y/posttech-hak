@@ -19,7 +19,8 @@ from app.domain.clock import SystemClock
 from app.seed.demo_users import ensure_demo_engineer
 from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
-from app.storage.dataset_base import DatasetBase
+from app.storage.codec import decode_snapshot_bytes
+from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
@@ -46,7 +47,17 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
 
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
-    if settings.dataset_index is not None or settings.ops_metadata_runtime:
+    dataset_index = settings.dataset_index
+    if dataset_index is None and settings.state_file is not None:
+        adjacent_index = settings.state_file.with_name(DATASET_ARCHIVE_NAME)
+        if adjacent_index.is_file():
+            if settings.ops_metadata_runtime:
+                dataset_index = adjacent_index
+            elif settings.state_file.is_file():
+                stored = decode_snapshot_bytes(settings.state_file.read_bytes())
+                if stored.seed_version == DATASET_SEED_VERSION:
+                    dataset_index = adjacent_index
+    if dataset_index is not None or settings.ops_metadata_runtime:
         assert settings.state_file is not None
         runtime = None
         if settings.ops_metadata_runtime:
@@ -58,7 +69,7 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         uow = JsonUnitOfWork(
             settings.state_file,
             clock=application.state.clock,
-            dataset_base=DatasetBase(settings.dataset_index) if settings.dataset_index else None,
+            dataset_base=DatasetBase(dataset_index) if dataset_index else None,
             ops_metadata=runtime,
         )
         if runtime is not None:

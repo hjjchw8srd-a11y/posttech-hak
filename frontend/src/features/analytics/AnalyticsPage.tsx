@@ -7,6 +7,8 @@ import { ApiClientError } from "../../shared/api/client";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
+import { MonthInput } from "./MonthInput";
+import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import {
@@ -391,17 +393,11 @@ export function AnalyticsPage() {
             <label htmlFor="analytics-month" className="field-label">
               Месяц
             </label>
-            <input
+            <MonthInput
               id="analytics-month"
-              type="month"
-              className="field-input"
               value={resolvingDefaultMonth ? "" : monthParam}
-              onChange={(event) => {
-                updateParams({
-                  month: event.target.value || null,
-                  page: "1",
-                });
-              }}
+              disabled={resolvingDefaultMonth}
+              onChange={(month) => updateParams({ month, page: "1" })}
             />
           </div>
 
@@ -548,20 +544,11 @@ export function AnalyticsPage() {
         </div>
       </section>
 
-      {isMonthValid && latestDatasetMonth && monthParam > latestDatasetMonth ? (
-        <div className="alert-box alert-warning" role="status">
-          <span>Последний месяц с показаниями в поставке — {latestDatasetMonth}. Для расчёта за более поздние месяцы нужны внесённые показания.</span>
-          <div className="state-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => updateParams({ month: latestDatasetMonth, page: "1" })}
-            >
-              Открыть последний месяц датасета
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {isMonthValid ? <DatasetPeriodNotice
+        month={monthParam}
+        months={datasetCalendar.data?.months}
+        onSelect={(month) => updateParams({ month, page: "1" })}
+      /> : null}
 
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">

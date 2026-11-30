@@ -7,6 +7,7 @@ import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { useAuth } from "../auth/authContext";
+import { MonthInput } from "./MonthInput";
 import {
   DEFAULT_ANALYTICS_MONTH,
   UNIT_LABELS,
@@ -61,7 +62,10 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
       {hasEstimate && (
         <>
           <p>
-            Ориентир — ОПС {item.leader_label}. Подходящих аналогов: {item.peer_count}.
+            {item.leader_label === item.branch_label
+              ? "У этого ОПС минимальный удельный расход в группе."
+              : `Ориентир — ОПС ${item.leader_label}.`}
+            {" "}Подходящих аналогов: {item.peer_count}.
             База сравнения — {item.denominator}.
             {item.peer_count === 1 && " Оценка основана на одном аналоге."}
           </p>
@@ -116,8 +120,8 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
       <div className="info-grid">
         <label className="field-label">
           Месяц
-          <input type="month" value={month} min={demo ? "2023-01" : undefined}
-            max={demo ? "2025-12" : undefined} onChange={(e) => setMonth(e.target.value)} />
+          <MonthInput value={month} min={demo ? "2023-01" : undefined}
+            max={demo ? "2025-12" : undefined} onChange={setMonth} />
         </label>
         <label className="field-label">
           Устранить перерасход

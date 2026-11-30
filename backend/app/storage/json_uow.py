@@ -73,7 +73,7 @@ from app.repositories import (
     allow_user,
 )
 from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
-from app.storage.dataset_base import DatasetBase
+from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.validator import validate_snapshot, validate_snapshot_for_write
 
 if TYPE_CHECKING:
@@ -212,6 +212,12 @@ def decode_and_validate_snapshot(
     snapshot = decode_snapshot_bytes(raw_bytes)
     if dataset_base is not None:
         snapshot = dataset_base.merge(snapshot)
+    elif snapshot.seed_version == DATASET_SEED_VERSION:
+        raise StorageCorruptedError(
+            "DATASET_INDEX_REQUIRED",
+            f"Для снимка поставки 2.1 нужен файл {DATASET_ARCHIVE_NAME} рядом со снимком "
+            "или путь к индексу в DATASET_INDEX.",
+        )
     try:
         validate_snapshot(snapshot)
     except DomainError as exc:

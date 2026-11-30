@@ -37,6 +37,8 @@ import {
   UNIT_LABELS,
 } from "./analyticsApi";
 import { RecommendationCard } from "./RecommendationCard";
+import { MonthInput } from "./MonthInput";
+import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { useBranchDataset } from "./branchDataset";
 import { DatasetForecast } from "./DatasetForecast";
 import { ReceiptPanel } from "./ReceiptPanel";
@@ -341,14 +343,11 @@ export function OverviewPage() {
             <label htmlFor="overview-month" className="field-label">
               Период
             </label>
-            <input
+            <MonthInput
               id="overview-month"
-              type="month"
-              className="field-input"
-              value={monthParam}
-              onChange={(event) => {
-                updateFilters({ month: event.target.value || defaultMonth });
-              }}
+              value={resolvingDefaultMonth ? "" : monthParam}
+              disabled={resolvingDefaultMonth}
+              onChange={(month) => updateFilters({ month })}
             />
           </div>
                     <div className="field-group">
@@ -409,6 +408,11 @@ export function OverviewPage() {
           </details>
         </section>
       </div>
+      {isMonthValid ? <DatasetPeriodNotice
+        month={monthParam}
+        months={datasetCalendar.data?.months}
+        onSelect={(month) => updateFilters({ month })}
+      /> : null}
       {!isMonthValid ? (
         <div className="alert-box alert-danger" role="alert">
           <span>Некорректный период: «{monthParam}». Ожидается формат ГГГГ-ММ.</span>
@@ -542,7 +546,8 @@ export function OverviewPage() {
                 <p className="meta-note">Динамика затрат отражает начисления в рублях и не заменяет оценку физического потребления.</p>
               </details>
           </div>
-          <details className="section-disclosure overview-supporting">
+          <details className="section-disclosure overview-supporting"
+            open={user.role_code === "employee" && topRecommendation !== null}>
             <summary>Приоритетная рекомендация</summary>
             <div className="disclosure-content">
               <Link to={`/analytics?tab=recommendations&month=${monthParam}`} className="text-action">Все рекомендации →</Link>
@@ -565,11 +570,6 @@ export function OverviewPage() {
         employeeDataset.isError ? <ErrorState error={employeeDataset.error} onRetry={() => void employeeDataset.refetch()} />
           : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
           : null
-      ) : null}
-      {latestDatasetMonth && monthParam > latestDatasetMonth && dashboard?.quality === "insufficient" ? (
-        <Link to={`/?${new URLSearchParams({ ...Object.fromEntries(searchParams), month: latestDatasetMonth })}`}>
-          Открыть последний месяц датасета ({latestDatasetMonth})
-        </Link>
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">

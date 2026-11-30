@@ -5,7 +5,12 @@ from decimal import Decimal
 from uuid import uuid4
 from zipfile import ZipFile
 
+import pytest
+
+from app.config import Settings
 from app.domain.access_scope import AccessScope
+from app.domain.common import StorageCorruptedError
+from app.main import create_app
 from app.seed.generator import build_seed_snapshot
 from app.storage import json_uow
 from app.storage.codec import decode_snapshot_bytes, snapshot_to_dict
@@ -31,6 +36,16 @@ def test_dataset_write_and_restore_keep_the_base_outside_json(tmp_path, monkeypa
         visitor_statistics=(),
     )
     JsonUnitOfWork(state).write_initial_snapshot(overlay)
+    settings = Settings(_env_file=None, test_data_dir=tmp_path, demo_mode=False, dataset_index=None)
+    runtime_snapshot = create_app(settings).state.uow.read_snapshot()
+    assert runtime_snapshot.tariffs == snapshot.tariffs
+    assert runtime_snapshot.meter_readings == snapshot.meter_readings
+
+    legacy_state = tmp_path / "legacy-state.json"
+    JsonUnitOfWork(legacy_state).write_initial_snapshot(snapshot)
+    legacy_app = create_app(settings.model_copy(update={"state_file": legacy_state}))
+    assert not hasattr(legacy_app.state, "uow")
+
     index = DatasetBase(dataset)
     uow = JsonUnitOfWork(state, dataset_base=index)
     original = uow.read_snapshot().tariffs[0]
@@ -70,3 +85,8 @@ def test_dataset_write_and_restore_keep_the_base_outside_json(tmp_path, monkeypa
     restore_from_backup(state, dataset_base=index)
     assert restarted.read_snapshot().tariffs[0] == original
     assert restarted.read_snapshot().meter_readings == snapshot.meter_readings
+
+    dataset.rename(tmp_path / "index.backup.zip")
+    with pytest.raises(StorageCorruptedError) as exc:
+        create_app(settings)
+    assert exc.value.code == "DATASET_INDEX_REQUIRED"

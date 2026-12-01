@@ -1,20 +1,14 @@
 import json
-from dataclasses import replace
 from pathlib import Path
-from secrets import token_urlsafe
 
 from app.api.composition import storage_for
 from app.config import Settings
 from app.domain.clock import SystemClock
-from app.domain.common import RoleCode
 from app.seed.cli import execute_seed
-from app.seed.demo_users import DEMO_ENGINEER_ID, ensure_demo_engineer
-from app.services.auth import internal_user_scope
-from app.services.passwords import hash_password
+from app.seed.demo_users import DEMO_PASSWORD, ensure_demo_engineer, sync_demo_credentials
 
 
-def prepare_demo():
-    directory = Path(__file__).resolve().parents[1] / "outputs" / "zont-demo"
+def prepare_demo(directory: Path):
     directory.mkdir(parents=True, exist_ok=True)
     marker = directory / "zont-demo.marker"
     state = directory / "demo-state.json"
@@ -26,38 +20,21 @@ def prepare_demo():
     settings = Settings(_env_file=None, test_data_dir=directory, ops_metadata_runtime=False,
                         storage_backend="json", demo_mode=True, zont_mode="demo",
                         auth_database_dsn=None, ops_database_dsn=None)
-    uow = storage_for(settings, SystemClock())
-    if settings.auth_database_dsn:
-        uow.migrate_credentials()
+    clock = SystemClock()
+    uow = storage_for(settings, clock)
     if not uow.read_snapshot().is_demo:
         raise RuntimeError("Для демонстрации требуется синтетический снимок.")
-    if credentials.is_file():
-        print(f"Демонстрация готова: {directory}")
-        print(f"Учётные данные: {credentials}")
-        return
-    ensure_demo_engineer(uow, SystemClock().now())
-    password = token_urlsafe(20)
-    accounts = []
-    with uow.transaction() as tx:
-        snapshot = tx.snapshot()
-        engineer = next(u for u in snapshot.users if u.id == DEMO_ENGINEER_ID and u.active)
-        for role in [RoleCode.NETWORK_OWNER, RoleCode.ENGINEER, RoleCode.EMPLOYEE]:
-            user = next(u for u in snapshot.users if u.role_code == role and u.active
-                        and u.archived_at is None and (
-                            u.primary_branch_id in engineer.branch_ids if role == RoleCode.EMPLOYEE
-                            else u.id == engineer.id if role == RoleCode.ENGINEER
-                            else u.network_id == engineer.network_id))
-            login = "demo-" + {RoleCode.NETWORK_OWNER: "owner", RoleCode.ENGINEER: "engineer",
-                               RoleCode.EMPLOYEE: "employee"}[role]
-            tx.users.update(replace(user, login=login, password_hash=hash_password(password),
-                                    must_change_password=False), internal_user_scope(user),
-                            expected_version=user.version)
-            accounts.append({"role": role.value, "login": login, "password": password})
-        tx.commit()
-    credentials.write_text(json.dumps(accounts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ensure_demo_engineer(uow, clock.now())
+    accounts = [
+        {"role": user.role_code.value, "login": user.login, "password": DEMO_PASSWORD}
+        for user in sync_demo_credentials(uow, initialize=True)
+    ]
+    payload = json.dumps(accounts, ensure_ascii=False, indent=2) + "\n"
+    if not credentials.is_file() or credentials.read_text(encoding="utf-8") != payload:
+        credentials.write_text(payload, encoding="utf-8")
     print(f"Демонстрация готова: {directory}")
     print(f"Учётные данные: {credentials}")
 
 
 if __name__ == "__main__":
-    prepare_demo()
+    prepare_demo(Path(__file__).resolve().parents[1] / "outputs" / "zont-demo")

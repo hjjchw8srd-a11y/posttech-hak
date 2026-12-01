@@ -2958,7 +2958,7 @@ export interface components {
             excess: string | null;
             tariff: string | null;
             /** @enum {string} */
-            tariff_status: "single" | "fixed" | "changed" | "missing";
+            tariff_status: "single" | "fixed" | "not_billed" | "changed" | "missing";
             amount_rub: string | null;
             saving_rub: string | null;
             fraction_pct: number;

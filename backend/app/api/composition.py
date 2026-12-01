@@ -21,7 +21,7 @@ from app.api.routes.users import router as users_router
 from app.api.routes.zont import router as zont_router
 from app.config import Settings
 from app.domain.clock import Clock, SystemClock
-from app.seed.demo_users import ensure_demo_engineer
+from app.seed.demo_users import ensure_demo_engineer, sync_demo_credentials
 from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
 from app.storage.codec import decode_snapshot_bytes
@@ -98,7 +98,10 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         application.state.clock = SystemClock()
     uow = storage_for(settings, application.state.clock)
     if settings.storage_backend == "postgres":
-        uow.read_snapshot()
+        if settings.demo_mode:
+            sync_demo_credentials(uow)
+        else:
+            uow.read_snapshot()
         application.state.uow = uow
         if getattr(application.state, "reporting_service", None) is None:
             application.state.reporting_service = AnalyticsReportingService()
@@ -118,6 +121,7 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
         ensure_equipment_types(seed_uow, now)
         if settings.demo_mode:
             ensure_demo_engineer(seed_uow, now)
+            sync_demo_credentials(seed_uow)
     if getattr(application.state, "reporting_service", None) is None:
         application.state.reporting_service = AnalyticsReportingService()
 

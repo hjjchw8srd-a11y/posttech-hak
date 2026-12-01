@@ -15,7 +15,7 @@ from app.domain.calculations import (
 )
 from app.domain.clock import resolve_timezone
 from app.domain.common import AnalyticKind, CustomFieldEntityType, ReadSnapshot, RoleCode
-from app.schemas.analytics import BenefitDTO, BenefitPeriodDTO
+from app.schemas.analytics import BenefitDTO, BenefitPeriodDTO, BenefitTariffStatus
 from app.services.auth import AuthenticatedContext
 from app.services.recommendations import recommendation_copy
 
@@ -44,7 +44,7 @@ class BenefitObservation:
     heated_area: Decimal | None = None
     visitors: Decimal | None = None
     tariff: Decimal | None = None
-    tariff_status: Literal["single", "fixed", "changed", "missing"] = "missing"
+    tariff_status: BenefitTariffStatus = "missing"
     eligible_leader: bool = True
     billing_boundary: str = ""
 
@@ -121,7 +121,7 @@ def calculate_benefit(
         if target.eligible_leader and target.quantity <= expected:
             expected, leader_label = target.quantity, target.label
         excess = max(ZERO, target.quantity - expected)
-        if excess == ZERO or target.tariff_status == "fixed":
+        if excess == ZERO or target.tariff_status in {"fixed", "not_billed"}:
             amount = saving = ZERO
         elif target.tariff_status == "single" and target.tariff is not None:
             amount = excess * target.tariff
@@ -216,8 +216,12 @@ def actual_branch_benefits(
         cohort = (branch.branch_type_id, climate, branch.weekly_open_hours)
         if row.analytic_kind in (AnalyticKind.HEAT, AnalyticKind.GAS):
             cohort += (branch.heating_kind.value,)
-        tariff_status = "missing"
-        if row.single_tariff_price is not None:
+        tariff = row.single_tariff_price
+        tariff_status: BenefitTariffStatus = "missing"
+        if tariff == ZERO:
+            tariff_status = "fixed" if row.fixed_monthly_rub > ZERO else "not_billed"
+            tariff = None
+        elif tariff is not None:
             tariff_status = "single"
         elif len(row.tariff_segments) > 1 or row.reason == "tariff_boundary_reading_missing":
             tariff_status = "changed"
@@ -230,7 +234,7 @@ def actual_branch_benefits(
             row.quantity if not row.is_estimated and now >= row.period_to else None,
             heated_area=heated_area if heated_area and heated_area <= branch.area_m2 else None,
             visitors=Decimal(row.visitors) if row.visitors else None,
-            tariff=row.single_tariff_price,
+            tariff=tariff,
             tariff_status=tariff_status,
         )
         observations.setdefault(row.resource_type_id, []).append(observation)

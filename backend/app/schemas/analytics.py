@@ -125,6 +125,9 @@ class RecommendationListDTO(StrictDTO):
     revision: int = Field(ge=0)
 
 
+BenefitTariffStatus = Literal["single", "fixed", "not_billed", "changed", "missing"]
+
+
 class BenefitDTO(StrictDTO):
     branch_label: str
     resource: AnalyticKind
@@ -137,7 +140,7 @@ class BenefitDTO(StrictDTO):
     expected: str | None
     excess: str | None
     tariff: str | None
-    tariff_status: Literal["single", "fixed", "changed", "missing"]
+    tariff_status: BenefitTariffStatus
     amount_rub: str | None
     saving_rub: str | None
     fraction_pct: int = Field(ge=0, le=100)

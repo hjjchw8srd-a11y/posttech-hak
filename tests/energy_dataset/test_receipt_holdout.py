@@ -76,7 +76,9 @@ def test_changed_reference_only_changes_the_score(prepared):
     assert changed["gas"]["metrics"]["forecast"]["mae"] > original["gas"]["metrics"]["forecast"]["mae"]
     assert changed["water"] == original["water"]
     assert path.read_bytes() == frozen_bytes
-    with (prepared / "reference" / "resource_intervals.csv").open("rb") as resource:
+    manifest = json.loads((prepared / "ready.json").read_bytes())
+    fixture = "simulation" if manifest.get("receipt_fixture") == "simulation" else "reference"
+    with (prepared / fixture / "resource_intervals.csv").open("rb") as resource:
         rows = list(csv.DictReader(TextIOWrapper(resource, encoding="utf-8")))
     assert len(rows) == 6545
     assert len({(row["branch_id"], row["resource"]) for row in rows}) == len(rows)

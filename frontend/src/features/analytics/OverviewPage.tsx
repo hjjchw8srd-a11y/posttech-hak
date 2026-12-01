@@ -41,7 +41,7 @@ import { MonthInput } from "./MonthInput";
 import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { useBranchDataset } from "./branchDataset";
 import { DatasetForecast } from "./DatasetForecast";
-import { ReceiptPanel, type ReceiptUploadRequest } from "./ReceiptPanel";
+import { ReceiptPanel } from "./ReceiptPanel";
 import { NetworkMapOverview } from "../networkMap/NetworkMapOverview";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
@@ -71,22 +71,13 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 
 export function OverviewPage() {
   const { user } = useAuth();
-  const [uploadRequest, setUploadRequest] = useState<ReceiptUploadRequest>();
   return <>
-    {user?.role_code === "employee" && user.primary_branch_id ? (
-      <div className="state-actions">
-        <button type="button" className="action-button" aria-label="Загрузить квитанцию на обзоре"
-          onClick={() => setUploadRequest({})}>
-          Загрузить квитанцию
-        </button>
-      </div>
-    ) : null}
     <NetworkMapOverview />
-    {user?.role_code !== "engineer" ? <LegacyOverviewPage uploadRequest={uploadRequest} /> : null}
+    {user?.role_code !== "engineer" ? <LegacyOverviewPage /> : null}
   </>;
 }
 
-export function LegacyOverviewPage({ uploadRequest }: { uploadRequest?: ReceiptUploadRequest } = {}) {
+export function LegacyOverviewPage() {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -601,8 +592,7 @@ export function LegacyOverviewPage({ uploadRequest }: { uploadRequest?: ReceiptU
         </div>
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId}
-        scope={scope} resources={resourceTypes.filter(item => item.code !== "work_services")} initialMonth={monthParam}
-        uploadRequest={uploadRequest} /> : null}
+        scope={scope} resources={resourceTypes.filter(item => item.code !== "work_services")} initialMonth={monthParam} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <section id="overview-leaderboard" className="overview-supporting" aria-label="Общий рейтинг отделений">
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}

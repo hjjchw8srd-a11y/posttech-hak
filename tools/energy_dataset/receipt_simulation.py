@@ -172,8 +172,31 @@ def main() -> None:
     parser.add_argument("--prepared", type=Path, default=DEFAULT_PREPARED)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--source", type=Path, default=DEFAULT_ARCHIVE)
+    parser.add_argument(
+        "--activate", action="store_true", help="Выбрать симуляцию для демонстрации импорта"
+    )
     args = parser.parse_args()
-    result = build_simulation(args.prepared, args.out or args.prepared / "simulation", args.source)
+    if args.activate and args.out:
+        parser.error("--activate использует каталог simulation внутри --prepared")
+    output = args.out or args.prepared / "simulation"
+    if args.activate and output.exists():
+        result = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
+    else:
+        result = build_simulation(args.prepared, output, args.source)
+    if args.activate:
+        assumptions = json.loads((output / "ASSUMPTIONS.json").read_text(encoding="utf-8"))
+        manifest_path = args.prepared / "ready.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if (
+            assumptions["forecast_sha256"] != sha256_file(args.prepared / "forecasts.json")
+            or assumptions["month"] != manifest["month"]
+        ):
+            raise ValueError("Симуляция относится к другому набору прогнозов.")
+        reference = args.prepared / "reference"
+        intervals = reference / "resource_intervals.csv"
+        if intervals.exists() and sha256_file(intervals) != assumptions["holdout_sha256"]:
+            raise ValueError("Исходный экспорт не совпадает с версией симуляции.")
+        write_json(manifest_path, {**manifest, "receipt_fixture": "simulation"})
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

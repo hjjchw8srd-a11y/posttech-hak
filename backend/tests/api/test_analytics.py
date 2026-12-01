@@ -20,7 +20,7 @@ from app.api.routes.catalogs import router as catalogs_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.config import Settings
 from app.domain.clock import ensure_utc
-from app.domain.common import RoleCode
+from app.domain.common import AnalyticKind, RoleCode
 from app.main import create_app
 from app.seed.config import DEFAULT_AS_OF_ISO
 from app.seed.generator import build_seed_snapshot
@@ -154,6 +154,36 @@ def test_benefit_api_demo_and_branch_scope(test_settings: Settings) -> None:
             },
         )
         assert denied.status_code in {403, 404}
+
+
+@pytest.mark.parametrize(("fixed_monthly_rub", "status"), [("0", "not_billed"), ("1200", "fixed")])
+def test_actual_benefit_distinguishes_zero_rate_billing_schemes(
+    test_settings: Settings, fixed_monthly_rub: str, status: str
+) -> None:
+    app, _, uow, scenarios = build_analytics_test_app(test_settings)
+    snapshot = uow.read_snapshot()
+    branch_id = UUID(scenarios["electricity_spike"])
+    electricity = next(
+        row for row in snapshot.resource_types if row.analytic_kind == AnalyticKind.ELECTRICITY
+    )
+    tariffs = tuple(
+        replace(row, price_per_unit=Decimal(0), fixed_monthly_rub=Decimal(fixed_monthly_rub))
+        if row.branch_id == branch_id and row.resource_type_id == electricity.id
+        else row
+        for row in snapshot.tariffs
+    )
+    uow.write_initial_snapshot(replace(snapshot, tariffs=tariffs), allow_overwrite=True)
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        response = client.get(
+            "/api/v1/analytics/benefit", params={"branch_id": branch_id, "month": "2026-10"}
+        )
+    assert response.status_code == 200
+    assert_matches_openapi("BenefitList", response.json())
+    item = next(row for row in response.json()["items"] if row["resource"] == "electricity")
+    assert item["tariff_status"] == status and item["tariff"] is None
+    assert Decimal(item["excess"]) > 0
+    assert item["amount_rub"] == "0.00" and item["saving_rub"] == "0.00"
 
 
 def test_analytics_dashboard_consumption_anomalies_recommendations_api(

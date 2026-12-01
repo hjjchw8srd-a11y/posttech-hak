@@ -138,6 +138,7 @@ class ResourceConsumptionRow:
     tariff_segments: tuple[TariffSegmentCost, ...]
     quality: QualityStatus
     reason: str | None
+    fixed_monthly_rub: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -480,6 +481,7 @@ def evaluate_branch_resource_month(
             tariff_segments=(),
             quality=QualityStatus.INSUFFICIENT,
             reason=interval_result.reason,
+            fixed_monthly_rub=month_fee,
         )
 
     actual_qty = interval_result.actual_quantity
@@ -574,6 +576,7 @@ def evaluate_branch_resource_month(
         tariff_segments=tuple(built_segments),
         quality=quality,
         reason=reason,
+        fixed_monthly_rub=month_fee,
     )
 
 

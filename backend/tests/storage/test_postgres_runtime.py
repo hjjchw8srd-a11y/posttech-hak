@@ -23,7 +23,9 @@ from app.domain.common import (
 from app.main import create_app
 from app.schemas.telemetry import BoilerEvent, GatewayRegistration
 from app.schemas.zont import Observation, TelemetryBatch
+from app.seed.demo_users import DEMO_ACCOUNTS, DEMO_PASSWORD, ensure_demo_engineer
 from app.seed.generator import build_seed_snapshot
+from app.services.auth import internal_user_scope
 from app.services.passwords import hash_password
 from app.services.zont_monitoring import MonitoringService
 from app.storage.codec import encode_snapshot_bytes, snapshot_to_dict
@@ -663,6 +665,35 @@ def test_postgres_demo_requires_explicit_mode(pg_settings):
             client.post("/api/v1/monitoring/demo", json={"scenario": "gas"}, headers=ORIGIN)
         )
         assert len(first["devices"]) == len(second["devices"]) == 2
+
+
+def test_postgres_startup_replaces_old_passwords_for_the_three_demo_roles(pg_settings):
+    demo = runtime(pg_settings, allow_demo=True)
+    snapshot, _ = build_seed_snapshot(as_of=NOW)
+    demo.import_snapshot(snapshot)
+    ensure_demo_engineer(demo, NOW)
+    with demo.transaction() as tx:
+        for user in tx.snapshot().users:
+            if user.id in DEMO_ACCOUNTS:
+                _, login_name = DEMO_ACCOUNTS[user.id]
+                tx.users.update(
+                    replace(user, login=login_name, password_hash=hash_password(PASSWORD)),
+                    internal_user_scope(user),
+                    expected_version=user.version,
+                )
+        tx.commit()
+
+    settings = pg_settings.model_copy(update={"demo_mode": True, "zont_mode": "demo"})
+    app = create_app(settings)
+    revision = demo.read_snapshot().revision
+    create_app(settings)
+    assert demo.read_snapshot().revision == revision
+    with TestClient(app) as client:
+        for role, login_name in DEMO_ACCOUNTS.values():
+            client.cookies.clear()
+            assert login(client, login_name, PASSWORD).status_code == 401
+            body(login(client, login_name, DEMO_PASSWORD))
+            assert body(client.get("/api/v1/auth/me"))["role_code"] == role.value
 
 
 def test_demo_mode_rejects_existing_production_database(pg_settings):

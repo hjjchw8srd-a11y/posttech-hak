@@ -35,11 +35,10 @@ def _rows(archive: ZipFile, table: str) -> Iterator[dict[str, str]]:
 def _demo_tariff(contract, tariffs, start, end):
     if contract is None:
         return None, "missing"
-    if (
-        contract["direct_billing"] == "False"
-        or contract["payment_scheme"] == "fixed_rent_all_inclusive"
-    ):
+    if contract["payment_scheme"] == "fixed_rent_all_inclusive":
         return None, "fixed"
+    if contract["direct_billing"] == "False":
+        return None, "not_billed"
     spans = sorted(
         (
             max(start, row["valid_from"]),

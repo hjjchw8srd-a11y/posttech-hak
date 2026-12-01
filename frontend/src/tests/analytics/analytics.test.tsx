@@ -334,6 +334,31 @@ it.each([undefined, "2025-11"])("uses available benefit readings and preserves e
   await waitFor(() => expect(screen.getByLabelText("Месяц")).toHaveValue("2025-09"));
 });
 
+it("keeps heat consumption visible when there is no separate charge", async () => {
+  server.use(
+    ...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
+    http.get("/api/v1/analytics/benefit", () => HttpResponse.json({ items: [{
+      branch_label: "900304", resource: "heat", resource_name: "Тепловая энергия", unit: "gcal",
+      month: "2025-01", mode: "actual", is_demo: false, quantity: "8.272", expected: "4.13",
+      excess: "4.142", tariff: null, tariff_status: "not_billed", amount_rub: "0.00",
+      saving_rub: "0.00", fraction_pct: 100, peer_count: 4, leader_label: null,
+      denominator: "общая площадь", reason: null, evidence: null, hypothesis: null, action: null,
+    }] })),
+  );
+  const router = createAppRouter({
+    pages: { overview: <BenefitCalculator branchId={BRANCH_1.id} /> },
+    memoryInitialEntries: ["/?month=2025-01"],
+  });
+  render(<AppProviders apiClient={createApiClient()} queryClient={createAppQueryClient()}>
+    <RouterProvider router={router} />
+  </AppProviders>);
+  expect(await screen.findByText("Нет отдельного начисления")).toBeVisible();
+  expect(screen.getByText(/^За тепло нет отдельного счёта\./)).toBeVisible();
+  expect(screen.getByText("8,27 Гкал")).toBeVisible();
+  expect(screen.getByText("4,14 Гкал")).toBeVisible();
+  expect(screen.queryByText(/перерасход × тариф/)).not.toBeInTheDocument();
+});
+
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });

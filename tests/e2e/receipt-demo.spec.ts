@@ -1,5 +1,6 @@
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { changeTemporaryPassword, fillLogin, logoutFromProfile } from "./support/login";
@@ -19,9 +20,16 @@ test("Декабрьская квитанция из аналитики сотр
   const login = "ops-demo-900304";
   const temporary = randomUUID();
   const personal = randomUUID();
-  const examples = join(REPO_ROOT, "examples", "receipts", "2025-12");
-  const path = (index: number, resource: string, type = "png") =>
-    join(examples, `receipt-${index}-2025-12-${resource}.${type}`);
+  const manifest = JSON.parse(readFileSync(join(demo!, "ready.json"), "utf8"));
+  const simulation = manifest.receipt_fixture === "simulation";
+  const examples = simulation ? join(demo!, "simulation", "receipts")
+    : join(REPO_ROOT, "examples", "receipts", "2025-12");
+  const format = simulation ? "pdf" : "png";
+  const path = (index: number, resource: string, type: string = format) =>
+    join(examples, `${simulation ? "simulation" : "receipt"}-${index}-2025-12-${resource}.${type}`);
+  const [gasQuantity, gasCharge] = simulation ? ["1183.903", "9589.61"] : ["1186.135", "9607.69"];
+  const [heatQuantity, heatCharge] = simulation ? ["21.468", "44693.60"] : ["23.304", "48223.62"];
+  const [waterQuantity, waterCharge] = simulation ? ["8.535", "457.48"] : ["9.188", "492.48"];
   try {
     await stack.start();
     await owner.goto(`${stack.origin}/login`);
@@ -48,13 +56,9 @@ test("Декабрьская квитанция из аналитики сотр
     expect((await employee.request.get(`${stack.origin}/api/v1/branches`)).status()).toBe(403);
     await employee.reload();
     await changeTemporaryPassword(employee, temporary, personal);
-    const action = employee.getByRole("button", { name: "Загрузить квитанцию на обзоре" });
-    await action.focus();
-    await action.press("Enter");
+    await expect(employee.getByRole("heading", { name: "Моё отделение на карте" })).toBeVisible();
+    await expect(employee.getByRole("button", { name: "Загрузить квитанцию на обзоре" })).toHaveCount(0);
     const input = employee.getByLabel("Файл квитанции (PDF, PNG или JPEG)", { exact: true });
-    await expect(input).toBeEnabled({ timeout: 45_000 });
-    await expect(input).toBeFocused();
-    expect(await employee.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
     await employee.goto(`${stack.origin}/?month=2025-12`);
     await expect(employee.getByRole("article", { name: "Выбранное отделение" }))
@@ -113,14 +117,14 @@ test("Декабрьская квитанция из аналитики сотр
 
     for (const [resource, value, total, unit] of [
       ["electricity", "1279.509", "9276.44", "кВт·ч"],
-      ["water", "9.188", "492.48", "м³"],
-      ["gas", "1186.135", "9607.69", "м³"],
+      ["water", waterQuantity, waterCharge, "м³"],
+      ["gas", gasQuantity, gasCharge, "м³"],
     ]) {
       const parsing = employee.waitForResponse(response => response.url().endsWith("/receipts/preview"));
       await input.setInputFiles(path(900304, resource));
       const parsed = await parsing;
       expect(parsed.ok()).toBeTruthy();
-      expect(await parsed.json()).toMatchObject({ method: "ocr", fields: {
+      expect(await parsed.json()).toMatchObject({ method: simulation ? "pdf_text" : "ocr", fields: {
         postal_code: { value: "900304" }, month: { value: "2025-12" },
         resource: { value: resource }, unit: { value: unit },
         quantity: { value }, cost_rub: { value: total },
@@ -144,16 +148,16 @@ test("Декабрьская квитанция из аналитики сотр
     await stack.restartBackend();
     const receipts = await (await employee.request.get(receiptsRoute)).json();
     expect(receipts).toHaveLength(1);
-    expect(receipts[0]).toMatchObject({ month: "2025-12", quantity: "1186.135", cost_rub: "9607.69" });
+    expect(receipts[0]).toMatchObject({ month: "2025-12", quantity: gasQuantity, cost_rub: gasCharge });
     const after = await (await employee.request.get(forecastRoute)).json();
     expect(after.quantity).toBe(before.quantity);
-    expect(after.actual_quantity).toBe("1186.135");
+    expect(after.actual_quantity).toBe(gasQuantity);
     await employee.reload();
     await analyticsAction.click();
     await expect(month).toHaveValue("2025-12");
     await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), { label: "Природный газ" });
-    await expect(employee.getByLabel(/Расход за месяц, м³/)).toHaveValue("1186.135");
-    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue("9607.69");
+    await expect(employee.getByLabel(/Расход за месяц, м³/)).toHaveValue(gasQuantity);
+    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue(gasCharge);
 
     const heatLogin = "ops-demo-900001";
     await owner.getByRole("button", { name: "Добавить сотрудника" }).click();
@@ -179,13 +183,13 @@ test("Декабрьская квитанция из аналитики сотр
     await analyticsAction.click();
     await expect(input).toBeFocused();
     await expect(month).toHaveValue("2025-12");
-    for (const [format, method] of [["png", "ocr"], ["pdf", "pdf_text"]]) {
+    for (const [format, method] of simulation ? [["pdf", "pdf_text"]] : [["png", "ocr"], ["pdf", "pdf_text"]]) {
       const scanned = employee.waitForResponse(response => response.url().endsWith("/receipts/preview"));
       await input.setInputFiles(path(900001, "heat", format));
       expect(await (await scanned).json()).toMatchObject({ method, fields: {
         postal_code: { value: "900001" }, month: { value: "2025-12" },
         resource: { value: "heat" }, unit: { value: "Гкал" },
-        quantity: { value: "23.304" }, cost_rub: { value: "48223.62" },
+        quantity: { value: heatQuantity }, cost_rub: { value: heatCharge },
       } });
       if (format === "png") await employee.getByRole("button", { name: "Отменить импорт" }).click();
     }
@@ -197,8 +201,8 @@ test("Декабрьская квитанция из аналитики сотр
       value: resources.find(item => item.code === "heat")!.id,
     });
     await expect(month).toHaveValue("2025-12");
-    await expect(employee.getByLabel(/Расход за месяц, Гкал/)).toHaveValue("23.304");
-    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue("48223.62");
+    await expect(employee.getByLabel(/Расход за месяц, Гкал/)).toHaveValue(heatQuantity);
+    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue(String(Number(heatCharge)));
   } finally {
     await owner.close();
     await employee.close();

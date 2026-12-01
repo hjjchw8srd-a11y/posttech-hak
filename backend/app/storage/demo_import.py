@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from app.config import Settings
 from app.domain.common import ConflictError, DomainError, RoleCode
+from app.seed.demo_users import demo_accounts_with_shared_password
 from app.storage.codec import decode_snapshot_bytes
 from app.storage.dataset_base import DatasetBase
 from app.storage.json_uow import acquire_file_lock
@@ -221,6 +222,10 @@ def compose_demo_snapshot(snapshot, legacy, telemetry, target, sites):
         import_previews=(),
         idempotency_records=(),
     )
+    demo_accounts = {
+        user.id: user for user in demo_accounts_with_shared_password(result, initialize=True)
+    }
+    result = replace(result, users=tuple(demo_accounts.get(user.id, user) for user in result.users))
     validate_snapshot(result)
     mapping = [
         {

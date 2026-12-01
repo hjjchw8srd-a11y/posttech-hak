@@ -19,6 +19,13 @@ import {
 
 const MONEY = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
 const NUMBER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const TARIFF_LABELS = {
+  single: "—",
+  fixed: "Фиксированная оплата",
+  not_billed: "Нет отдельного начисления",
+  changed: "Тариф менялся",
+  missing: "Нет тарифа за месяц",
+};
 const REASONS: Record<string, string> = {
   no_peers: "Недостаточно данных для сравнения с другими ОПС.",
   missing_visitors: "Для сравнения расхода воды нужна посещаемость.",
@@ -38,6 +45,9 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
     value === null ? "—" : `${NUMBER.format(Number(value))} ${unit}`;
   const rubles = (value: string | null) => value === null ? "—" : MONEY.format(Number(value));
   const hasEstimate = item.excess !== null;
+  const tariffLabel = item.tariff_status === "single" && item.tariff !== null
+    ? `${NUMBER.format(Number(item.tariff))} ₽/${unit}`
+    : TARIFF_LABELS[item.tariff_status];
   return (
     <article className="recommendation-item">
       <h3 className="card-title">{item.resource_name} · ОПС {item.branch_label}</h3>
@@ -50,7 +60,7 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
         <div className="info-item"><dt>Перерасход</dt><dd>{quantity(item.excess)}</dd></div>
         <div className="info-item">
           <dt>Тариф</dt>
-          <dd>{item.tariff !== null ? `${NUMBER.format(Number(item.tariff))} ₽/${unit}` : "—"}</dd>
+          <dd>{tariffLabel}</dd>
         </div>
         <div className="info-item">
           <dt>Стоимость перерасхода</dt><dd>{rubles(item.amount_rub)}</dd>
@@ -59,6 +69,11 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
           <dt>Экономия при устранении {item.fraction_pct}%</dt><dd>{rubles(item.saving_rub)}</dd>
         </div>
       </dl>
+      {item.tariff_status === "not_billed" && (
+        <p>{item.resource === "heat"
+          ? "За тепло нет отдельного счёта. При собственном отоплении денежный эффект оценивают по расходу газа или электроэнергии."
+          : "За этот ресурс нет отдельной платы, зависящей от расхода."}</p>
+      )}
       {item.reason && <p>{REASONS[item.reason] ?? item.reason}</p>}
       {hasEstimate && (
         <>
@@ -86,7 +101,7 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
           {item.evidence && <p><strong>Наблюдение.</strong> {item.evidence}</p>}
           {item.hypothesis && <p><strong>Возможная причина.</strong> {item.hypothesis}</p>}
           {item.action && <p><strong>Что проверить.</strong> {item.action}</p>}
-          {item.tariff !== null && (
+          {item.tariff_status === "single" && item.tariff !== null && (
             <p className="meta-note">Стоимость перерасхода = перерасход × тариф.
               Экономия зависит от выбранной доли, которую получится устранить.</p>
           )}

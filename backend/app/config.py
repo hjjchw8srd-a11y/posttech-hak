@@ -2,7 +2,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from typing import Self
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,14 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     demo_mode: bool = True
+    zont_mode: str = "demo"
+    zont_token: SecretStr | None = None
+    zont_client: str = ""
+    zont_network_id: str = ""
+    zont_sync_seconds: int = Field(default=900, ge=60, le=86400)
+    zont_analysis_seconds: int = Field(default=86400, ge=60, le=604800)
+    zont_request_seconds: float = Field(default=1, ge=0.1, le=60)
+    zont_scheduler_enabled: bool = True
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000
     frontend_origin: str = "http://127.0.0.1:5173"
@@ -32,6 +40,13 @@ class Settings(BaseSettings):
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"
     session_ttl_hours: int = 8
+
+    @field_validator("zont_mode")
+    @classmethod
+    def validate_zont_mode(cls, value: str) -> str:
+        if value not in {"demo", "real"}:
+            raise ValueError("ZONT_MODE должен быть demo или real")
+        return value
 
     @field_validator("backend_host")
     @classmethod
@@ -55,6 +70,8 @@ class Settings(BaseSettings):
         base_dir = self.test_data_dir if self.test_data_dir is not None else self.data_dir
         self.data_dir = base_dir
         if self.test_data_dir is not None:
+            if self.dataset_index is not None and not self.dataset_index.is_relative_to(base_dir):
+                self.dataset_index = None
             if self.state_file is None or not self.state_file.is_relative_to(base_dir):
                 self.state_file = base_dir / "demo-state.json"
             if self.media_dir is None or not self.media_dir.is_relative_to(base_dir):

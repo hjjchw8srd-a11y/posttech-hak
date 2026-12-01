@@ -83,7 +83,7 @@ def number(raw: str, decimals: int | None = None) -> str:
 
 
 def render_receipt(
-    pdf: Path, fields: dict[str, str], address: str, name: str,
+    pdf: Path, fields: dict[str, str], address: str, name: str, *, simulation: bool = False,
 ) -> None:
     page = Canvas(str(pdf), pagesize=(PAGE_WIDTH, PAGE_HEIGHT), invariant=1)
     page.setTitle("Квитанция OPS-R1")
@@ -109,7 +109,11 @@ def render_receipt(
     label("ПОЧТА. ЭНЕРГОКОНТРОЛЬ", 42, 48, 12)
     field("form", "")
     label("Квитанция за ресурс", 42, 95, 29)
-    label("Учебный документ · синтетические данные", 42, 121, 12)
+    label(
+        "Учебный документ · синтетическая симуляция" if simulation
+        else "Учебный документ · синтетические данные",
+        42, 121, 12,
+    )
     for key, caption in (
         ("document_number", "Номер квитанции"), ("issued_on", "Выставлена"),
         ("supplier", "Поставщик"), ("postal_code", "Индекс ОПС"),
@@ -134,13 +138,17 @@ def render_receipt(
     label(line, 248, top, 10)
     field("cost_rub", "Начислено, ₽", 20)
     label(f"Назначение · {name}", 42, 754)
-    label("Документ предназначен для проверки распознавания.", 42, 776)
+    label(
+        "Показания смоделированы вокруг зафиксированного прогноза." if simulation
+        else "Документ предназначен для проверки распознавания.",
+        42, 776,
+    )
     page.save()
 
 
 def generate_examples(
     source: Path, examples: Path, month: date,
-    reference: list[dict[str, str]], font: Path,
+    reference: list[dict[str, str]], font: Path, *, simulation: bool = False,
 ) -> list[Path]:
     pdfmetrics.registerFont(TTFont(FONT_NAME, str(font)))
     with ZipFile(source) as archive:
@@ -156,7 +164,8 @@ def generate_examples(
         postal_code = str(900000 + int(branch.removeprefix("OPS-")))
         period = month.isoformat()[:7]
         name, unit = RESOURCES[resource]
-        stem = f"receipt-{postal_code}-{period}-{resource}"
+        prefix = "simulation" if simulation else "receipt"
+        stem = f"{prefix}-{postal_code}-{period}-{resource}"
         fields = {
             "form": "OPS-R1",
             "document_number": f"{postal_code}-{period.replace('-', '')}",
@@ -174,7 +183,7 @@ def generate_examples(
         }
         pdf = examples / f"{stem}.pdf"
         png = examples / f"{stem}.png"
-        render_receipt(pdf, fields, addresses[branch], name)
+        render_receipt(pdf, fields, addresses[branch], name, simulation=simulation)
         with (
             pdfium.PdfDocument(pdf) as document,
             closing(document[0]) as page,

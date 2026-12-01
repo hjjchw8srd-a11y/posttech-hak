@@ -29,9 +29,10 @@ const MEASUREMENTS = {
   lighting_outside_hours: ["Часы освещения вне графика за год", "ч"],
 } as const;
 
-export function DiagnosticsPanel({ branchId, month, data, onMonitor, onMaintenance }: {
+export function DiagnosticsPanel({ branchId, month, data, onMonitor, onMaintenance, onImprovements }: {
   branchId: string; month: string; data: Diagnosis; onMonitor: (resource: Resource) => void;
   onMaintenance: (proposal: { id?: string; title: string }) => void;
+  onImprovements?: (resource: Resource) => void;
 }) {
   const [picked, setPicked] = useState<Resource>();
   const row = data.resources.find(item => item.resource === picked)
@@ -119,7 +120,12 @@ export function DiagnosticsPanel({ branchId, month, data, onMonitor, onMaintenan
             id: signal.equipment_id ?? undefined, title: signal.title,
           })}>Добавить в план обслуживания</button>}
         </article>) : <p className="page-subtitle">По выбранному ресурсу нет причины для срочного осмотра.</p>}
-        <button type="button" className="action-button" onClick={() => onMonitor(row.resource)}>Проверить оборудование за период</button>
+        <div className="button-row eng-diagnostic-actions">
+          <button type="button" className="action-button" onClick={() => onMonitor(row.resource)}>Проверить оборудование за период</button>
+          {onImprovements && (row.status === "watch" || row.status === "decline") &&
+            <button type="button" className="secondary-button"
+              onClick={() => onImprovements(row.resource)}>Подобрать оборудование</button>}
+        </div>
       </section>
     </div>
     <div className="eng-diagnostic-grid">

@@ -34,7 +34,8 @@ export function PlansPanel({ branchId, onEdit }: { branchId: string; onEdit: (pl
   });
   if (query.isPending) return <LoadingState title="Загружаем планы" />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  if (!query.data.length) return <EmptyState title="Планов ещё нет" description="Добавьте работы во вкладке «Улучшения» и сохраните черновик." />;
+  if (!query.data.length) return <EmptyState title="Планов ещё нет"
+    description="Откройте каталог оборудования, добавьте работы в расчёт и сохраните черновик." />;
   return <section className="eng-stack">
     <h2 className="card-title">Планы отделения</h2>
     {submit.isError && <ErrorState error={submit.error} />}

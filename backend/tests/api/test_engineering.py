@@ -264,6 +264,22 @@ def test_saved_catalogue_options_use_the_lighting_inventory(engineering_app):
     uow.write_initial_snapshot(snapshot, allow_overwrite=True)
     with TestClient(app) as client:
         login(client, engineer)
+        for asset, hours in zip(equip, (1300, 400), strict=True):
+            accepted(
+                client.post(
+                    f"{ROOT}/branches/{branch.id}/inspections",
+                    headers={"Idempotency-Key": str(uuid4())},
+                    json={
+                        "equipment_id": str(asset.id),
+                        "observed_at": "2026-10-25T09:00:00Z",
+                        "condition": "degraded",
+                        "measurements": [
+                            {"key": "lighting_outside_hours", "value": hours, "reference": 100}
+                        ],
+                    },
+                ),
+                201,
+            )
         result = accepted(
             client.get(
                 f"{ROOT}/branches/{branch.id}/recommendations?month=2026-10",
@@ -276,6 +292,21 @@ def test_saved_catalogue_options_use_the_lighting_inventory(engineering_app):
         }
         assert lighting["Зал"] == "profitable", lighting
         assert lighting["Подсобка"] == "unprofitable", lighting
+        relays = {
+            entry["estimate"]["lines"][0]["target"]: entry
+            for entry in result["candidates"]
+            if entry["estimate"]["lines"][0]["catalog_id"] == "06"
+        }
+        hall = relays["Зал"]
+        measure = hall["inputs"]["measures"][0]
+        assert measure["action"] == "install"
+        assert Decimal(measure["parameters"]["after_hours"]) == 1400
+        line = hall["estimate"]["lines"][0]
+        assert Decimal(line["effects"][0]["savings"]) == 1440
+        base = next(phase for phase in line["scenarios"] if phase["name"] == "base")
+        assert Decimal(base["annual_net_rub"]) > 0
+        assert base["payback_months"] < line["cost"]["life_months"]
+        assert relays["Подсобка"]["estimate"]["status"] == "missing"
 
 
 def plan_data():

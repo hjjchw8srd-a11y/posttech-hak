@@ -603,6 +603,19 @@ class TechnicalConditionService:
             (row.catalog_id, row.equipment_id)
             for row in installation_candidates(snapshot, branch.id)
         }
+        diagnosis = self.diagnose(auth, branch_id, month, now, include_peers=False)
+        lighting_findings = {
+            (signal.equipment_id, signal.evidence_at)
+            for signal in diagnosis.signals
+            if signal.key == "lighting_outside_hours" and signal.state == "measured"
+        }
+        outside_hours = {
+            row.inspection.equipment_id: measurement.value - (measurement.reference or D(0))
+            for row in diagnosis.inspections
+            if (row.inspection.equipment_id, row.inspection.observed_at) in lighting_findings
+            for measurement in row.inspection.measurements
+            if measurement.key == "lighting_outside_hours"
+        }
         _, target_end = month_period_bounds_utc(month, branch.timezone)
         day = min(now, target_end).astimezone(resolve_timezone(branch.timezone)).date()
         for item in catalog.values():
@@ -613,7 +626,9 @@ class TechnicalConditionService:
                 and types.get(e.equipment_type_id) == item.equipment_type
                 and e.name != item.title
             ]
-            if item.id != "01":
+            if item.id == "06":
+                assets = [asset for asset in assets if asset.id in outside_hours] or assets[:1]
+            elif item.id != "01":
                 assets = assets[:1]
             for asset in assets or [None]:
                 if (item.id, asset.id if asset else None) in installed:
@@ -623,9 +638,12 @@ class TechnicalConditionService:
                 ):
                     continue
                 update = {}
-                if item.id == "01" and asset:
+                if item.id in {"01", "06"} and asset:
                     revision = active_revision(asset.energy_history, day)
-                    if revision and revision.is_running(day) and revision.profile.power_w > 36:
+                    if (
+                        revision and revision.is_running(day)
+                        and item.id == "01" and revision.profile.power_w > 36
+                    ):
                         update = {
                             "parameters": {
                                 "before_w": revision.profile.power_w,
@@ -638,7 +656,27 @@ class TechnicalConditionService:
                                 ),
                             },
                             "quantity": D(revision.profile.quantity),
+                            "reason": "Проверьте равную освещённость для LED-панели 36 Вт.",
                         }
+                    elif revision and revision.is_running(day) and item.id == "06":
+                        hours = sum(revision.hours_by_weekday) * 52
+                        removable = outside_hours.get(asset.id, D(0))
+                        power = (
+                            revision.profile.power_kw * 1000 * revision.profile.load_percent / 100
+                        )
+                        if 0 < power <= D("1e9") and 0 < removable <= hours:
+                            update = {
+                                "parameters": {
+                                    "before_w": power,
+                                    "after_w": power,
+                                    "hours": hours,
+                                    "after_hours": hours - removable,
+                                },
+                                "reason": (
+                                    f"По осмотру можно убрать {removable:g} ч/год вне графика. "
+                                    "Перед монтажом проверьте допустимость отключения линии."
+                                ),
+                            }
                 measure = MeasureInput(
                     catalog_id=item.id,
                     action="replace"
@@ -659,7 +697,6 @@ class TechnicalConditionService:
                     else "install",
                     target=asset.name[:100] if asset else item.unit[:100],
                     equipment_id=asset.id if asset else None,
-                    reason="Проверьте равную освещённость для LED-панели 36 Вт." if update else "",
                     **update,
                 )
                 inputs = EstimateInput(
@@ -669,7 +706,6 @@ class TechnicalConditionService:
                 calculation = calculate_estimate(inputs, branch.heating_kind)
                 if calculation.status != "inapplicable":
                     candidates.append(RecommendationOption(estimate=calculation, inputs=inputs))
-        diagnosis = self.diagnose(auth, branch_id, month, now, include_peers=False)
         for signal in diagnosis.signals:
             if signal.state == "measured":
                 inputs = EstimateInput(

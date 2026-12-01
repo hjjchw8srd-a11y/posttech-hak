@@ -1,3 +1,4 @@
+import { fillLogin, logoutFromProfile } from "./support/login";
 import { expect, test, type Browser, type Page } from "../../frontend/node_modules/@playwright/test";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,18 +43,10 @@ function attachMonitors(page: Page): RuntimeMonitors {
 async function loginByRole(page: Page, roleLabel: string): Promise<void> {
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
-  const option = page.locator("label.demo-user-option").filter({ hasText: roleLabel }).first();
-  await expect(option).toBeVisible();
-  await option.click();
-  await page.getByRole("button", { name: "Войти в систему" }).click();
-  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+  await fillLogin(page, roleLabel);
+  await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Вход в систему", exact: true })).toHaveCount(0);
-}
-
-async function logoutUser(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Выйти" }).click();
-  await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
 }
 
 async function captureResponsiveSnapshots(
@@ -152,12 +145,14 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await expect(page.getByRole("button", { name: "Открыть меню навигации" })).toBeFocused();
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    const profile = page.getByRole("button", { name: "Профиль", exact: true });
+    await profile.click();
     const notifBtn = page.getByRole("button", { name: /Уведомления/i });
     await notifBtn.click();
     await expect(page.locator("#notifications-popover")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#notifications-popover")).toBeHidden();
-    await expect(notifBtn).toBeFocused();
+    await expect(profile).toBeFocused();
 
     await page.getByRole("link", { name: "Отделения" }).click();
     await expect(page.getByRole("heading", { name: "Отделения" })).toBeVisible();
@@ -261,7 +256,7 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     expect(reportPath).not.toBeNull();
     expect(statSync(reportPath as string).size).toBeGreaterThan(20);
 
-    await logoutUser(page);
+    await logoutFromProfile(page);
 
     await loginByRole(page, "Владелец сети ОПС");
     await page.getByRole("link", { name: "Управление" }).click();
@@ -304,7 +299,7 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await expect(page.getByRole("heading", { name: "Отделения" })).toBeVisible();
     await expect(page.getByText("887766")).toBeVisible();
 
-    await logoutUser(page);
+    await logoutFromProfile(page);
 
     await loginByRole(page, "Сотрудник отделения");
     await expect(page.locator("#primary-navigation").getByRole("link", { name: "Управление" })).toHaveCount(0);

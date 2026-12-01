@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import openpyxl
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for
 
 from app.config import Settings
 from app.domain.common import RoleCode
@@ -49,9 +50,7 @@ def test_receipt_preview_is_scoped_and_read_only(test_settings: Settings) -> Non
     path = f"/api/v1/branches/{branch_id}/receipts/preview"
 
     def login(client: TestClient, user_id: str) -> None:
-        assert client.post(
-            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": user_id},
-        ).status_code == 200
+        assert login_for(client, user_id, ORIGIN).status_code == 200
 
     with TestClient(application) as client:
         login(client, str(employee.id))

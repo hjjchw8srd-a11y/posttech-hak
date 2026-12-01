@@ -1,9 +1,10 @@
+import { changeTemporaryPassword, fillLogin, logoutFromProfile } from "./support/login";
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-import { E2EStack, REPO_ROOT } from "./support/stack";
+import { E2EStack, PYTHON_EXE, REPO_ROOT } from "./support/stack";
 import { chooseSelect } from "./support/select";
 
 const stackOptions = {
@@ -12,7 +13,9 @@ const stackOptions = {
   frontendPort: Number(process.env.RECEIPT_E2E_FRONTEND_PORT ?? 5197),
 };
 
-const ocrProbe = spawnSync(process.env.RECEIPT_TESSERACT ?? "tesseract", ["--list-langs"], { encoding: "utf-8" });
+const tessdata = process.env.RECEIPT_TESSDATA;
+const ocrProbe = spawnSync(process.env.RECEIPT_TESSERACT ?? "tesseract",
+  ["--list-langs", ...(tessdata ? ["--tessdata-dir", tessdata] : [])], { encoding: "utf-8" });
 const hasOcr = ocrProbe.status === 0 && /\brus\b/.test(ocrProbe.stdout) && /\beng\b/.test(ocrProbe.stdout);
 
 for (const withOcr of [false, true]) test(withOcr
@@ -25,15 +28,14 @@ for (const withOcr of [false, true]) test(withOcr
     await stack.start();
     const jpeg = join(stack.dataDir, "receipt-rotated.jpg");
     const scannedPdf = join(stack.dataDir, "receipt-scanned.pdf");
-    if (withOcr) execFileSync(process.env.POSTCODE_PYTHON ?? join(REPO_ROOT, "backend", ".venv", "Scripts", "python.exe"), [
+    if (withOcr) execFileSync(PYTHON_EXE, [
       "-c",
       "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); "
         + "i.rotate(90, expand=True).save(sys.argv[2]); i.save(sys.argv[3], resolution=220)",
       sample("png"), jpeg, scannedPdf,
     ]);
     await page.goto(`${stack.origin}/login`);
-    await page.locator("label.demo-user-option").filter({ hasText: "Сотрудник отделения" }).first().click();
-    await page.getByRole("button", { name: "Войти в систему" }).click();
+    await fillLogin(page, "Сотрудник отделения");
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     const panel = page.locator("details").filter({ has: page.getByText("Квитанция за месяц", { exact: true }) }).first();
     const month = panel.getByLabel("Месяц квитанции");
@@ -110,9 +112,8 @@ test("Первый расход нового ОПС сравнивается с 
   };
   const login = async (label: string) => {
     await page.goto(`${stack.origin}/login`);
-    await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
-    await page.getByRole("button", { name: "Войти в систему" }).click();
-    await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+    await fillLogin(page, label);
+    await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
   };
   try {
     await stack.start();
@@ -144,15 +145,19 @@ test("Первый расход нового ОПС сравнивается с 
     const branchResponse = await created;
     expect(branchResponse.status(), await branchResponse.text()).toBe(201);
     const { id: branchId } = await branchResponse.json();
-    const employeeName = "Сотрудник нового отделения";
+    const employeeLogin = "new-ops-employee";
+    const temporary = randomUUID();
     const newEmployee = await page.request.post(`${stack.origin}/api/v1/users`, {
       headers: { Origin: stack.origin, "Idempotency-Key": randomUUID() },
-      data: { display_name: employeeName, role_code: "employee", branch_ids: [branchId], region_ids: [], active: true },
+      data: { display_name: "Сотрудник нового отделения", login: employeeLogin,
+        temporary_password: temporary, role_code: "employee", branch_ids: [branchId],
+        region_ids: [], active: true },
     });
     expect(newEmployee.status(), await newEmployee.text()).toBe(201);
-    await page.getByRole("button", { name: "Выйти", exact: true }).click();
+    await logoutFromProfile(page);
     await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
-    await login(employeeName);
+    await fillLogin(page, employeeLogin, temporary);
+    await changeTemporaryPassword(page, temporary, randomUUID());
     await page.getByRole("link", { name: "Обзор", exact: true }).click();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
@@ -166,6 +171,7 @@ test("Первый расход нового ОПС сравнивается с 
     await confirmReceipt();
     await expect(page.getByText(/для оценки расхода воды укажите число посетителей/i)).toBeVisible();
     await page.getByRole("link", { name: "Внести посещаемость" }).click();
+    await expect(page).toHaveURL(/\/readings\?tab=visitors&branch_id=[^&]+&month=2026-10$/);
     await page.getByRole("button", { name: "Добавить посещаемость" }).click();
     await expect(page.getByLabel("Месяц *", { exact: true })).toHaveValue("2026-10");
     await page.getByLabel("Количество посетителей *").fill("300");

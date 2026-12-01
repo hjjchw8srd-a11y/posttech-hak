@@ -10,6 +10,7 @@ import jsonschema
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for, provision_profile
 
 from app.api.auth import router as auth_router
 from app.api.errors import register_domain_exception_handlers
@@ -99,11 +100,7 @@ def login_as_role(
     snapshot = uow.read_snapshot()
     matches = [item for item in snapshot.users if item.role_code == role_code]
     target = matches[index]
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": str(target.id)},
-        headers={"Origin": ALLOWED_ORIGIN},
-    )
+    resp = login_for(client, str(target.id), {"Origin": ALLOWED_ORIGIN})
     assert resp.status_code == 200
     return target.id
 
@@ -612,9 +609,11 @@ def test_responsibility_assignment_preserves_permissions_and_audits(
     before = uow.read_snapshot()
     employee = next(user for user in before.users if user.role_code == RoleCode.EMPLOYEE)
     branch_id = employee.branch_ids[0]
-    original_scope = build_access_scope(employee, before)
     with TestClient(app) as client:
         manager_id = login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        employee = provision_profile(client, employee.id)
+        before = uow.read_snapshot()
+        original_scope = build_access_scope(employee, before)
         path = f"/api/v1/branches/{branch_id}"
         options = client.get(path + "/responsible-users")
         assert options.status_code == 200
@@ -700,10 +699,10 @@ def test_responsibility_and_photo_metadata_are_isolated_between_networks(
             ),
         )
     )
-    before = uow.read_snapshot()
     with TestClient(app) as own_client, TestClient(app) as other_client:
         login_as_role(own_client, uow, RoleCode.NETWORK_OWNER)
         login_as_role(other_client, uow, RoleCode.NETWORK_OWNER, index=1)
+        before = uow.read_snapshot()
         own_path = f"/api/v1/branches/{employee.primary_branch_id}"
         foreign_path = f"/api/v1/branches/{foreign_branch.id}"
         assert own_client.get(foreign_path + "/responsible-users").status_code == 404

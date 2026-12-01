@@ -248,6 +248,12 @@ class AnalyticsService:
 
         rows: list[ConsumptionDTO] = []
         for row in sliced.filtered_report.rows:
+            baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
+            expected_val = baseline.expected if baseline is not None else None
+            deviation_val = baseline.deviation_pct if baseline is not None else None
+            comparison_reason = (
+                baseline.reason if baseline is not None and expected_val is None else None
+            )
             if needle:
                 branch = branches_by_id.get(row.branch_id)
                 haystack = " ".join(
@@ -259,14 +265,12 @@ class AnalyticsService:
                         row.resource_name,
                         row.quality.value,
                         row.reason or "",
+                        comparison_reason or "",
                     )
                     if part
                 )
                 if needle not in haystack:
                     continue
-            baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
-            expected_val = baseline.expected if baseline is not None else None
-            deviation_val = baseline.deviation_pct if baseline is not None else None
             reason = row.reason
             if reason is None and baseline and auth.scope.role_code == RoleCode.EMPLOYEE:
                 reason = "peer_wider_area_band" if baseline.wider_area_band else baseline.reason
@@ -303,6 +307,7 @@ class AnalyticsService:
                     ),
                     quality=row.quality,
                     reason=reason,
+                    comparison_reason=comparison_reason,
                 )
             )
 

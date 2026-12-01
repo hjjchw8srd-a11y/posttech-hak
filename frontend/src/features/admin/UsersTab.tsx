@@ -10,14 +10,17 @@ import {
 import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { getRoleLabel } from "../../shared/lib/roles";
+import { ConfirmDeleteDialog } from "../../shared/ui/ConfirmDeleteDialog";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { fetchAllBranches } from "../branches/branchesApi";
 import {
+  archiveUser,
   createUser,
   fetchUsers,
   updateUser,
   type UserCreateSchema,
+  type UserListSchema,
   type UserPatchSchema,
   type UserSchema,
 } from "./adminApi";
@@ -45,9 +48,12 @@ export function UsersTab({ scope }: UsersTabProps) {
   const queryClient = useQueryClient();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserSchema | null>(null);
+  const [resettingPassword, setResettingPassword] = useState(false);
   const [draft, setDraft] = useState<UserDraft>(EMPTY_USER_DRAFT);
   const [formError, setFormError] = useState<string | null>(null);
   const [staleConflict, setStaleConflict] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserSchema | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
   const attemptRef = useRef(createMutationAttempt());
 
   const queryKey = useMemo(() => scopedQueryKey(scope, "admin-users"), [scope]);
@@ -68,6 +74,7 @@ export function UsersTab({ scope }: UsersTabProps) {
   );
 
   const createMutation = useMutation({
+    gcTime: 0,
     mutationFn: (payload: UserCreateSchema) =>
       createUser(client, payload, attemptRef.current.key),
     onSuccess: async () => {
@@ -83,6 +90,26 @@ export function UsersTab({ scope }: UsersTabProps) {
           ? error.message
           : "Не удалось создать учётную запись.",
       );
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    gcTime: 0,
+    mutationFn: ({ user, login, password }: { user: UserSchema; login: string; password: string }) =>
+      client.request<UserSchema>({
+        method: "PUT", path: `/users/${user.id}/credentials`, ifMatch: normalizeEtag(user.version),
+        body: { login, temporary_password: password },
+      }),
+    onSuccess: async () => {
+      setIsFormOpen(false);
+      setEditingUser(null);
+      setResettingPassword(false);
+      setDraft(EMPTY_USER_DRAFT);
+      await queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error) => {
+      setStaleConflict(error instanceof ApiClientError && error.kind === "precondition");
+      setFormError(error instanceof ApiClientError ? error.message : "Не удалось выдать пароль.");
     },
   });
 
@@ -118,9 +145,56 @@ export function UsersTab({ scope }: UsersTabProps) {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (user: UserSchema) => archiveUser(client, user.id, user.version),
+    onSuccess: async (_, user) => {
+      setUserToDelete(null);
+      setDeleteNotice(`Учётная запись «${user.display_name}» удалена.`);
+      if (editingUser?.id === user.id) {
+        setEditingUser(null);
+        setResettingPassword(false);
+        setIsFormOpen(false);
+        setDraft(EMPTY_USER_DRAFT);
+        setFormError(null);
+        setStaleConflict(false);
+      }
+      queryClient.setQueryData<UserListSchema>(queryKey, (list) => {
+        if (!list) return list;
+        const items = list.items.filter((item) => item.id !== user.id);
+        return { ...list, items, total: list.total - (list.items.length - items.length) };
+      });
+      await Promise.all(
+        ["admin-users", "assignable-users", "branch-responsibility", "request-assignees"].map(
+          (entity) => queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, entity).slice(0, 3) }),
+        ),
+      );
+    },
+    onError: (error) => {
+      if (deleteTargetChanged(error)) void usersQuery.refetch();
+    },
+  });
+
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      const needsPassword = !editingUser || resettingPassword;
+      const values = new FormData(event.currentTarget);
+      const login = String(values.get("login") ?? "").trim();
+      const password = String(values.get("temporary_password") ?? "");
+      if (needsPassword && !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(login)) {
+        setFormError("Укажите логин из 3–64 латинских букв, цифр, точек, подчёркиваний или дефисов.");
+        return;
+      }
+      if (needsPassword && (password.length < 15 || !password.trim())) {
+        setFormError("Временный пароль должен содержать от 15 символов.");
+        return;
+      }
+      setFormError(null);
+      if (editingUser && resettingPassword) {
+        void resetPasswordMutation.mutateAsync({ user: editingUser, login, password })
+          .catch(() => undefined).finally(resetPasswordMutation.reset);
+        return;
+      }
       if (!draft.display_name.trim()) {
         setFormError("Укажите отображаемое имя пользователя.");
         return;
@@ -129,8 +203,7 @@ export function UsersTab({ scope }: UsersTabProps) {
         setFormError("Выберите отделение для назначения.");
         return;
       }
-      setFormError(null);
-      const normalizedPayload: UserCreateSchema = {
+      const profile = {
         display_name: draft.display_name.trim(),
         role_code: draft.role,
         branch_ids: draft.branchIds,
@@ -138,19 +211,41 @@ export function UsersTab({ scope }: UsersTabProps) {
         active: draft.active,
       };
       if (editingUser) {
-        updateMutation.mutate({ user: editingUser, payload: normalizedPayload });
+        updateMutation.mutate({ user: editingUser, payload: profile });
       } else {
-        createMutation.mutate(normalizedPayload);
+        void createMutation.mutateAsync({ ...profile, login, temporary_password: password })
+          .catch(() => undefined).finally(createMutation.reset);
       }
     },
-    [createMutation, draft, editingUser, updateMutation],
+    [createMutation, draft, editingUser, resetPasswordMutation, resettingPassword, updateMutation],
   );
 
   const users = usersQuery.data?.items.filter((item) => item.role_code !== "network_owner") ?? [];
   const branches = branchesQuery.data?.items ?? [];
+  const deleteConflict = deleteTargetChanged(deleteMutation.error);
 
   return (
     <div>
+      {deleteNotice ? <p className="alert-box alert-success" role="status">{deleteNotice}</p> : null}
+      {userToDelete ? (
+        <ConfirmDeleteDialog
+          title={`Удалить учётную запись «${userToDelete.display_name}»?`}
+          description="Пользователь потеряет доступ, а его текущие сессии завершатся. История действий сохранится."
+          confirmLabel="Подтвердить удаление"
+          pending={deleteMutation.isPending}
+          disableConfirm={deleteConflict}
+          onCancel={() => setUserToDelete(null)}
+          onConfirm={() => deleteMutation.mutate(userToDelete)}
+        >
+          {deleteMutation.error ? (
+            <p className="alert-box alert-danger" role="alert">
+              {deleteConflict
+                ? "Учётная запись изменилась или уже удалена. Закройте окно и проверьте список."
+                : deleteMutation.error.message}
+            </p>
+          ) : null}
+        </ConfirmDeleteDialog>
+      ) : null}
       <section className="surface-card">
         <div className="feature-header">
           <div>
@@ -164,6 +259,7 @@ export function UsersTab({ scope }: UsersTabProps) {
             className="action-button"
             onClick={() => {
               setEditingUser(null);
+              setResettingPassword(false);
               setDraft(EMPTY_USER_DRAFT);
               setFormError(null);
               setStaleConflict(false);
@@ -175,8 +271,26 @@ export function UsersTab({ scope }: UsersTabProps) {
         </div>
 
         {isFormOpen ? (
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="form-grid">
+          <form key={editingUser?.id ?? "new"} onSubmit={handleSubmit}
+            onChange={() => { if (!editingUser) attemptRef.current.reset(); }} noValidate>
+            {!editingUser || resettingPassword ? (
+              <div className="form-grid">
+                <label className="field-group">
+                  Логин *
+                  <input className="field-input" name="login" autoCapitalize="none"
+                    spellCheck={false} autoComplete="off" maxLength={64}
+                    defaultValue={editingUser?.login ?? ""} readOnly={Boolean(editingUser?.login)} />
+                </label>
+                <label className="field-group">
+                  Временный пароль *
+                  <input className="field-input" type="password" name="temporary_password"
+                    autoComplete="new-password" maxLength={128} />
+                </label>
+              </div>
+            ) : null}
+            {resettingPassword ? (
+              <p>Передайте пароль человеку. При входе он должен задать личный пароль.</p>
+            ) : <div className="form-grid">
               <div className="field-group">
                 <label htmlFor="user-name" className="field-label">
                   Имя пользователя *
@@ -241,7 +355,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                   <span>Учётная запись активна</span>
                 </label>
               </div>
-            </div>
+            </div>}
 
             {formError ? (
               <div className="alert-box alert-danger" role="alert">
@@ -272,9 +386,9 @@ export function UsersTab({ scope }: UsersTabProps) {
               <button
                 type="submit"
                 className="action-button"
-                disabled={createMutation.isPending || updateMutation.isPending}
+                disabled={createMutation.isPending || updateMutation.isPending || resetPasswordMutation.isPending}
               >
-                {editingUser ? "Сохранить изменения" : "Создать пользователя"}
+                {resettingPassword ? "Выдать пароль" : editingUser ? "Сохранить изменения" : "Создать пользователя"}
               </button>
               <button
                 type="button"
@@ -282,6 +396,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                 onClick={() => {
                   setIsFormOpen(false);
                   setEditingUser(null);
+                  setResettingPassword(false);
                 }}
               >
                 Отмена
@@ -321,7 +436,10 @@ export function UsersTab({ scope }: UsersTabProps) {
                   const scopeText = item.branch_ids.map((id) => branchesById.get(id)?.postal_code ?? id).join(", ");
                   return (
                     <tr key={item.id}>
-                      <td className="wrap-text">{item.display_name}</td>
+                      <td className="wrap-text">
+                        {item.display_name}
+                        {item.login ? <div className="meta-note">{item.login}</div> : null}
+                      </td>
                       <td>{getRoleLabel(item.role_code)}</td>
                       <td className="wrap-text">{scopeText}</td>
                       <td>
@@ -335,6 +453,7 @@ export function UsersTab({ scope }: UsersTabProps) {
                           className="secondary-button"
                           onClick={() => {
                             setEditingUser(item);
+                            setResettingPassword(false);
                             setDraft({
                               display_name: item.display_name,
                               branchIds: item.branch_ids,
@@ -348,6 +467,27 @@ export function UsersTab({ scope }: UsersTabProps) {
                         >
                           Настроить
                         </button>
+                        <button type="button" className="secondary-button"
+                          aria-label={`Выдать пароль: ${item.display_name}`}
+                          onClick={() => {
+                            setEditingUser(item);
+                            setResettingPassword(true);
+                            setFormError(null);
+                            setStaleConflict(false);
+                            setIsFormOpen(true);
+                          }}>Выдать пароль</button>
+                        <button
+                          type="button"
+                          className="danger-button"
+                          aria-label={`Удалить ${item.display_name}`}
+                          onClick={() => {
+                            deleteMutation.reset();
+                            setDeleteNotice(null);
+                            setUserToDelete(item);
+                          }}
+                        >
+                          Удалить
+                        </button>
                       </td>
                     </tr>
                   );
@@ -359,4 +499,9 @@ export function UsersTab({ scope }: UsersTabProps) {
       )}
     </div>
   );
+}
+
+function deleteTargetChanged(error: unknown): boolean {
+  return error instanceof ApiClientError &&
+    (error.kind === "precondition" || error.kind === "not_found" || error.code === "ALREADY_ARCHIVED");
 }

@@ -6,7 +6,7 @@ from pydantic import Field, field_serializer
 
 from app.domain.clock import format_utc_datetime
 from app.domain.common import AuditRecord, RoleCode, RoleRecord, thaw_value
-from app.schemas.auth import UserDTO
+from app.schemas.auth import Login, NewPassword, UserDTO
 from app.schemas.custom_fields import (
     BaseEntityDTO,
     StrictBoolean,
@@ -22,6 +22,13 @@ class UserCreateDTO(StrictDTO):
     branch_ids: list[UUID]
     region_ids: list[UUID]
     active: StrictBoolean
+    login: Login
+    temporary_password: NewPassword
+
+
+class UserCredentialsDTO(StrictDTO):
+    login: Login
+    temporary_password: NewPassword
 
 
 class UserPatchDTO(StrictPatchDTO):

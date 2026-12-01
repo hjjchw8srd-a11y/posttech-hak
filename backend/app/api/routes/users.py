@@ -17,6 +17,7 @@ from app.schemas.users import (
     AuditListDTO,
     RoleListDTO,
     UserCreateDTO,
+    UserCredentialsDTO,
     UserListDTO,
     UserPatchDTO,
 )
@@ -86,6 +87,31 @@ def create_user(
     )
     response.headers["ETag"] = f'"{outcome.version}"'
     return outcome.dto
+
+
+@router.put(
+    "/users/{id}/credentials", response_model=UserDTO, operation_id="resetUserCredentials",
+    summary="Выдать временный пароль сотруднику или инженеру",
+)
+def reset_user_credentials(
+    id: UUID,
+    payload: UserCredentialsDTO,
+    request: Request,
+    response: Response,
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.USER_ADMIN_WRITE))
+    ],
+    _: Annotated[AuthenticatedContext, Depends(enforce_write_rate_limit)],
+    expected_version: Annotated[int, Depends(require_if_match)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    service: Annotated[UsersService, Depends(get_users_service)],
+) -> UserDTO:
+    dto = service.reset_credentials(
+        auth, id, payload, expected_version=expected_version,
+        request_id=request.state.request_id, now=clock.now(),
+    )
+    response.headers["ETag"] = f'"{dto.version}"'
+    return dto
 
 
 @router.get(

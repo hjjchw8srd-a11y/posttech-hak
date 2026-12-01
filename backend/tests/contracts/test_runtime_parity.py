@@ -9,6 +9,7 @@ from uuid import uuid4
 import jsonschema
 import pytest
 from fastapi.testclient import TestClient
+from tests.credential_helpers import fixture_users, login_for
 
 from app.config import Settings
 from app.main import create_app
@@ -150,8 +151,6 @@ RESPONSE_OMITTED_MAX_LENGTH_FIELDS = frozenset(
         ("GET", "/api/v1/analytics/recommendations", "resource_id"),
         ("GET", "/api/v1/audit", "action"),
         ("GET", "/api/v1/audit", "entity_type"),
-        ("GET", "/api/v1/auth/demo-users", "display_name"),
-        ("GET", "/api/v1/auth/demo-users", "scope_label"),
         ("GET", "/api/v1/auth/me", "display_name"),
         ("GET", "/api/v1/branches", "address"),
         ("GET", "/api/v1/branches", "close"),
@@ -240,7 +239,7 @@ RESPONSE_OMITTED_MAX_LENGTH_FIELDS = frozenset(
         ("PATCH", "/api/v1/tasks/{id}", "title"),
         ("PATCH", "/api/v1/users/{id}", "display_name"),
         ("PATCH", "/api/v1/visitors/{id}", "month"),
-        ("POST", "/api/v1/auth/demo-session", "display_name"),
+        ("POST", "/api/v1/auth/session", "display_name"),
         ("POST", "/api/v1/branches", "address"),
         ("POST", "/api/v1/branches", "close"),
         ("POST", "/api/v1/branches", "open"),
@@ -881,21 +880,11 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert "X-Request-ID" in health.headers
         _assert_schema(spec, "Health", health.json())
 
-        demo_users = client.get("/api/v1/auth/demo-users")
-        assert demo_users.status_code == 200
-        _assert_schema(spec, "DemoUsers", demo_users.json())
-        manager_entry = next(
-            item for item in demo_users.json()["items"] if item["role_code"] == "network_owner"
-        )
-        employee_entry = next(
-            item for item in demo_users.json()["items"] if item["role_code"] == "employee"
-        )
+        profiles = fixture_users(client)
+        manager_entry = next(item for item in profiles if item.role_code == "network_owner")
+        employee_entry = next(item for item in profiles if item.role_code == "employee")
 
-        login_emp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": employee_entry["id"]},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        login_emp = login_for(client, employee_entry.id, {"Origin": ALLOWED_ORIGIN})
         assert login_emp.status_code == 200
         forbidden = client.post(
             "/api/v1/catalogs/branch-types",
@@ -905,11 +894,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert forbidden.status_code == 403
         _assert_schema(spec, "Error", forbidden.json())
 
-        login = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": manager_entry["id"]},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        login = login_for(client, manager_entry.id, {"Origin": ALLOWED_ORIGIN})
         assert login.status_code == 200
         assert "set-cookie" in login.headers
         assert "httponly" in login.headers["set-cookie"].lower()
@@ -1105,7 +1090,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
                 "branch_id": first_branch_id,
                 "maintenance_type_id": maintenance_types["items"][0]["id"],
                 "title": "X" * 2001,
-                "assigned_user_id": manager_entry["id"],
+                "assigned_user_id": str(manager_entry.id),
                 "contractor_id": None,
                 "due_at": "2026-12-01T10:00:00Z",
                 "status": "open",
@@ -1149,10 +1134,8 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         assert not_found.status_code == 404
         _assert_schema(spec, "Error", not_found.json())
 
-        employee = next(
-            item for item in demo_users.json()["items"] if item["role_code"] == "employee"
-        )
-        employee_profile = client.get(f"/api/v1/users/{employee['id']}").json()
+        employee = employee_entry
+        employee_profile = client.get(f"/api/v1/users/{employee.id}").json()
         employee_branch_id = employee_profile["primary_branch_id"]
         meters = client.get(f"/api/v1/meters?branch_id={employee_branch_id}&limit=10&offset=0")
         assert meters.status_code == 200
@@ -1168,11 +1151,7 @@ def test_integrated_runtime_seed_auth_contracts_headers_and_restart_persistence(
         next_value = str(Decimal(latest_reading["value"]) + Decimal("15.5"))
 
         with TestClient(app) as employee_client:
-            employee_login = employee_client.post(
-                "/api/v1/auth/demo-session",
-                json={"user_id": employee["id"]},
-                headers={"Origin": ALLOWED_ORIGIN},
-            )
+            employee_login = login_for(employee_client, employee.id, {"Origin": ALLOWED_ORIGIN})
             assert employee_login.status_code == 200
             create_reading = employee_client.post(
                 "/api/v1/readings",

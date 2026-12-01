@@ -18,6 +18,7 @@ from app.domain.common import (
     ValidationDomainError,
 )
 from app.domain.improvement_finance import month_at
+from app.domain.service_costs import WORK_SERVICES_ID
 from app.schemas.network_map import CoordinateImport, MapCoordinate, MapNode, MapResponse
 from app.services.recommendations import ANOMALY_THRESHOLD_PCT, MIN_PEERS, compute_peer_baselines
 
@@ -191,6 +192,8 @@ class NetworkMapService:
         consumption = {r.branch_id: r for r in report.rows if r.analytic_kind.value == "heat"}
         by_branch = defaultdict(list)
         for row in report.rows:
+            if row.resource_type_id == WORK_SERVICES_ID:
+                continue
             by_branch[row.branch_id].append(
                 (row, baselines.get((row.branch_id, row.resource_type_id)))
             )
@@ -239,12 +242,19 @@ class NetworkMapService:
             heat_scored = row is not None and consumption_severity(row, baseline) != "unknown"
             if heat_scored:
                 ranking_reason = None
+            elif row is not None and row.is_estimated:
+                ranking_reason = "Для рейтинга нужны фактические показания тепла"
             elif row is None or row.quantity is None:
-                ranking_reason = "Нет фактических данных по теплу за выбранный месяц"
-            elif row.is_estimated:
-                ranking_reason = "Расход тепла оценочный — не участвует в рейтинге"
+                ranking_reason = "Нет показаний тепла за выбранный месяц"
             else:
-                ranking_reason = "Недостаточно сопоставимых ОПС для оценки тепла"
+                ranking_reason = {
+                    "zero_area": "Укажите площадь ОПС для рейтинга тепла",
+                    "missing_cohort_factors": "Для рейтинга нужны паспорт ОПС и климатическая зона",
+                    "non_positive_expected": "Медианный удельный расход тепла равен нулю",
+                }.get(
+                    baseline.reason if baseline else None,
+                    "Для рейтинга тепла нужно минимум пять сопоставимых ОПС с данными",
+                )
             actual_count = sum(
                 r.quantity is not None and not r.is_estimated for r, _ in observations
             )
@@ -302,8 +312,9 @@ class NetworkMapService:
                 ranking_reason=ranking_reason,
                 assessment_note=(
                     f"Фактические данные: {actual_count} из {len(observations)} ресурсов. "
-                    f"Сопоставимая оценка: {assessed_count} из {len(observations)} ресурсов."
-                ),
+                    if actual_count
+                    else "За выбранный месяц нет фактических показаний. "
+                ) + f"Сопоставимая оценка: {assessed_count} из {len(observations)} ресурсов.",
             )
             fact = row.quantity if row and not row.is_estimated else None
             expected = baseline.expected if baseline else None
@@ -425,17 +436,17 @@ class NetworkMapService:
                 "Прежний рейтинг тепла на м² доступен ниже без изменения методики."
             ),
             status_note=(
-                f"Красный: перерасход любого ресурса от {CRITICAL_DEVIATION_PCT}% "
-                "к ориентиру сопоставимой группы, активная аварийная заявка "
-                "или просроченная работа. "
-                f"Жёлтый: перерасход свыше {ANOMALY_THRESHOLD_PCT}% "
-                f"и менее {CRITICAL_DEVIATION_PCT}% либо активная заявка. "
-                "Зелёный: сопоставимые фактические данные без этих отклонений. "
-                "Серый: недостаточно данных. Ориентир — медиана минимум пяти других "
-                "сопоставимых отделений с учётом типа, климата, отопления, "
-                "площади и режима работы; "
-                "для воды учитываются посетители. Оценочные значения не дают красный статус "
-                "по перерасходу. Пороги — правила мониторинга, а не норматив энергоэффективности."
+                f"Красный цвет означает фактический перерасход от {CRITICAL_DEVIATION_PCT}% "
+                "к ориентиру, аварийную заявку или просроченную работу. "
+                f"Жёлтый означает перерасход свыше {ANOMALY_THRESHOLD_PCT}% "
+                f"и менее {CRITICAL_DEVIATION_PCT}% либо активную заявку. "
+                "Зелёный означает, что факты сопоставимы и проблем не выявлено. "
+                "Серый означает, что для оценки не хватает данных. "
+                "Для каждого ресурса и месяца берём медиану удельного расхода "
+                "минимум пяти других сопоставимых ОПС. Учитываем тип ОПС, климат, "
+                "отопление, площадь и часы работы. Для воды расход делится на посещаемость, "
+                "для остальных ресурсов на площадь. Для оценки перерасхода нужны "
+                "фактические показания. Заявки и сроки работ проверяются отдельно."
             ),
             bounds=node_bounds(visible),
         )

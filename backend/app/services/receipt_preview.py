@@ -18,6 +18,7 @@ from app.services.receipt_scan import read_document
 
 HEADERS = ("postal_code", "month", "resource", "quantity", "cost_rub")
 MONEY_DIGITS = {"cost_rub": 2, "tariff": 6, "fixed_fee": 2, "quantity": 6}
+OCR_CODE_LETTERS = str.maketrans("АВЕКМНОРСТУХ", "ABEKMHOPCTYX")
 
 
 def read_workbook(raw: bytes) -> dict[str, str]:
@@ -73,7 +74,8 @@ def _decimal_value(value: str, digits: int) -> str | None:
 
 
 def _unit_key(value: str) -> str:
-    return re.sub(r"[\s.·⋅*–-]", "", value.lower()).replace("³", "3")
+    key = re.sub(r"[\s.·⋅*–-]", "", value.lower()).replace("³", "3")
+    return "м3" if key == "m3" else key
 
 
 def preview_receipt(
@@ -139,11 +141,15 @@ def preview_receipt(
         except ValidationDomainError:
             review("month", "Укажите допустимый расчётный месяц без будущих периодов.", clear=True)
 
+    resource_code = fields["resource"].value or ""
+    if method == "ocr":
+        resource_code = resource_code.upper().translate(OCR_CODE_LETTERS)
+    resource_code = resource_code.casefold()
     resource = next(
         (
             row
             for row in snapshot.resource_types
-            if row.code == fields["resource"].value
+            if row.code == resource_code
             and row.active
             and row.archived_at is None
             and row.analytic_kind is not AnalyticKind.CUSTOM
@@ -152,13 +158,17 @@ def preview_receipt(
     )
     if resource is None:
         review("resource", "Выберите ресурс из справочника.", clear=True)
-    elif "unit" in fields:
+    else:
+        fields["resource"].value = resource.code
+    if resource is not None and "unit" in fields:
         unit = fields["unit"].value
         if unit is None or _unit_key(unit) != _unit_key(resource.unit_label):
             review(
                 "unit",
                 f"Сверьте единицу измерения. Для этого ресурса ожидается {resource.unit_label}.",
             )
+        else:
+            fields["unit"].value = resource.unit_label
 
     for key, digits in MONEY_DIGITS.items():
         if key in fields and (value := fields[key].value) is not None:

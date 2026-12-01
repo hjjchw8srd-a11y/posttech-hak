@@ -3,7 +3,8 @@ import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react
 
 import { adminRouteObjects } from "../features/admin/routes";
 import { analyticsRouteObjects, overviewRouteObjects } from "../features/analytics/routes";
-import { DemoLoginPage } from "../features/auth/DemoLoginPage";
+import { LoginPage } from "../features/auth/LoginPage";
+import { PasswordForm } from "../features/auth/PasswordForm";
 import { RequireAuth, RequireSection } from "../features/auth/RequireAuth";
 import { branchesRouteObjects } from "../features/branches/routes";
 import { leaderboardRouteObjects } from "../features/leaderboard/routes";
@@ -113,7 +114,7 @@ export function createAppRoutes(
   return [
     {
       path: "/login",
-      element: <DemoLoginPage />,
+      element: <LoginPage />,
     },
     {
       element: <RequireAuth />,
@@ -122,6 +123,10 @@ export function createAppRoutes(
           element: <AppShell />,
           children: [
             ...sectionChildren,
+            {
+              path: "/password",
+              element: <><h1 className="page-title">Смена пароля</h1><PasswordForm /></>,
+            },
             {
               path: "*",
               element: <NotFoundState />,

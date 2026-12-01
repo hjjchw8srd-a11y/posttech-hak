@@ -3,7 +3,7 @@ import { telemetryLink, type Incident, type TelemetryNotices } from "../engineer
 import { requestAction, requestList, type ServiceRequest } from "../serviceRequests/workflowApi";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   ApiClientError,
@@ -19,16 +19,17 @@ import { StatusBadge } from "../../shared/ui/StatusBadge";
 
 interface NotificationsPanelProps {
   user: UserPayload;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
 }
 
 const NOTIFICATIONS_FILTER = { limit: 20, offset: 0 } as const;
 
-export function NotificationsPanel({ user }: NotificationsPanelProps) {
+export function NotificationsPanel({ user, isOpen, onToggle, onClose }: NotificationsPanelProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [isOpen, setIsOpen] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
   const attemptKeysRef = useRef<Map<string, string>>(new Map());
 
   const scope = { userId: user.id, scopeRevision: user.version };
@@ -92,35 +93,14 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
     },
   });
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-        toggleButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen]);
-
-  const handleToggle = useCallback(() => {
-    setIsOpen((current) => !current);
-  }, []);
-
   return (
-    <div className="notification-anchor">
+    <>
       <button
-        ref={toggleButtonRef}
         type="button"
-        className="topbar-button"
+        className="secondary-button profile-action"
         aria-expanded={isOpen}
         aria-controls="notifications-popover"
-        onClick={handleToggle}
+        onClick={onToggle}
       >
         <span>Уведомления</span>
         <span className="notification-count-pill" aria-label={`Непрочитанных: ${unreadCount}`}>
@@ -139,10 +119,7 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
             <button
               type="button"
               className="secondary-button"
-              onClick={() => {
-                setIsOpen(false);
-                toggleButtonRef.current?.focus();
-              }}
+              onClick={onClose}
             >
               Закрыть
             </button>
@@ -176,7 +153,7 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
           {workflow && workNotices.data?.items.map(item => {
             const event = [...(item.data.events ?? [])].reverse().find(value => value.recipients?.includes(user.id) && !value.read_by?.includes(user.id));
             return <div key={item.id} className="notification-item notification-item-unread">
-              <Link className="text-action" onClick={() => setIsOpen(false)} to={`${item.data.task_id ? user.role_code === "network_owner" ? "/maintenance/work" : "/work-orders" : "/requests"}/${item.id}`}>{item.title}</Link>
+              <Link className="text-action" onClick={onClose} to={`${item.data.task_id ? user.role_code === "network_owner" ? "/maintenance/work" : "/work-orders" : "/requests"}/${item.id}`}>{item.title}</Link>
               <p>{event?.text}</p>
               <button className="secondary-button" disabled={readWork.isPending} onClick={() => readWork.mutate(item)}>Прочитано</button>
             </div>;
@@ -185,7 +162,7 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
           {telemetryNotices.data?.items.map(incident => (
             <div className="notification-item notification-item-unread" key={incident.id}>
               <StatusBadge tone={incident.severity === "critical" ? "danger" : "warning"}>Оборудование</StatusBadge>
-              <Link className="text-action" to={telemetryLink(incident)} onClick={() => setIsOpen(false)}>{incident.title}</Link>
+              <Link className="text-action" to={telemetryLink(incident)} onClick={onClose}>{incident.title}</Link>
               <p>{incident.equipment}{incident.simulated && " · Демо"}</p>
               <button type="button" className="secondary-button" disabled={readIncident.isPending}
                 onClick={() => readIncident.mutate(incident.id)}>Ознакомился</button>
@@ -237,6 +214,6 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
           ) : null}
         </section>
       ) : null}
-    </div>
+    </>
   );
 }

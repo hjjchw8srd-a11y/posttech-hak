@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 import type { SessionPayload, UserPayload } from "../../shared/api/client";
 
-export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "password-change";
 
 export interface AuthContextValue {
   status: AuthStatus;
@@ -11,7 +11,8 @@ export interface AuthContextValue {
   sessionExpiresAt: string | null;
   noticeMessage: string | null;
   isDemoMode: boolean;
-  login: (userId: string) => Promise<SessionPayload>;
+  login: (login: string, password: string) => Promise<SessionPayload>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<SessionPayload>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   handleSessionExpired: (message?: string) => void;

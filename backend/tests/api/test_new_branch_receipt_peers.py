@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for, new_credentials
 
 from app.config import Settings
 from app.domain.common import (
@@ -115,11 +116,7 @@ def test_first_receipt_compares_each_resource_without_branch_history(
 
     with TestClient(configured) as owner_client, TestClient(configured) as employee_client:
         assert (
-            owner_client.post(
-                "/api/v1/auth/demo-session",
-                headers=ORIGIN,
-                json={"user_id": str(owner.id)},
-            ).status_code
+            login_for(owner_client, str(owner.id), ORIGIN).status_code
             == 200
         )
         incomplete = {key: value for key, value in payload.items() if key != "heated_area_m2"}
@@ -143,6 +140,7 @@ def test_first_receipt_compares_each_resource_without_branch_history(
             "/api/v1/users",
             headers=headers(),
             json={
+                **new_credentials(),
                 "display_name": "Сотрудник нового ОПС",
                 "role_code": "employee",
                 "branch_ids": [branch["id"]],
@@ -152,11 +150,7 @@ def test_first_receipt_compares_each_resource_without_branch_history(
         )
         assert user.status_code == 201, user.text
         assert (
-            employee_client.post(
-                "/api/v1/auth/demo-session",
-                headers=ORIGIN,
-                json={"user_id": user.json()["id"]},
-            ).status_code
+            login_for(employee_client, user.json()["id"], ORIGIN).status_code
             == 200
         )
 

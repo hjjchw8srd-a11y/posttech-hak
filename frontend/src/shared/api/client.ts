@@ -7,8 +7,6 @@ const DEFAULT_RETRY_DELAYS_MS: readonly [number, number] = [200, 600];
 export type ErrorEnvelope = components["schemas"]["Error"];
 export type ErrorDetail = components["schemas"]["ErrorDetail"];
 export type HealthPayload = components["schemas"]["Health"];
-export type DemoUserPayload = components["schemas"]["DemoUser"];
-export type DemoUsersPayload = components["schemas"]["DemoUsers"];
 export type LoginPayload = components["schemas"]["Login"];
 export type SessionPayload = components["schemas"]["Session"];
 export type UserPayload = components["schemas"]["User"];
@@ -426,23 +424,21 @@ export class ApiClient {
     });
   }
 
-  getDemoUsers(signal?: AbortSignal): Promise<DemoUsersPayload> {
-    return this.request<DemoUsersPayload>({
-      method: "GET",
-      path: "/auth/demo-users",
-      signal,
+  login(login: string, password: string): Promise<SessionPayload> {
+    const payload: LoginPayload = { login, password };
+    return this.request<SessionPayload>({
+      method: "POST",
+      path: "/auth/session",
+      body: payload,
       skipUnauthorizedHandler: true,
     });
   }
 
-  loginDemoSession(userId: string, signal?: AbortSignal): Promise<SessionPayload> {
-    const payload: LoginPayload = { user_id: userId };
+  changePassword(currentPassword: string, newPassword: string): Promise<SessionPayload> {
     return this.request<SessionPayload>({
-      method: "POST",
-      path: "/auth/demo-session",
-      body: payload,
-      signal,
-      skipUnauthorizedHandler: true,
+      method: "PUT",
+      path: "/auth/password",
+      body: { current_password: currentPassword, new_password: newPassword },
     });
   }
 

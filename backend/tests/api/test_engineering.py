@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for
 
 from app.domain.calculations import month_period_bounds_utc
 from app.domain.clock import FixedClock
@@ -46,7 +47,7 @@ def engineering_app(test_settings):
 
 def login(client, user):
     client.headers["Origin"] = ORIGIN
-    response = client.post("/api/v1/auth/demo-session", json={"user_id": str(user.id)})
+    response = login_for(client, str(user.id))
     assert response.status_code == 200, response.text
 
 

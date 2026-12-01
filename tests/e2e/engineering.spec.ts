@@ -1,3 +1,4 @@
+import { fillLogin } from "./support/login";
 import { expect, test, type Page } from "../../frontend/node_modules/@playwright/test";
 
 import { chooseSelect, readOptions } from "./support/select";
@@ -5,9 +6,8 @@ import { E2EStack } from "./support/stack";
 
 async function login(page: Page, origin: string, label: string) {
   await page.goto(`${origin}/login`);
-  await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
-  await page.getByRole("button", { name: "Войти в систему" }).click();
-  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+  await fillLogin(page, label);
+  await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
 }
 
 test("engineer inspects an OPS, prepares a quote, completes work and handles a boiler incident", async ({ browser }, testInfo) => {
@@ -103,7 +103,8 @@ test("engineer inspects an OPS, prepares a quote, completes work and handles a b
     await expect(page.getByRole("heading", { name: /Аварийная блокировка котла/ })).toBeVisible();
     await page.getByRole("button", { name: "Создать заявку", exact: true }).click();
     await expect(page.getByRole("link", { name: "Открыть заявку", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Уведомления" }).click();
+    await page.getByRole("button", { name: "Профиль", exact: true }).click();
+    await page.getByRole("button", { name: /Уведомления/ }).click();
     await page.getByRole("link", { name: /Аварийная блокировка котла/ }).click();
     await expect(page.getByRole("heading", { name: /Аварийная блокировка котла/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Показания и время" }).first()).toHaveAttribute("aria-expanded", "true");

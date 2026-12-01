@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -232,6 +232,9 @@ class UserRecord:
     region_ids: tuple[UUID, ...]
     active: bool
     network_id: UUID | None = None
+    login: str | None = None
+    password_hash: str | None = field(default=None, repr=False)
+    must_change_password: bool = False
 
     @property
     def primary_branch_id(self) -> UUID | None:
@@ -561,6 +564,7 @@ class SessionRecord:
     user_id: UUID
     expires_at: datetime
     revoked_at: datetime | None
+    password_verified: bool = False
 
 
 @dataclass(frozen=True)

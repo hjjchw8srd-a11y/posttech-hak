@@ -1,6 +1,7 @@
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fillLogin, logoutFromProfile } from "./support/login";
 import { E2EStack, REPO_ROOT } from "./support/stack";
 
 test("Все разделы трёх ролей, вкладки и адаптивность", async ({ page }) => {
@@ -16,11 +17,10 @@ test("Все разделы трёх ролей, вкладки и адапти�
   });
   try {
     await stack.start();
-    for (const role of ["Владелец сети ОПС", "Инженер", "Сотрудник отделения"]) {
+    for (const role of ["Владелец сети ОПС", "Демо-инженер", "Сотрудник отделения"]) {
       await page.goto(`${stack.origin}/login`);
-      await page.locator("label.demo-user-option").filter({ hasText: role }).first().click();
-      await page.getByRole("button", { name: "Войти в систему", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+      await fillLogin(page, role);
+      await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
       const links = await page.locator("#primary-navigation a").evaluateAll(items =>
         items.map(item => ({ label: item.textContent, href: item.getAttribute("href")! })),
       );
@@ -45,7 +45,7 @@ test("Все разделы трёх ролей, вкладки и адапти�
             await branch.click();
             await expect(page.locator("h1")).toBeVisible();
             await page.waitForLoadState("networkidle");
-          await expect(page.locator(".skeleton-stack")).toHaveCount(0);
+            await expect(page.locator(".skeleton-stack")).toHaveCount(0);
             for (const tab of await page.getByRole("tab").all()) {
               await tab.click();
               await page.waitForLoadState("networkidle");
@@ -58,8 +58,7 @@ test("Все разделы трёх ролей, вкладки и адапти�
         findings.push(result);
         console.log(JSON.stringify(result));
       }
-      await page.getByRole("button", { name: "Выйти", exact: true }).click();
-      await page.waitForURL("**/login");
+      await logoutFromProfile(page);
     }
     expect(errors).toEqual([]);
   } finally {

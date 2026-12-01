@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from app.config import Settings
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.clock import Clock, SystemClock
+from app.domain.common import ForbiddenError
 from app.services.auth import (
     LOGIN_RATE_LIMIT,
     WRITE_RATE_LIMIT,
@@ -76,6 +77,8 @@ def get_current_auth(
 ) -> AuthenticatedContext:
     raw_token = request.cookies.get(settings.session_cookie_name)
     context = auth_service.authenticate_session(raw_token)
+    if context.user.must_change_password:
+        raise ForbiddenError("PASSWORD_CHANGE_REQUIRED", "Смените временный пароль.")
     request.state.auth = context
     return context
 

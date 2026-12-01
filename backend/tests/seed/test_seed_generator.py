@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
@@ -10,6 +11,7 @@ from statistics import median
 import pytest
 
 from app.domain.access_scope import build_access_scope
+from app.domain.calculations import build_consumption_report
 from app.domain.clock import parse_utc_datetime
 from app.domain.common import (
     CustomFieldValueType,
@@ -20,9 +22,57 @@ from app.domain.common import (
 from app.seed.cli import execute_seed
 from app.seed.config import DEFAULT_AS_OF_ISO, DEFAULT_SEED, SEED_MONTHS
 from app.seed.generator import build_seed_snapshot
+from app.services.recommendations import MIN_PEERS, compute_peer_baselines
 from app.storage.codec import encode_snapshot_bytes
-from app.storage.json_uow import JsonUnitOfWork
+from app.storage.dataset_base import DatasetBase
+from app.storage.json_uow import JsonUnitOfWork, load_and_validate_snapshot
 from app.storage.validator import validate_snapshot
+
+
+@pytest.mark.seed
+def test_dataset_21_benchmark_coverage() -> None:
+    demo_dir = os.environ.get("POSTCODE_RECEIPT_DEMO_DIR")
+    if not demo_dir:
+        pytest.skip("Укажите POSTCODE_RECEIPT_DEMO_DIR для проверки поставки 2.1.")
+
+    app_dir = Path(demo_dir) / "app"
+    base = DatasetBase(app_dir / "dataset-2.1.zip")
+    snapshot = load_and_validate_snapshot(app_dir / "demo-state.json", base)
+    owner = next(user for user in snapshot.users if user.role_code == RoleCode.NETWORK_OWNER)
+    scope = build_access_scope(owner, snapshot)
+    original_ids = {
+        branch_id for branch_id, code in base.branch_codes.items() if not code.startswith("OPS-P")
+    }
+    assert len(original_ids) == 2000
+    assert len(base.branch_codes) - len(original_ids) == 2019
+    assert len(scope.allowed_branch_ids) == 4019
+
+    november = list(build_consumption_report(snapshot, scope, month="2025-11").rows)
+    baselines = compute_peer_baselines(november, snapshot)
+    actual = [
+        row for row in november
+        if row.branch_id in original_ids and row.quantity is not None and not row.is_estimated
+    ]
+    assert Counter(row.resource_code for row in actual) == {
+        "electricity": 2000, "heat": 2000, "water": 2000, "gas": 545,
+    }
+    assert {row.branch_id for row in actual} == original_ids
+    for row in actual:
+        baseline = baselines[(row.branch_id, row.resource_type_id)]
+        assert baseline.expected is not None and baseline.expected > 0
+        assert baseline.peer_count >= MIN_PEERS and baseline.reason is None
+
+    assert base.holdout_month == "2025-12"
+    december = list(build_consumption_report(snapshot, scope, month=base.holdout_month).rows)
+    december_baselines = compute_peer_baselines(december, snapshot)
+    held_out = [row for row in december if row.branch_id in original_ids]
+    assert len(held_out) == len(actual)
+    assert all(row.quantity is None for row in held_out)
+    assert all(
+        december_baselines[(row.branch_id, row.resource_type_id)].reason
+        == "missing_boundary_reading"
+        for row in held_out
+    )
 
 
 @pytest.mark.seed

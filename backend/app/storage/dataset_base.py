@@ -41,6 +41,7 @@ class DatasetBase:
                 raise StorageCorruptedError(
                     "DATASET_VERSION_INVALID", "Неверная версия индекса датасета."
                 )
+            self.holdout_month: str | None = manifest.get("holdout_month")
             self.branch_codes = {
                 UUID(key): value for key, value in manifest.get("branch_codes", {}).items()
             }

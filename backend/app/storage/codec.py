@@ -264,6 +264,9 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "branch_ids": [str(branch_id) for branch_id in item.branch_ids],
                     "region_ids": [str(region_id) for region_id in item.region_ids],
                     "active": item.active,
+                    "login": item.login,
+                    "password_hash": item.password_hash,
+                    "must_change_password": item.must_change_password,
                 }
                 for item in snapshot.users
             ],
@@ -544,6 +547,7 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 {
                     **serialize_base(item),
                     "token_hash": item.token_hash,
+                    "password_verified": item.password_verified,
                     "user_id": str(item.user_id),
                     "expires_at": format_utc_datetime(item.expires_at),
                     "revoked_at": format_utc_datetime(item.revoked_at) if item.revoked_at else None,
@@ -861,7 +865,7 @@ def _decode_user(item: Any) -> UserRecord:
             "active",
         },
         "users",
-        optional=frozenset({"network_id"}),
+        optional=frozenset({"network_id", "login", "password_hash", "must_change_password"}),
     )
     raw_branches = item["branch_ids"]
     raw_regions = item["region_ids"]
@@ -875,6 +879,14 @@ def _decode_user(item: Any) -> UserRecord:
         branch_ids=tuple(parse_uuid(bid, "users.branch_ids") for bid in raw_branches),
         region_ids=tuple(parse_uuid(rid, "users.region_ids") for rid in raw_regions),
         active=parse_bool(item["active"], "users.active"),
+        login=(parse_str(item["login"], "users.login") if item.get("login") is not None else None),
+        password_hash=(
+            parse_str(item["password_hash"], "users.password_hash")
+            if item.get("password_hash") is not None else None
+        ),
+        must_change_password=parse_bool(
+            item.get("must_change_password", False), "users.must_change_password"
+        ),
     )
 
 
@@ -1483,6 +1495,7 @@ def _decode_session(item: Any) -> SessionRecord:
             "revoked_at",
         },
         "sessions",
+        optional=frozenset({"password_verified"}),
     )
     return SessionRecord(
         *base,
@@ -1490,6 +1503,9 @@ def _decode_session(item: Any) -> SessionRecord:
         user_id=parse_uuid(item["user_id"], "sessions.user_id"),
         expires_at=parse_dt(item["expires_at"], "sessions.expires_at"),
         revoked_at=parse_optional_dt(item["revoked_at"], "sessions.revoked_at"),
+        password_verified=parse_bool(
+            item.get("password_verified", False), "sessions.password_verified"
+        ),
     )
 
 

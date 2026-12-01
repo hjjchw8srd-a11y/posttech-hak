@@ -1,6 +1,6 @@
 import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { scopedQueryKey, type QueryScopeContext } from "../../shared/api/queries";
 import type { components } from "../../shared/api/schema";
@@ -8,7 +8,7 @@ import { ApiClientError } from "../../shared/api/client";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import type { ResourceTypeSchema } from "../resources/resourcesApi";
-import { previousMonth } from "../../shared/lib/format";
+import { currentMonth, previousMonth } from "../../shared/lib/format";
 import { ReceiptMonthComparison } from "./ReceiptMonthComparison";
 import { formatCurrencyValue } from "./analyticsApi";
 import csvExample from "../../../../output/pdf/receipt-v1-900304-2025-12.csv?url";
@@ -22,6 +22,10 @@ type Forecast = components["schemas"]["ReceiptForecastDTO"];
 type Amounts = { quantity: string; cost: string };
 type Preview = components["schemas"]["ReceiptPreviewDTO"];
 type InputMode = "manual" | "table" | "document";
+
+export interface ReceiptUploadRequest {
+  month?: string;
+}
 
 const FIELD_LABELS: Record<string, string> = {
   form: "Форма", document_number: "Номер документа", issued_on: "Дата выпуска", supplier: "Поставщик",
@@ -39,11 +43,6 @@ const FORECAST_REASONS: Record<string, string> = {
   equipment_exceeds_history: "Проверьте мощность и режим работы оборудования. Вклад превышает фактический расход.",
   prediction_unavailable: "Расчёт временно недоступен.",
 };
-
-function currentMonth() {
-  const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function ReceiptEditor({ branchId, month, scope, resource, saved, imported, needsAmounts, onEdit, onReload, onSaved }: {
   branchId: string;
@@ -173,11 +172,12 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
   );
 }
 
-export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
+export function ReceiptPanel({ branchId, scope, resources, initialMonth, uploadRequest }: {
   branchId: string;
   scope: QueryScopeContext;
   resources: readonly ResourceTypeSchema[];
   initialMonth?: string;
+  uploadRequest?: ReceiptUploadRequest;
 }) {
   const client = useApiClient();
   const [open, setOpen] = useState(false);
@@ -192,8 +192,37 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
   const [uploadError, setUploadError] = useState<string>();
   const request = useRef<AbortController>(null);
   const revision = useRef(0);
-  useEffect(() => () => request.current?.abort(), []);
+  const documentInput = useRef<HTMLInputElement>(null);
+  const focusedUpload = useRef<ReceiptUploadRequest | undefined>(undefined);
   const publishedResources = resources.filter((item) => item.active && item.analytic_kind !== "custom");
+  const fileAvailable = publishedResources.length > 0;
+
+  const cancelUpload = useCallback(() => {
+    request.current?.abort();
+    setLoading(false);
+    setUpload(undefined);
+    setUnverified(undefined);
+    setVerifiedIndex("");
+    setUploadError(undefined);
+  }, []);
+
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (!uploadRequest) return;
+    if (uploadRequest.month !== undefined) {
+      cancelUpload();
+      setMonth(uploadRequest.month);
+    }
+    setMode("document");
+    setOpen(true);
+  }, [uploadRequest, cancelUpload]);
+  useEffect(() => {
+    if (uploadRequest && uploadRequest !== focusedUpload.current && mode === "document" && open &&
+        fileAvailable && documentInput.current) {
+      focusedUpload.current = uploadRequest;
+      documentInput.current.focus();
+    }
+  }, [uploadRequest, mode, open, fileAvailable]);
   const resource = resourceId === undefined
     ? publishedResources[0]
     : publishedResources.find((item) => item.id === resourceId);
@@ -205,15 +234,6 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
     enabled: open && /^\d{4}-(0[1-9]|1[0-2])$/.test(month),
   });
   const saved = receipts.data?.find((value) => value.resource_type_id === resource?.id);
-
-  function cancelUpload() {
-    request.current?.abort();
-    setLoading(false);
-    setUpload(undefined);
-    setUnverified(undefined);
-    setVerifiedIndex("");
-    setUploadError(undefined);
-  }
 
   function applyPreview(preview: Preview) {
     const { fields } = preview;
@@ -275,7 +295,8 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
 
   const visiblePreview = upload?.preview ?? unverified;
   return (
-    <details className="section-disclosure overview-supporting" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="section-disclosure overview-supporting" open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Квитанция за месяц</summary>
       <div className="disclosure-content">
         <div className="state-actions" role="group" aria-label="Способ ввода квитанции">
@@ -303,7 +324,8 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
         {mode === "document" ? <>
           <label className="field-group">
             <span className="field-label">Файл квитанции (PDF, PNG или JPEG)</span>
-            <input className="field-input receipt-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
+            <input ref={documentInput} className="field-input receipt-file-input" type="file"
+              accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
               onChange={(event) => void readUpload(event)} />
           </label>
           <div className="state-actions">

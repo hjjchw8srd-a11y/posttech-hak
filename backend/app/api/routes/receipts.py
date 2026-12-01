@@ -350,7 +350,7 @@ def electricity_expectation(
     )
     fields = comparison.model_dump(exclude={"month", "unit", "deviation_quantity"})
     result = result.model_copy(update={**fields, "deviation_kwh": comparison.deviation_quantity})
-    if result.source is None or result.source == "peer_median":
+    if result.is_frozen or result.source is None or result.source == "peer_median":
         return result
     assert settings.state_file is not None
     as_of = now.astimezone(resolve_timezone(branch.timezone)).date().isoformat()

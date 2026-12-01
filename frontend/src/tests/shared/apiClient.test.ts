@@ -182,7 +182,7 @@ describe("ApiClient", () => {
           { status: 401 },
         );
       }),
-      http.post("/api/v1/auth/demo-session", () => {
+      http.post("/api/v1/auth/session", () => {
         return HttpResponse.json(
           buildErrorBody("RATE_LIMITED", "Превышен лимит попыток входа."),
           { status: 429, headers: { "Retry-After": "12" } },
@@ -201,7 +201,7 @@ describe("ApiClient", () => {
     });
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
 
-    await expect(client.loginDemoSession("some-user-id")).rejects.toMatchObject({
+    await expect(client.login("some-user-id", "test-password")).rejects.toMatchObject({
       status: 429,
       kind: "rate_limited",
       retryAfterSeconds: 12,

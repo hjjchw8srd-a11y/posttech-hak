@@ -9,7 +9,6 @@ export interface QueryScopeContext {
 
 export const authKeys = {
   health: () => ["public", 0, "health", null] as const,
-  demoUsers: () => ["public", 0, "auth", "demo-users"] as const,
   currentUser: () => ["auth", "me"] as const,
 };
 
@@ -55,13 +54,6 @@ export function healthQueryOptions(client: ApiClient) {
   return queryOptions({
     queryKey: authKeys.health(),
     queryFn: ({ signal }) => client.getHealth(signal),
-  });
-}
-
-export function demoUsersQueryOptions(client: ApiClient) {
-  return queryOptions({
-    queryKey: authKeys.demoUsers(),
-    queryFn: ({ signal }) => client.getDemoUsers(signal),
   });
 }
 

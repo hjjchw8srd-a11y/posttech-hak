@@ -4,24 +4,23 @@ import secrets
 from collections import deque
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from ipaddress import ip_address
 from threading import Lock
 from uuid import UUID, uuid4
 
 from app.api.errors import RateLimitExceededError, UnauthorizedError
-from app.domain.access import build_scope_label
+from app.domain.access import invalidate_user_sessions_and_previews
 from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import Clock
 from app.domain.common import (
     AuditRecord,
-    ForbiddenError,
-    NotFoundError,
     ReadSnapshot,
     RoleCode,
     SessionRecord,
     UserRecord,
+    ValidationDomainError,
 )
-from app.domain.repository import UnitOfWork
+from app.domain.repository import UnitOfWork, UnitOfWorkTransaction
+from app.services.passwords import hash_password, normalize_login, verify_password
 
 LOGIN_RATE_LIMIT = 30
 WRITE_RATE_LIMIT = 120
@@ -32,16 +31,16 @@ def hash_session_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
-def is_loopback_client(host: str | None) -> bool:
-    if not host:
-        return False
-    normalized = host.strip()
-    if normalized in ("localhost", "testclient"):
-        return True
-    try:
-        return ip_address(normalized).is_loopback
-    except ValueError:
-        return False
+def internal_user_scope(user: UserRecord) -> AccessScope:
+    return AccessScope(
+        user_id=user.id,
+        role_code=None,
+        scope_revision=user.version,
+        is_global=True,
+        allowed_region_ids=frozenset(),
+        allowed_branch_ids=frozenset(),
+        primary_branch_id=None,
+    )
 
 
 class SlidingWindowRateLimiter:
@@ -102,118 +101,93 @@ class AuthService:
         self._clock = clock
         self._login_limiter = login_limiter
 
-    def list_demo_users(
+    def login(
         self,
         *,
-        demo_mode: bool,
-        client_host: str | None,
-    ) -> list[tuple[UserRecord, str]]:
-        if not demo_mode:
-            raise ForbiddenError("DEMO_DISABLED", "Демонстрационный вход отключён.")
-        if not is_loopback_client(client_host):
-            raise ForbiddenError("LOOPBACK_ONLY", "Демо-режим доступен только с локального хоста.")
-        snapshot = self._uow.read_snapshot()
-        return [
-            (user, build_scope_label(user, snapshot))
-            for user in snapshot.users
-            if can_sign_in(user, snapshot)
-        ]
-
-    def create_demo_session(
-        self,
-        *,
-        user_id: UUID,
-        demo_mode: bool,
+        login: str,
+        password: str,
         client_host: str | None,
         request_id: UUID,
         session_ttl_hours: int,
     ) -> tuple[str, UserRecord, datetime]:
-        if not demo_mode:
-            raise ForbiddenError("DEMO_DISABLED", "Демонстрационный вход отключён.")
-        if not is_loopback_client(client_host):
-            raise ForbiddenError("LOOPBACK_ONLY", "Демо-режим доступен только с локального хоста.")
-
         self._login_limiter.check_and_consume(client_host or "unknown")
-        now = self._clock.now()
-        expires_at = now + timedelta(hours=session_ttl_hours)
-        raw_token = secrets.token_urlsafe(32)
-        token_hash = hash_session_token(raw_token)
+        normalized = normalize_login(login)
+        snapshot = self._uow.read_snapshot()
+        candidate = next((user for user in snapshot.users if user.login == normalized), None)
+        expected_hash = candidate.password_hash if candidate else None
+        denied = UnauthorizedError("INVALID_CREDENTIALS", "Неверный логин или пароль.")
+        if not verify_password(password, expected_hash) or candidate is None:
+            raise denied
 
         with self._uow.transaction() as tx:
             snap = tx.snapshot()
-            user = next(
-                (item for item in snap.users if item.id == user_id and can_sign_in(item, snap)),
-                None,
-            )
-            if user is None:
-                raise NotFoundError("USER_NOT_FOUND", "Демо-пользователь не найден или отключён.")
-
-            system_scope = AccessScope(
-                user_id=user.id,
-                role_code=None,
-                scope_revision=user.version,
-                is_global=True,
-                allowed_region_ids=frozenset(),
-                allowed_branch_ids=frozenset(),
-                primary_branch_id=None,
-            )
-            for existing in tx.sessions.list(system_scope):
-                if existing.expires_at <= now and existing.revoked_at is None:
-                    tx.sessions.update(
-                        replace(existing, revoked_at=now, updated_at=now),
-                        system_scope,
-                        expected_version=existing.version,
-                    )
-
-            session_id = uuid4()
-            session_record = SessionRecord(
-                id=session_id,
-                version=1,
-                created_at=now,
-                updated_at=now,
-                archived_at=None,
-                token_hash=token_hash,
-                user_id=user.id,
-                expires_at=expires_at,
-                revoked_at=None,
-            )
-            tx.sessions.add(session_record, system_scope)
-            tx.append_audit(
-                AuditRecord(
-                    id=uuid4(),
-                    version=1,
-                    created_at=now,
-                    updated_at=now,
-                    archived_at=None,
-                    actor_id=user.id,
-                    action="auth.demo_session.create",
-                    entity_type="session",
-                    entity_id=session_id,
-                    before=None,
-                    after={
-                        "user_id": str(user.id),
-                        "role_code": user.role_code.value,
-                        "session_id": str(session_id),
-                    },
-                    request_id=request_id,
-                    timestamp=now,
-                )
+            user = tx.users.get(candidate.id, internal_user_scope(candidate))
+            if (
+                user is None or user.login != normalized or user.password_hash != expected_hash
+                or not can_sign_in(user, snap)
+            ):
+                raise denied
+            result = self._issue_session(
+                tx, user, self._clock.now(), request_id, session_ttl_hours
             )
             tx.commit()
+        return result
 
+    def _issue_session(
+        self,
+        tx: UnitOfWorkTransaction,
+        user: UserRecord,
+        now: datetime,
+        request_id: UUID,
+        session_ttl_hours: int,
+    ) -> tuple[str, UserRecord, datetime]:
+        expires_at = now + timedelta(hours=session_ttl_hours)
+        raw_token = secrets.token_urlsafe(32)
+        system_scope = internal_user_scope(user)
+        for existing in tx.sessions.list(system_scope):
+            if existing.expires_at <= now and existing.revoked_at is None:
+                tx.sessions.update(
+                    replace(existing, revoked_at=now, updated_at=now),
+                    system_scope,
+                    expected_version=existing.version,
+                )
+
+        session = SessionRecord(
+            id=uuid4(), version=1, created_at=now, updated_at=now, archived_at=None,
+            token_hash=hash_session_token(raw_token), user_id=user.id,
+            expires_at=expires_at, revoked_at=None, password_verified=True,
+        )
+        tx.sessions.add(session, system_scope)
+        tx.append_audit(
+            AuditRecord(
+                id=uuid4(), version=1, created_at=now, updated_at=now, archived_at=None,
+                actor_id=user.id, action="auth.session.create", entity_type="session",
+                entity_id=session.id, before=None,
+                after={"user_id": str(user.id), "role_code": user.role_code.value,
+                       "session_id": str(session.id)},
+                request_id=request_id, timestamp=now,
+            )
+        )
         return raw_token, user, expires_at
 
     def authenticate_session(self, raw_token: str | None) -> AuthenticatedContext:
+        if not raw_token:
+            raise UnauthorizedError("UNAUTHORIZED", "Требуется вход в систему.")
+        return self._authenticate(raw_token, self._uow.read_snapshot(), self._clock.now())
+
+    @staticmethod
+    def _authenticate(
+        raw_token: str | None, snapshot: ReadSnapshot, now: datetime,
+    ) -> AuthenticatedContext:
         if not raw_token or not raw_token.strip():
             raise UnauthorizedError("UNAUTHORIZED", "Требуется вход в систему.")
 
         token_hash = hash_session_token(raw_token.strip())
-        now = self._clock.now()
-        snapshot = self._uow.read_snapshot()
 
         session = next((item for item in snapshot.sessions if item.token_hash == token_hash), None)
         if (
             session is None
+            or not session.password_verified
             or session.archived_at is not None
             or session.revoked_at is not None
             or session.expires_at <= now
@@ -221,7 +195,7 @@ class AuthService:
             raise UnauthorizedError("UNAUTHORIZED", "Сессия недействительна или истекла.")
 
         user = next((item for item in snapshot.users if item.id == session.user_id), None)
-        if user is None or not can_sign_in(user, snapshot):
+        if user is None or not user.password_hash or not can_sign_in(user, snapshot):
             raise UnauthorizedError("UNAUTHORIZED", "Учётная запись пользователя недоступна.")
 
         scope = build_access_scope(user, snapshot)
@@ -232,40 +206,57 @@ class AuthService:
             snapshot=snapshot,
         )
 
-    def logout(self, raw_token: str | None, *, request_id: UUID) -> None:
-        if not raw_token or not raw_token.strip():
-            raise UnauthorizedError("UNAUTHORIZED", "Требуется вход в систему.")
+    def change_password(
+        self,
+        raw_token: str | None,
+        *,
+        current_password: str,
+        new_password: str,
+        request_id: UUID,
+        session_ttl_hours: int,
+    ) -> tuple[str, UserRecord, datetime]:
+        auth = self.authenticate_session(raw_token)
+        expected_hash = auth.user.password_hash
+        if not verify_password(current_password, expected_hash):
+            raise ValidationDomainError("INCORRECT_PASSWORD", "Неверный текущий пароль.")
+        if new_password == current_password:
+            raise ValidationDomainError("PASSWORD_UNCHANGED", "Укажите новый пароль.")
+        new_hash = hash_password(new_password)
 
-        token_hash = hash_session_token(raw_token.strip())
+        with self._uow.transaction() as tx:
+            now = self._clock.now()
+            current = self._authenticate(raw_token, tx.snapshot(), now).user
+            if current.password_hash != expected_hash:
+                raise UnauthorizedError("UNAUTHORIZED", "Сессия недействительна или истекла.")
+            updated = tx.users.update(
+                replace(
+                    current, password_hash=new_hash, must_change_password=False, updated_at=now,
+                ),
+                internal_user_scope(current),
+                expected_version=current.version,
+            )
+            invalidate_user_sessions_and_previews(tx, current.id, now)
+            tx.append_audit(
+                AuditRecord(
+                    id=uuid4(), version=1, created_at=now, updated_at=now, archived_at=None,
+                    actor_id=current.id, action="auth.password.change", entity_type="user",
+                    entity_id=current.id, before=None, after=None,
+                    request_id=request_id, timestamp=now,
+                )
+            )
+            result = self._issue_session(tx, updated, now, request_id, session_ttl_hours)
+            tx.commit()
+        return result
+
+    def logout(self, raw_token: str | None, *, request_id: UUID) -> None:
         now = self._clock.now()
 
         with self._uow.transaction() as tx:
-            snap = tx.snapshot()
-            session = next((item for item in snap.sessions if item.token_hash == token_hash), None)
-            if (
-                session is None
-                or session.archived_at is not None
-                or session.revoked_at is not None
-                or session.expires_at <= now
-            ):
-                raise UnauthorizedError("UNAUTHORIZED", "Сессия недействительна или истекла.")
-
-            user = next((item for item in snap.users if item.id == session.user_id), None)
-            if user is None or not can_sign_in(user, snap):
-                raise UnauthorizedError("UNAUTHORIZED", "Учётная запись пользователя недоступна.")
-
-            system_scope = AccessScope(
-                user_id=user.id,
-                role_code=None,
-                scope_revision=user.version,
-                is_global=True,
-                allowed_region_ids=frozenset(),
-                allowed_branch_ids=frozenset(),
-                primary_branch_id=None,
-            )
+            auth = self._authenticate(raw_token, tx.snapshot(), now)
+            user, session = auth.user, auth.session
             tx.sessions.update(
                 replace(session, revoked_at=now, updated_at=now),
-                system_scope,
+                internal_user_scope(user),
                 expected_version=session.version,
             )
             tx.append_audit(

@@ -12,6 +12,7 @@ import openpyxl
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for, new_credentials
 
 from app.api.auth import router as auth_router
 from app.api.errors import register_domain_exception_handlers
@@ -81,11 +82,7 @@ def build_imports_test_app(
 
 
 def login_as_user(client: TestClient, user_id: UUID) -> None:
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": str(user_id)},
-        headers={"Origin": ALLOWED_ORIGIN},
-    )
+    resp = login_for(client, str(user_id), {"Origin": ALLOWED_ORIGIN})
     assert resp.status_code == 200
 
 
@@ -518,7 +515,6 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
             headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{employee.version}"'},
         )
         assert patch_emp.status_code == 200
-        emp_version = patch_emp.json()["version"]
         meter_id, _ = _create_empty_meter(
             admin_client,
             clean_branch_id,
@@ -541,6 +537,7 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
         other_employee = admin_client.post(
             "/api/v1/users",
             json={
+                **new_credentials(),
                 "display_name": "Второй тестовый сотрудник",
                 "role_code": "employee",
                 "branch_ids": [str(branch_id)],
@@ -758,10 +755,12 @@ def test_import_xlsx_commit_concurrency_ttl_scope_race_idempotency_and_restart(
             for b in snap.branches
             if b.archived_at is None and b.id not in (branch_id, clean_branch_id)
         )
+        user_path = f"/api/v1/users/{employee.id}"
+        user_etag = admin_client.get(user_path).headers["etag"]
         patch_user = admin_client.patch(
-            f"/api/v1/users/{employee.id}",
+            user_path,
             json={"branch_ids": [str(other_branch.id)]},
-            headers={"Origin": ALLOWED_ORIGIN, "If-Match": f'"{emp_version}"'},
+            headers={"Origin": ALLOWED_ORIGIN, "If-Match": user_etag},
         )
         assert patch_user.status_code == 200
         login_as_user(client, employee.id)

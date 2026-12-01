@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -8,9 +9,8 @@ from uuid import UUID, uuid4
 import jsonschema
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for, new_credentials
 
-from app.api.auth import router as auth_router
-from app.api.errors import register_domain_exception_handlers
 from app.config import Settings
 from app.domain.access import invalidate_user_sessions_and_previews
 from app.domain.access_scope import AccessScope
@@ -25,6 +25,7 @@ from app.domain.common import (
 )
 from app.main import create_app
 from app.seed.config import DEFAULT_AS_OF_ISO
+from app.seed.credentials import configure_owner
 from app.seed.generator import build_seed_snapshot
 from app.services.auth import LOGIN_RATE_LIMIT, hash_session_token
 from app.storage.codec import encode_snapshot_bytes
@@ -74,8 +75,6 @@ def build_seeded_test_app(
         uow.write_initial_snapshot(snapshot)
     app = create_app(settings)
     app.state.clock = active_clock
-    register_domain_exception_handlers(app)
-    app.include_router(auth_router)
     return app, active_clock, uow
 
 
@@ -84,108 +83,137 @@ def find_user_by_role(uow: JsonUnitOfWork, role_code: RoleCode) -> UUID:
     return next(item.id for item in snapshot.users if item.role_code == role_code)
 
 
-def test_demo_users_and_login_session_lifecycle(test_settings: Settings) -> None:
-    app, _, uow = build_seeded_test_app(test_settings)
-    snapshot = uow.read_snapshot()
-    first_user = snapshot.users[0]
-    inactive_user = replace(
-        first_user,
-        id=uuid4(),
-        display_name="Отключённый сотрудник",
-        active=False,
-    )
-    admin_scope = AccessScope(
-        user_id=first_user.id,
-        role_code=None,
-        scope_revision=1,
-        is_global=True,
-        allowed_region_ids=frozenset(),
-        allowed_branch_ids=frozenset(),
-        primary_branch_id=None,
-    )
-    with uow.transaction() as tx:
-        tx.users.add(inactive_user, admin_scope)
-        tx.commit()
-
+def test_owner_bootstrap_password_login_cookie_errors_and_logout(test_settings: Settings) -> None:
+    settings = test_settings.model_copy(update={"demo_mode": False})
+    app, _, uow = build_seeded_test_app(settings)
+    owner_id = find_user_by_role(uow, RoleCode.NETWORK_OWNER)
+    origin = {"Origin": ALLOWED_ORIGIN}
+    password = "  Владелец сохраняет пробелы  "
     with TestClient(app) as client:
-        demo_users_resp = client.get("/api/v1/auth/demo-users")
-        assert demo_users_resp.status_code == 200
-        demo_users_body = demo_users_resp.json()
-        assert_matches_openapi("DemoUsers", demo_users_body)
-        returned_ids = {item["id"] for item in demo_users_body["items"]}
-        assert {item["role_code"] for item in demo_users_body["items"]} == {
-            "employee",
-            "network_owner",
-            "engineer",
-        }
-        assert len(returned_ids) == len(snapshot.users)
-        assert str(inactive_user.id) not in returned_ids
-
-        login_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(first_user.id)},
-            headers={"Origin": ALLOWED_ORIGIN},
+        assert client.get("/api/v1/auth/demo-users").status_code == 404
+        assert client.post("/api/v1/auth/demo-session", json={}, headers=origin).status_code == 404
+        missing = client.post(
+            "/api/v1/auth/session", json={"login": "owner", "password": password}, headers=origin
         )
-        assert login_resp.status_code == 200
-        login_body = login_resp.json()
-        assert_matches_openapi("Session", login_body)
-        assert login_body["user"]["id"] == str(first_user.id)
-        assert login_body["expires_at"].endswith("Z")
-
-        set_cookie_header = login_resp.headers.get("set-cookie", "")
-        assert test_settings.session_cookie_name in set_cookie_header
-        assert "HttpOnly" in set_cookie_header
-        assert "SameSite=strict" in set_cookie_header or "SameSite=Strict" in set_cookie_header
-        assert "Path=/" in set_cookie_header
-        raw_token = client.cookies.get(test_settings.session_cookie_name)
-        assert raw_token is not None and len(raw_token) >= 32
-
-        me_resp = client.get("/api/v1/auth/me")
-        assert me_resp.status_code == 200
-        me_body = me_resp.json()
-        assert_matches_openapi("User", me_body)
-        assert me_body["id"] == str(first_user.id)
-        assert me_resp.headers["etag"] == f'"{first_user.version}"'
-
-        persisted = uow.read_snapshot()
-        assert len(persisted.sessions) == 1
-        stored_session = persisted.sessions[0]
-        assert stored_session.token_hash == hash_session_token(raw_token)
-        assert stored_session.token_hash != raw_token
-
-        assert len(persisted.audit_logs) == 1
-        audit_entry = persisted.audit_logs[0]
-        assert audit_entry.actor_id == first_user.id
-        assert audit_entry.action == "auth.demo_session.create"
-        serialized_audit = json.dumps(
-            {
-                "before": dict(audit_entry.before) if audit_entry.before else None,
-                "after": dict(audit_entry.after) if audit_entry.after else None,
-            }
-        )
-        assert raw_token not in serialized_audit
-        assert stored_session.token_hash not in serialized_audit
-
-    restarted_app, _, _ = build_seeded_test_app(test_settings, seed_initial=False)
-    with TestClient(restarted_app) as restarted_client:
-        restarted_client.cookies.set(test_settings.session_cookie_name, raw_token)
-        restarted_me = restarted_client.get("/api/v1/auth/me")
-        assert restarted_me.status_code == 200
-        assert restarted_me.json()["id"] == str(first_user.id)
-
-        logout_resp = restarted_client.delete(
+        assert missing.status_code == 401
+        configure_owner(uow, owner_id, "  OwNeR  ", password)
+        wrong = client.post(
             "/api/v1/auth/session",
-            headers={"Origin": ALLOWED_ORIGIN},
+            json={"login": "owner", "password": password.strip()}, headers=origin,
         )
-        assert logout_resp.status_code == 204
-        delete_cookie_header = logout_resp.headers.get("set-cookie", "")
-        assert test_settings.session_cookie_name in delete_cookie_header
-        assert "Max-Age=0" in delete_cookie_header
+        assert wrong.status_code == 401
+        assert wrong.json()["error"]["message"] == missing.json()["error"]["message"]
+        valid = {"login": " OWNER ", "password": password}
+        assert client.post("/api/v1/auth/session", json=valid).status_code == 403
+        response = client.post("/api/v1/auth/session", json=valid, headers=origin)
+        assert response.status_code == 200
+        assert_matches_openapi("Session", response.json())
+        assert {"httponly", "samesite=strict"} <= set(
+            part.strip().lower() for part in response.headers["Set-Cookie"].split(";")
+        )
+        assert password not in response.text and "password_hash" not in response.text
+        token = client.cookies.get(settings.session_cookie_name)
+        assert token
+        assert uow.read_snapshot().sessions[-1].token_hash == hash_session_token(token)
+        me = client.get("/api/v1/auth/me")
+        assert me.json()["id"] == str(owner_id) and me.json()["login"] == "owner"
+        assert client.delete("/api/v1/auth/session", headers=origin).status_code == 204
+        assert client.get("/api/v1/auth/me").status_code == 401
+    with TestClient(create_app(settings)) as restarted:
+        assert restarted.post("/api/v1/auth/session", json=valid, headers=origin).status_code == 200
 
-        restarted_client.cookies.set(test_settings.session_cookie_name, raw_token)
-        after_logout_me = restarted_client.get("/api/v1/auth/me")
-        assert after_logout_me.status_code == 401
-        assert_matches_openapi("Error", after_logout_me.json())
+
+def test_password_login_is_rate_limited(test_settings: Settings) -> None:
+    app, clock, _ = build_seeded_test_app(test_settings)
+    with TestClient(app) as client:
+        def attempt():
+            return client.post(
+                "/api/v1/auth/session",
+                json={"login": "unknown", "password": "unused"},
+                headers={"Origin": ALLOWED_ORIGIN},
+            )
+
+        assert all(attempt().status_code == 401 for _ in range(LOGIN_RATE_LIMIT))
+        limited = attempt()
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) > 0
+        clock.advance(seconds=61)
+        assert attempt().status_code == 401
+
+
+def test_issue_change_and_reset_password_atomically(test_settings: Settings) -> None:
+    app, _, uow = build_seeded_test_app(test_settings)
+    owner_id = find_user_by_role(uow, RoleCode.NETWORK_OWNER)
+    branch_id = uow.read_snapshot().branches[0].id
+    origin = {"Origin": ALLOWED_ORIGIN}
+    credentials = new_credentials()
+    payload = {
+        **credentials, "display_name": "Новая учётная запись", "role_code": "employee",
+        "branch_ids": [str(branch_id)], "region_ids": [], "active": True,
+    }
+
+    def create_account(client, key):
+        return client.post(
+            "/api/v1/users", json=payload, headers={**origin, "Idempotency-Key": key},
+        )
+
+    with TestClient(app) as owner, TestClient(app) as second_owner, TestClient(app) as employee:
+        assert login_for(owner, owner_id).status_code == 200
+        assert login_for(second_owner, owner_id).status_code == 200
+        keys = [str(uuid4()), str(uuid4())]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(create_account, (owner, second_owner), keys))
+        assert sorted(item.status_code for item in results) == [201, 409]
+        winning_index = next(i for i, item in enumerate(results) if item.status_code == 201)
+        result = results[winning_index]
+        assert create_account(owner, keys[winning_index]).json() == result.json()
+        profile_id = result.json()["id"]
+        temporary = credentials["temporary_password"]
+        personal = " Личный пароль только сотрудника "
+        login = {"login": credentials["login"], "password": temporary}
+        pending = employee.post("/api/v1/auth/session", json=login, headers=origin)
+        assert pending.json()["must_change_password"] is True
+        for path in ("/api/v1/auth/me", "/api/v1/branches"):
+            denied = employee.get(path)
+            assert denied.status_code == 403
+            assert denied.json()["error"]["code"] == "PASSWORD_CHANGE_REQUIRED"
+        pending_token = employee.cookies.get(test_settings.session_cookie_name)
+        changed = employee.put(
+            "/api/v1/auth/password", headers=origin,
+            json={"current_password": temporary, "new_password": personal},
+        )
+        assert changed.status_code == 200 and not changed.json()["must_change_password"]
+        assert employee.cookies.get(test_settings.session_cookie_name) != pending_token
+        assert employee.get("/api/v1/branches").json()["total"] == 1
+        etag = owner.get(f"/api/v1/users/{profile_id}").headers["etag"]
+        assigned = owner.patch(
+            f"/api/v1/users/{profile_id}", headers={**origin, "If-Match": etag},
+            json={"branch_ids": [str(branch_id)]},
+        )
+        assert assigned.status_code == 200 and employee.get("/api/v1/auth/me").status_code == 200
+        reset_password = " Новый временный пароль "
+        reset = owner.put(
+            f"/api/v1/users/{profile_id}/credentials",
+            headers={**origin, "If-Match": assigned.headers["etag"]},
+            json={"login": credentials["login"], "temporary_password": reset_password},
+        )
+        assert reset.status_code == 200
+        assert employee.get("/api/v1/auth/me").status_code == 401
+        for old in (temporary, personal):
+            assert employee.post(
+                "/api/v1/auth/session", json={**login, "password": old}, headers=origin
+            ).status_code == 401
+        assert employee.post(
+            "/api/v1/auth/session", json={**login, "password": reset_password}, headers=origin
+        ).json()["must_change_password"]
+        persisted = json.loads(test_settings.state_file.read_bytes())
+        public_records = json.dumps([
+            persisted["collections"]["audit_logs"], persisted["collections"]["idempotency_records"],
+            result.json(), reset.json(),
+        ])
+        assert "password_hash" not in public_records and "$argon2" not in public_records
+        assert all(secret not in str(persisted) for secret in (temporary, personal, reset_password))
+        assert "$argon2id$" in str(persisted["collections"]["users"])
 
 
 def test_demo_engineer_is_scoped_and_stays_archived_after_restart(
@@ -204,21 +232,19 @@ def test_demo_engineer_is_scoped_and_stays_archived_after_restart(
     origin = {"Origin": ALLOWED_ORIGIN}
     with TestClient(app) as engineer_client, TestClient(app) as owner_client:
         for client, user_id in ((engineer_client, engineer_id), (owner_client, owner_id)):
-            assert client.post(
-                "/api/v1/auth/demo-session", json={"user_id": str(user_id)}, headers=origin
-            ).status_code == 200
+            assert login_for(client, str(user_id), origin).status_code == 200
         response = engineer_client.get("/api/v1/branches")
         assert response.status_code == 200
         assert [row["id"] for row in response.json()["items"]] == [str(employee.primary_branch_id)]
         archived = owner_client.delete(
-            f"/api/v1/users/{engineer_id}", headers={**origin, "If-Match": '"1"'}
+            f"/api/v1/users/{engineer_id}",
+            headers={**origin, "If-Match": engineer_client.get("/api/v1/auth/me").headers["etag"]},
         )
         assert archived.status_code == 204
 
     archived_snapshot = uow.read_snapshot()
     with TestClient(create_app(test_settings)) as client:
-        demo_users = client.get("/api/v1/auth/demo-users").json()["items"]
-        assert all(user["role_code"] != "engineer" for user in demo_users)
+        assert login_for(client, engineer_id).status_code == 401
     assert uow.read_snapshot().revision == archived_snapshot.revision
 
 
@@ -239,11 +265,7 @@ def test_session_rejection_for_missing_invalid_expired_and_inactive_user(
         assert_matches_openapi("Error", invalid_resp.json())
         client.cookies.clear()
 
-        login_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        login_resp = login_for(client, str(employee_id), {"Origin": ALLOWED_ORIGIN})
         assert login_resp.status_code == 200
 
         clock.advance(hours=test_settings.session_ttl_hours, seconds=1)
@@ -251,11 +273,7 @@ def test_session_rejection_for_missing_invalid_expired_and_inactive_user(
         assert expired_resp.status_code == 401
         assert_matches_openapi("Error", expired_resp.json())
 
-        second_login = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        second_login = login_for(client, str(employee_id), {"Origin": ALLOWED_ORIGIN})
         assert second_login.status_code == 200
         assert client.get("/api/v1/auth/me").status_code == 200
 
@@ -283,103 +301,6 @@ def test_session_rejection_for_missing_invalid_expired_and_inactive_user(
         assert_matches_openapi("Error", inactive_me.json())
 
 
-def test_demo_mode_disabled_non_loopback_origin_guard_and_unknown_user(
-    test_settings: Settings,
-) -> None:
-    app, _, uow = build_seeded_test_app(test_settings)
-    employee_id = find_user_by_role(uow, RoleCode.EMPLOYEE)
-
-    with TestClient(app) as client:
-        no_origin_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-        )
-        assert no_origin_resp.status_code == 403
-        no_origin_body = no_origin_resp.json()
-        assert_matches_openapi("Error", no_origin_body)
-        assert no_origin_body["error"]["code"] == "ORIGIN_FORBIDDEN"
-
-        unknown_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(uuid4())},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert unknown_resp.status_code == 404
-        assert_matches_openapi("Error", unknown_resp.json())
-
-        spoofed_body_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id), "actor_id": str(uuid4())},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert spoofed_body_resp.status_code == 422
-
-    with TestClient(app, client=("192.0.2.15", 55100)) as remote_client:
-        remote_list = remote_client.get("/api/v1/auth/demo-users")
-        assert remote_list.status_code == 403
-        assert remote_list.json()["error"]["code"] == "LOOPBACK_ONLY"
-        assert_matches_openapi("Error", remote_list.json())
-
-        remote_login = remote_client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert remote_login.status_code == 403
-        assert remote_login.json()["error"]["code"] == "LOOPBACK_ONLY"
-        assert_matches_openapi("Error", remote_login.json())
-
-    disabled_settings = test_settings.model_copy(update={"demo_mode": False})
-    disabled_app, _, _ = build_seeded_test_app(disabled_settings, seed_initial=False)
-    with TestClient(disabled_app) as disabled_client:
-        disabled_list = disabled_client.get("/api/v1/auth/demo-users")
-        assert disabled_list.status_code == 403
-        assert disabled_list.json()["error"]["code"] == "DEMO_DISABLED"
-        assert_matches_openapi("Error", disabled_list.json())
-
-        disabled_login = disabled_client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert disabled_login.status_code == 403
-        assert disabled_login.json()["error"]["code"] == "DEMO_DISABLED"
-        assert_matches_openapi("Error", disabled_login.json())
-
-
-def test_login_rate_limit_enforces_30_per_minute_per_ip(test_settings: Settings) -> None:
-    app, clock, uow = build_seeded_test_app(test_settings)
-    employee_id = find_user_by_role(uow, RoleCode.EMPLOYEE)
-
-    with TestClient(app) as client:
-        for _ in range(LOGIN_RATE_LIMIT):
-            resp = client.post(
-                "/api/v1/auth/demo-session",
-                json={"user_id": str(employee_id)},
-                headers={"Origin": ALLOWED_ORIGIN},
-            )
-            assert resp.status_code == 200
-
-        limited_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert limited_resp.status_code == 429
-        assert int(limited_resp.headers["retry-after"]) >= 1
-        limited_body = limited_resp.json()
-        assert_matches_openapi("Error", limited_body)
-        assert limited_body["error"]["code"] == "RATE_LIMITED"
-
-        clock.advance(seconds=61)
-        recovered_resp = client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(employee_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
-        assert recovered_resp.status_code == 200
-
-
 def test_scope_change_invalidates_user_sessions_and_validated_previews(
     test_settings: Settings,
 ) -> None:
@@ -388,17 +309,9 @@ def test_scope_change_invalidates_user_sessions_and_validated_previews(
     other_user_id = find_user_by_role(uow, RoleCode.NETWORK_OWNER)
 
     with TestClient(app) as target_client, TestClient(app) as other_client:
-        target_login = target_client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(target_user_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        target_login = login_for(target_client, str(target_user_id), {"Origin": ALLOWED_ORIGIN})
         assert target_login.status_code == 200
-        other_login = other_client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(other_user_id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        other_login = login_for(other_client, str(other_user_id), {"Origin": ALLOWED_ORIGIN})
         assert other_login.status_code == 200
 
         snap = uow.read_snapshot()
@@ -478,11 +391,7 @@ def test_scope_change_invalidates_user_sessions_and_validated_previews(
         assert target_client.get("/api/v1/auth/me").status_code == 401
         assert other_client.get("/api/v1/auth/me").status_code == 200
 
-        re_login = target_client.post(
-            "/api/v1/auth/demo-session",
-            json={"user_id": str(target_user.id)},
-            headers={"Origin": ALLOWED_ORIGIN},
-        )
+        re_login = login_for(target_client, str(target_user.id), {"Origin": ALLOWED_ORIGIN})
         assert re_login.status_code == 200
         me_after = target_client.get("/api/v1/auth/me")
         assert me_after.status_code == 200
@@ -551,9 +460,7 @@ def test_owner_access_and_employee_assignment_are_limited_to_network(
     headers = {**origin, "Idempotency-Key": str(uuid4())}
     with TestClient(app) as owner_client, TestClient(app) as employee_client:
         for client, user in ((owner_client, owner), (employee_client, employee)):
-            response = client.post(
-                "/api/v1/auth/demo-session", headers=origin, json={"user_id": str(user.id)}
-            )
+            response = login_for(client, str(user.id), origin)
             assert response.status_code == 200
         owner_me = owner_client.get("/api/v1/auth/me").json()
         assert owner_me["network_id"] == str(owner.network_id)
@@ -589,6 +496,7 @@ def test_owner_access_and_employee_assignment_are_limited_to_network(
         assert owner_client.get(f"/api/v1/users/{other_owner.id}").status_code == 404
 
         user_payload = {
+            **new_credentials(),
             "display_name": "Тестовый сотрудник",
             "role_code": "employee",
             "branch_ids": [str(foreign_branch.id)],
@@ -611,11 +519,29 @@ def test_owner_access_and_employee_assignment_are_limited_to_network(
         )
         assert assigned.status_code == 201, assigned.text
         assert assigned.json()["primary_branch_id"] == created_id
+        profile_path = f'/api/v1/users/{assigned.json()["id"]}'
+        with TestClient(app) as other_network_client:
+            assert login_for(other_network_client, other_owner.id).status_code == 200
+            denied = other_network_client.put(
+                profile_path + "/credentials",
+                headers={**origin, "If-Match": assigned.headers["etag"]},
+                json={
+                    "login": user_payload["login"],
+                    "temporary_password": "Проверка прав второй сети",
+                },
+            )
+            assert denied.status_code == 404
+            assert other_network_client.delete(
+                profile_path, headers={**origin, "If-Match": assigned.headers["etag"]},
+            ).status_code == 404
+        assert employee_client.delete(
+            profile_path, headers={**origin, "If-Match": assigned.headers["etag"]},
+        ).status_code == 403
         assert (
             owner_client.post(
                 "/api/v1/users",
                 headers={**origin, "Idempotency-Key": str(uuid4())},
-                json={**user_payload, "role_code": "network_owner"},
+                json={**user_payload, **new_credentials(), "role_code": "network_owner"},
             ).status_code
             == 403
         )
@@ -655,30 +581,16 @@ def test_reads_legacy_snapshot_without_granting_old_profiles_access(
     del collections["networks"]
     for record in (*collections["users"], *collections["branches"]):
         del record["network_id"]
+        for field in ("login", "password_hash", "must_change_password"):
+            record.pop(field, None)
+    collections["sessions"][0].pop("password_verified")
     assert test_settings.state_file is not None
     test_settings.state_file.write_text(json.dumps(payload), encoding="utf-8")
     with TestClient(app) as client:
         client.cookies.set(test_settings.session_cookie_name, token)
-        response = client.get("/api/v1/auth/demo-users")
-        assert response.status_code == 200
-        assert [item["role_code"] for item in response.json()["items"]] == ["employee"]
         assert client.get("/api/v1/auth/me").status_code == 401
-        assert (
-            client.post(
-                "/api/v1/auth/demo-session",
-                headers={"Origin": ALLOWED_ORIGIN},
-                json={"user_id": str(historical_user.id)},
-            ).status_code
-            == 404
-        )
-        assert (
-            client.post(
-                "/api/v1/auth/demo-session",
-                headers={"Origin": ALLOWED_ORIGIN},
-                json={"user_id": str(employee.id)},
-            ).status_code
-            == 200
-        )
+        assert login_for(client, historical_user.id).status_code == 401
+        assert login_for(client, employee.id).status_code == 200
     stored = JsonUnitOfWork(test_settings.state_file).read_snapshot()
     assert stored.users[1].id == historical_user.id
     assert stored.users[1].role_code == LegacyRoleCode.ADMIN

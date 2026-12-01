@@ -816,6 +816,10 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
       `/maintenance?branch_id=${BRANCH_1.id}`,
     );
 
+    const readingsMonth = "2025-12";
+    server.use(http.get("/api/v1/analytics/benefit-period", () =>
+      HttpResponse.json({ month: readingsMonth, has_actual: true }),
+    ));
     server.use(http.get("/api/v1/analytics/benefit", ({ request }) => {
       const params = new URL(request.url).searchParams;
       const fraction = Number(params.get("fraction_pct"));
@@ -835,7 +839,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(await screen.findByText(/1\s500,00\s₽/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Открыть аналитику отделения" })).toHaveAttribute(
       "href",
-      `/analytics?branch_id=${BRANCH_1.id}`,
+      `/analytics?branch_id=${BRANCH_1.id}&month=${readingsMonth}`,
     );
   });
 

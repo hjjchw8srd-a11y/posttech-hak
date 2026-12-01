@@ -10,6 +10,7 @@ from uuid import uuid4
 import openpyxl
 import pytest
 from fastapi.testclient import TestClient
+from tests.credential_helpers import fixture_users, login_for
 
 from app.config import Settings
 from app.domain.access import ROLE_PERMISSIONS, PermissionAction
@@ -45,23 +46,14 @@ def _seed_app(test_settings: Settings) -> tuple[Any, dict[str, str]]:
 
 
 def _login_role(client: TestClient, role_code: str) -> dict[str, Any]:
-    users = client.get("/api/v1/auth/demo-users").json()["items"]
-    account = next(item for item in users if item["role_code"] == role_code)
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": account["id"]},
-        headers=_headers(idempotency=False),
-    )
+    account = next(item for item in fixture_users(client) if item.role_code == role_code)
+    resp = login_for(client, account.id, _headers(idempotency=False))
     assert resp.status_code == 200
     return resp.json()["user"]
 
 
 def _login_user_id(client: TestClient, user_id: str) -> None:
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": user_id},
-        headers=_headers(idempotency=False),
-    )
+    resp = login_for(client, user_id, _headers(idempotency=False))
     assert resp.status_code == 200
 
 
@@ -594,8 +586,8 @@ def test_acceptance_calculation_control_examples_and_historical_lock(
 def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Settings) -> None:
     app, _ = _seed_app(test_settings)
     with TestClient(app) as client:
-        profiles = client.get("/api/v1/auth/demo-users").json()["items"]
-        assert {item["role_code"] for item in profiles} == {"employee", "engineer", "network_owner"}
+        profiles = fixture_users(client)
+        assert {item.role_code for item in profiles} == {"employee", "engineer", "network_owner"}
         _login_role(client, "network_owner")
         owner_branches = client.get("/api/v1/branches?limit=100")
         assert owner_branches.status_code == 200

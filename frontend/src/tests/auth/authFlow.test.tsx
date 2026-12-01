@@ -120,27 +120,9 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
           headers: { ETag: `"${activeUser.version}"` },
         });
       }),
-      http.get("/api/v1/auth/demo-users", () => {
-        return HttpResponse.json({
-          items: [
-            {
-              id: ADMIN_USER.id,
-              display_name: ADMIN_USER.display_name,
-              role_code: ADMIN_USER.role_code,
-              scope_label: "Вся доступная сеть",
-            },
-            {
-              id: EMPLOYEE_USER.id,
-              display_name: EMPLOYEE_USER.display_name,
-              role_code: EMPLOYEE_USER.role_code,
-              scope_label: "170000 · Тверь",
-            },
-          ],
-        });
-      }),
-      http.post("/api/v1/auth/demo-session", async ({ request }) => {
-        const body = (await request.json()) as { user_id: string };
-        activeUser = body.user_id === ADMIN_USER.id ? ADMIN_USER : EMPLOYEE_USER;
+      http.post("/api/v1/auth/session", async ({ request }) => {
+        const body = (await request.json()) as { login: string };
+        activeUser = body.login === ADMIN_USER.id ? ADMIN_USER : EMPLOYEE_USER;
         return HttpResponse.json({
           user: activeUser,
           expires_at: "2026-11-25T17:00:00Z",
@@ -208,7 +190,8 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
 
-    await user.click(await screen.findByRole("radio", { name: /Демо-владелец сети ОПС/i }));
+    await user.type(await screen.findByLabelText("Логин"), ADMIN_USER.id);
+    await user.type(screen.getByLabelText("Пароль"), "test-password");
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
     expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
@@ -252,7 +235,8 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id);
     expect(adminNotificationKeys).toHaveLength(0);
 
-    await user.click(await screen.findByRole("radio", { name: /Демо-сотрудник 01/i }));
+    await user.type(await screen.findByLabelText("Логин"), EMPLOYEE_USER.id);
+    await user.type(screen.getByLabelText("Пароль"), "test-password");
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
     expect(await screen.findByText("Демо-сотрудник 01")).toBeInTheDocument();
@@ -269,18 +253,6 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       }),
       http.get("/api/v1/auth/me", () => {
         return HttpResponse.json(EMPLOYEE_USER, { headers: { ETag: '"1"' } });
-      }),
-      http.get("/api/v1/auth/demo-users", () => {
-        return HttpResponse.json({
-          items: [
-            {
-              id: EMPLOYEE_USER.id,
-              display_name: EMPLOYEE_USER.display_name,
-              role_code: EMPLOYEE_USER.role_code,
-              scope_label: "170000 · Тверь",
-            },
-          ],
-        });
       }),
       http.get("/api/v1/notifications", () => {
         if (!sessionAlive) {
@@ -388,51 +360,28 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     expect(await screen.findByText("Не найдено · 404")).toBeInTheDocument();
   });
 
-  it("renders friendly empty and error states on DemoLoginPage when backend disables demo mode or returns empty list", async () => {
-    let returnEmpty = false;
+  it("resumes a required password change after refreshing the page", async () => {
     server.use(
-      http.get("/api/v1/health", () => {
-        return HttpResponse.json({ status: "ok", is_demo: true });
+      http.get("/api/v1/auth/me", () => HttpResponse.json({
+        error: { code: "PASSWORD_CHANGE_REQUIRED", message: "Смените временный пароль.", details: [] },
+      }, { status: 403 })),
+      http.put("/api/v1/auth/password", async ({ request }) => {
+        expect(await request.json()).toEqual({
+          current_password: "временный пароль для теста",
+          new_password: "новый длинный пароль для теста",
+        });
+        return HttpResponse.json({ user: EMPLOYEE_USER, expires_at: "2026-11-25T17:00:00Z" });
       }),
-      http.get("/api/v1/auth/me", () => {
-        return HttpResponse.json(
-          {
-            error: {
-              code: "UNAUTHORIZED",
-              message: "Требуется вход в систему.",
-              details: [],
-              request_id: "00000000-0000-4000-8000-000000000030",
-            },
-          },
-          { status: 401 },
-        );
-      }),
-      http.get("/api/v1/auth/demo-users", () => {
-        if (!returnEmpty) {
-          return HttpResponse.json(
-            {
-              error: {
-                code: "DEMO_DISABLED",
-                message: "Демонстрационный вход отключён.",
-                details: [],
-                request_id: "00000000-0000-4000-8000-000000000031",
-              },
-            },
-            { status: 403 },
-          );
-        }
-        return HttpResponse.json({ items: [] });
-      }),
+      http.get("/api/v1/notifications", () => HttpResponse.json({ items: [], total: 0 })),
     );
-
-    renderAppWithMemoryRouter(["/login"]);
-    expect(await screen.findByText("Доступ запрещён · 403")).toBeInTheDocument();
-    expect(screen.getByText("Демонстрационный вход отключён.")).toBeInTheDocument();
-
-    returnEmpty = true;
-    cleanup();
-    renderAppWithMemoryRouter(["/login"]);
-    expect(await screen.findByText("Нет активных демо-пользователей")).toBeInTheDocument();
+    const actor = userEvent.setup();
+    renderAppWithMemoryRouter(["/branches"]);
+    expect(await screen.findByRole("heading", { name: "Смените временный пароль" })).toBeVisible();
+    await actor.type(screen.getByLabelText("Временный пароль"), "временный пароль для теста");
+    await actor.type(screen.getByLabelText("Новый пароль", { exact: true }), "новый длинный пароль для теста");
+    await actor.type(screen.getByLabelText("Повторите новый пароль"), "новый длинный пароль для теста");
+    await actor.click(screen.getByRole("button", { name: "Сохранить пароль" }));
+    expect(await screen.findByRole("heading", { name: "Отделения" })).toBeVisible();
   });
 
   it("keeps authenticated session and visible error on logout 503/429 failure until 204 retry or 401 succeeds (F1)", async () => {
@@ -458,18 +407,6 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
           );
         }
         return HttpResponse.json(ADMIN_USER, { headers: { ETag: '"2"' } });
-      }),
-      http.get("/api/v1/auth/demo-users", () => {
-        return HttpResponse.json({
-          items: [
-            {
-              id: ADMIN_USER.id,
-              display_name: ADMIN_USER.display_name,
-              role_code: ADMIN_USER.role_code,
-              scope_label: "Вся доступная сеть",
-            },
-          ],
-        });
       }),
       http.get("/api/v1/notifications", () => {
         return HttpResponse.json({
@@ -587,7 +524,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
           <button
             type="button"
             onClick={() => {
-              void auth.login(EMPLOYEE_USER.id);
+              void auth.login(EMPLOYEE_USER.id, "test-password");
             }}
           >
             Войти B
@@ -640,7 +577,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       http.get("/api/v1/health", () => {
         return HttpResponse.json({ status: "ok", is_demo: true });
       }),
-      http.post("/api/v1/auth/demo-session", () => {
+      http.post("/api/v1/auth/session", () => {
         return HttpResponse.json({
           user: EMPLOYEE_USER,
           expires_at: "2026-11-25T17:00:00Z",
@@ -746,7 +683,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
           <button
             type="button"
             onClick={() => {
-              void auth.login(EMPLOYEE_USER.id);
+              void auth.login(EMPLOYEE_USER.id, "test-password");
             }}
           >
             Вход B2

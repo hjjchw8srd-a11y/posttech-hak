@@ -1,3 +1,4 @@
+import { fillLogin } from "./support/login";
 import { expect, test, type Page } from "../../frontend/node_modules/@playwright/test";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -10,8 +11,7 @@ test.afterAll(async () => { await stack.stop(); });
 
 async function login(page: Page, role: string) {
   await page.goto(`${stack.origin}/login`);
-  await page.locator("label.demo-user-option").filter({ hasText: role }).first().click();
-  await page.getByRole("button", { name: "Войти в систему" }).click();
+  await fillLogin(page, role);
   await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
   await expect(page.locator(".map-kpis")).toBeVisible();
 }

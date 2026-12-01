@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useNavigation, useSearchParams } from "react-router";
 import { useAuth } from "../auth/authContext";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { scopedQueryKey } from "../../shared/api/queries";
@@ -20,6 +20,7 @@ export function NetworkMapOverview() {
   const client = useApiClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const navigation = useNavigation();
   const currentParams = useRef(params);
   useEffect(() => { currentParams.current = params; }, [params]);
   useEffect(() => {
@@ -46,6 +47,8 @@ export function NetworkMapOverview() {
   const direction = params.get("map_direction") || "leaders";
   const scope = { userId: user?.id ?? "", scopeRevision: user?.version ?? 0 };
   const update = (values: Record<string, string | null | undefined>, replace = false) => {
+    if (window.location.pathname !== "/" ||
+        (navigation.location && navigation.location.pathname !== "/")) return;
     const next = new URLSearchParams(currentParams.current);
     for (const [key, value] of Object.entries(values)) { const canonical = key === "map_region" ? "region_id" : key === "map_city" ? "settlement_id" : key; if (canonical !== key) next.delete(key); if (value) next.set(canonical, value); else next.delete(canonical); }
     if (next.toString() === currentParams.current.toString()) return;

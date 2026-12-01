@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
+from tests.credential_helpers import login_for, new_credentials
 
 from app.config import Settings
 from app.domain.calculations import adjacent_months
@@ -132,12 +133,12 @@ def test_engineer_equipment_and_receipt_expectation(
         JsonUnitOfWork,
         "dataset_base",
         property(
-            lambda _: SimpleNamespace(branch_view=lambda _: fake_electricity),
+            lambda _: SimpleNamespace(branch_view=lambda _: fake_electricity, holdout_month=None),
         ),
     )
 
     def login(client: TestClient, user_id: str) -> None:
-        result = client.post("/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": user_id})
+        result = login_for(client, user_id, ORIGIN)
         assert result.status_code == 200, result.text
 
     with (
@@ -150,6 +151,7 @@ def test_engineer_equipment_and_receipt_expectation(
             "/api/v1/users",
             headers={**ORIGIN, "Idempotency-Key": str(uuid4())},
             json={
+                **new_credentials(),
                 "display_name": "Инженер теста",
                 "role_code": "engineer",
                 "active": True,
@@ -218,9 +220,10 @@ def test_engineer_equipment_and_receipt_expectation(
             == saved.json()
         )
         assert created.headers["ETag"] == '"1"'
+        current_etag = owner_client.get(f"/api/v1/users/{user_id}").headers["etag"]
         removed = owner_client.patch(
             f"/api/v1/users/{user_id}",
-            headers={**ORIGIN, "If-Match": '"1"'},
+            headers={**ORIGIN, "If-Match": current_etag},
             json={"branch_ids": [str(own.id)]},
         )
         assert removed.status_code == 200, removed.text

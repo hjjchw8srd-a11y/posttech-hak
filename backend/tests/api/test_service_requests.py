@@ -5,11 +5,12 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from tests.credential_helpers import login_for
 
 from app.domain.common import RoleCode
 from app.main import create_app
-from app.services.auth import SlidingWindowRateLimiter
 from app.seed.generator import build_seed_snapshot
+from app.services.auth import SlidingWindowRateLimiter
 from app.storage.json_uow import JsonUnitOfWork
 
 
@@ -43,7 +44,7 @@ def workflow_app(test_settings):
 
 def login(client, user):
     client.headers["Origin"] = "http://127.0.0.1:5173"
-    response = client.post("/api/v1/auth/demo-session", json={"user_id": str(user.id)})
+    response = login_for(client, str(user.id))
     assert response.status_code == 200, response.text
 
 

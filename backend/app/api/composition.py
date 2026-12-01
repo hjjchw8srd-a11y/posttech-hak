@@ -19,7 +19,7 @@ from app.api.routes.service_requests import router as service_requests_router
 from app.api.routes.telemetry import router as telemetry_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
-from app.domain.clock import SystemClock
+from app.domain.clock import Clock, SystemClock
 from app.seed.demo_users import ensure_demo_engineer
 from app.seed.equipment_types import ensure_equipment_types
 from app.services.leaderboard import AnalyticsReportingService
@@ -49,14 +49,10 @@ API_V1_ROUTERS = (
 )
 
 
-def compose_application(application: FastAPI, settings: Settings) -> None:
-    if settings.media_dir is not None:
-        settings.media_dir.mkdir(parents=True, exist_ok=True)
-
-    if getattr(application.state, "clock", None) is None:
-        application.state.clock = SystemClock()
+def storage_for(settings: Settings, clock: Clock) -> JsonUnitOfWork:
+    assert settings.state_file is not None
     dataset_index = settings.dataset_index
-    if dataset_index is None and settings.state_file is not None:
+    if dataset_index is None:
         adjacent_index = settings.state_file.with_name(DATASET_ARCHIVE_NAME)
         if adjacent_index.is_file():
             if settings.ops_metadata_runtime:
@@ -65,23 +61,31 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
                 stored = decode_snapshot_bytes(settings.state_file.read_bytes())
                 if stored.seed_version == DATASET_SEED_VERSION:
                     dataset_index = adjacent_index
-    if dataset_index is not None or settings.ops_metadata_runtime:
-        assert settings.state_file is not None
-        runtime = None
-        if settings.ops_metadata_runtime:
-            assert settings.ops_metadata_dsn is not None
-            runtime = OpsMetadataRuntime(
-                settings.ops_metadata_dsn.get_secret_value(),
-                settings.state_file,
-            )
-        uow = JsonUnitOfWork(
+    runtime = None
+    if settings.ops_metadata_runtime:
+        assert settings.ops_metadata_dsn is not None
+        runtime = OpsMetadataRuntime(
+            settings.ops_metadata_dsn.get_secret_value(),
             settings.state_file,
-            clock=application.state.clock,
-            dataset_base=DatasetBase(dataset_index) if dataset_index else None,
-            ops_metadata=runtime,
         )
-        if runtime is not None:
-            uow.read_snapshot()
+    return JsonUnitOfWork(
+        settings.state_file,
+        clock=clock,
+        dataset_base=DatasetBase(dataset_index) if dataset_index else None,
+        ops_metadata=runtime,
+    )
+
+
+def compose_application(application: FastAPI, settings: Settings) -> None:
+    if settings.media_dir is not None:
+        settings.media_dir.mkdir(parents=True, exist_ok=True)
+
+    if getattr(application.state, "clock", None) is None:
+        application.state.clock = SystemClock()
+    uow = storage_for(settings, application.state.clock)
+    if settings.ops_metadata_runtime:
+        uow.read_snapshot()
+    if uow.dataset_base is not None or settings.ops_metadata_runtime:
         application.state.uow = uow
     if settings.state_file is not None and settings.state_file.is_file():
         seed_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)

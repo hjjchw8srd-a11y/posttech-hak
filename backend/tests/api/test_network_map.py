@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for
 
 from app.domain.access_scope import build_access_scope
 from app.domain.clock import FixedClock
@@ -75,7 +76,7 @@ def map_app(test_settings):
 
 def login(client, user):
     client.headers["Origin"] = "http://127.0.0.1:5173"
-    result = client.post("/api/v1/auth/demo-session", json={"user_id": str(user.id)})
+    result = login_for(client, str(user.id))
     assert result.status_code == 200, result.text
 
 

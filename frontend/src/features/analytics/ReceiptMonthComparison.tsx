@@ -76,7 +76,8 @@ export function ReceiptMonthComparison({ branchId, scope, month: fixedMonth, act
           {data.dataset_forecast_quantity != null && (data.source !== "dataset_forecast" || electricityData) ? <>
             <dt>Прогноз из датасета</dt><dd>{quantity(data.dataset_forecast_quantity, unit)}</dd>
           </> : null}
-          <dt>Ожидаемый расход за месяц</dt><dd>{quantity(data.quantity, unit)}</dd>
+          <dt>{data.is_frozen ? "Зафиксированный прогноз модели" : "Ожидаемый расход за месяц"}</dt>
+          <dd>{quantity(data.quantity, unit)}</dd>
           <dt>Факт из квитанции</dt><dd>{quantity(data.actual_quantity, unit)}</dd>
           {electricityData ? <>
             <dt>Вклад изменений оборудования</dt><dd>{quantity(electricityData.equipment_kwh, unit)}</dd>
@@ -94,9 +95,11 @@ export function ReceiptMonthComparison({ branchId, scope, month: fixedMonth, act
           {data.peer_month !== data.month ? " Сезонная оценка по тому же календарному месяцу." : ""}
           {data.peer_relaxed ? " Использована более широкая группа по параметрам паспорта." : ""}
         </p> : null}
-        {data.source === "dataset_forecast" || data.calculated_on ? <p className="meta-note">
-          {data.source === "dataset_forecast" ? "Основа расчёта — прогноз из датасета. " : ""}
-          {data.calculated_on ? `Дата расчёта ${data.calculated_on}` : ""}
+        {data.source === "dataset_forecast" || data.source === "model" ? <p className="meta-note">
+          {data.source === "dataset_forecast" ? "Основа расчёта — прогноз из датасета." : (
+            data.is_frozen ? "Прогноз до раскрытия факта. Дата среза " : "Прогноз модели. Дата расчёта "
+          )}
+          {data.calculated_on}
         </p> : null}
         {electricityData && electricityData.equipment.length > 0 ? <ul>
           {electricityData.equipment.map((item) => <li key={item.id}>

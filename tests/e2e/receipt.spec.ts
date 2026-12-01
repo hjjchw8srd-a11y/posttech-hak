@@ -1,9 +1,10 @@
+import { changeTemporaryPassword, fillLogin } from "./support/login";
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-import { E2EStack, REPO_ROOT } from "./support/stack";
+import { E2EStack, PYTHON_EXE, REPO_ROOT } from "./support/stack";
 import { chooseSelect } from "./support/select";
 
 const stackOptions = {
@@ -19,16 +20,15 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
     await stack.start();
     const jpeg = join(stack.dataDir, "receipt-rotated.jpg");
     const scannedPdf = join(stack.dataDir, "receipt-scanned.pdf");
-    execFileSync(join(REPO_ROOT, "backend", ".venv", "Scripts", "python.exe"), [
+    execFileSync(PYTHON_EXE, [
       "-c",
       "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); "
         + "i.rotate(90, expand=True).save(sys.argv[2]); i.save(sys.argv[3], resolution=220)",
       sample("png"), jpeg, scannedPdf,
     ]);
     await page.goto(`${stack.origin}/login`);
-    await page.locator("label.demo-user-option").filter({ hasText: "Сотрудник отделения" }).first().click();
-    await page.getByRole("button", { name: "Войти в систему" }).click();
-    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
+    await fillLogin(page, "Сотрудник отделения");
+    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     const panel = page.locator("details").filter({ has: page.getByText("Квитанция за месяц", { exact: true }) }).first();
     const month = panel.getByLabel("Месяц квитанции");
@@ -104,8 +104,7 @@ test("Первый расход нового ОПС сравнивается с 
   };
   const login = async (label: string) => {
     await page.goto(`${stack.origin}/login`);
-    await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
-    await page.getByRole("button", { name: "Войти в систему" }).click();
+    await fillLogin(page, label);
     await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
   };
   try {
@@ -138,17 +137,21 @@ test("Первый расход нового ОПС сравнивается с 
     const branchResponse = await created;
     expect(branchResponse.status(), await branchResponse.text()).toBe(201);
     const { id: branchId } = await branchResponse.json();
-    const employeeName = "Сотрудник нового отделения";
+    const employeeLogin = "new-ops-employee";
+    const temporary = randomUUID();
     const newEmployee = await page.request.post(`${stack.origin}/api/v1/users`, {
       headers: { Origin: stack.origin, "Idempotency-Key": randomUUID() },
-      data: { display_name: employeeName, role_code: "employee", branch_ids: [branchId], region_ids: [], active: true },
+      data: { display_name: "Сотрудник нового отделения", login: employeeLogin,
+        temporary_password: temporary, role_code: "employee", branch_ids: [branchId],
+        region_ids: [], active: true },
     });
     expect(newEmployee.status(), await newEmployee.text()).toBe(201);
     await page.getByRole("button", { name: "Выйти", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
-    await login(employeeName);
+    await fillLogin(page, employeeLogin, temporary);
+    await changeTemporaryPassword(page, temporary, randomUUID());
     await page.getByRole("link", { name: "Обзор", exact: true }).click();
-    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
+    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await page.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }).fill("9999");
@@ -161,6 +164,7 @@ test("Первый расход нового ОПС сравнивается с 
     await confirmReceipt();
     await expect(page.getByText(/для оценки расхода воды укажите число посетителей/i)).toBeVisible();
     await page.getByRole("link", { name: "Внести посещаемость" }).click();
+    await expect(page).toHaveURL(/\/readings\?tab=visitors&branch_id=[^&]+&month=2026-10$/);
     await page.getByRole("button", { name: "Добавить посещаемость" }).click();
     await expect(page.getByLabel("Месяц *", { exact: true })).toHaveValue("2026-10");
     await page.getByLabel("Количество посетителей *").fill("300");
@@ -171,7 +175,7 @@ test("Первый расход нового ОПС сравнивается с 
     expect(visitorsResponse.status(), await visitorsResponse.text()).toBe(201);
     await expect(page.getByRole("cell", { name: "300", exact: true })).toBeVisible();
     await page.goto(stack.origin);
-    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
+    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });

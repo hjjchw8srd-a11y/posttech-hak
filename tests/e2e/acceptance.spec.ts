@@ -1,3 +1,4 @@
+import { fillLogin } from "./support/login";
 import { expect, test, type Browser, type Page } from "../../frontend/node_modules/@playwright/test";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,10 +43,7 @@ function attachMonitors(page: Page): RuntimeMonitors {
 async function loginByRole(page: Page, roleLabel: string): Promise<void> {
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
-  const option = page.locator("label.demo-user-option").filter({ hasText: roleLabel }).first();
-  await expect(option).toBeVisible();
-  await option.click();
-  await page.getByRole("button", { name: "Войти в систему" }).click();
+  await fillLogin(page, roleLabel);
   await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Вход в систему", exact: true })).toHaveCount(0);

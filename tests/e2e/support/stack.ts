@@ -1,4 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -7,7 +8,8 @@ import { join, resolve } from "node:path";
 export const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const BACKEND_DIR = join(REPO_ROOT, "backend");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
-const PYTHON_EXE = process.env.POSTCODE_PYTHON ?? join(BACKEND_DIR, ".venv", "Scripts", "python.exe");
+export const PYTHON_EXE = process.env.POSTCODE_PYTHON ?? join(BACKEND_DIR, ".venv", "Scripts", "python.exe");
+export const TEST_PASSWORD = randomBytes(24).toString("base64url");
 const VITE_BIN = join(FRONTEND_DIR, "node_modules", "vite", "bin", "vite.js");
 
 async function assertPortFree(port: number): Promise<void> {
@@ -81,7 +83,9 @@ export class E2EStack {
   private frontendProc: ChildProcess | null = null;
 
   constructor(
-    private readonly options: { dataset?: boolean; backendPort?: number; frontendPort?: number } = {},
+    private readonly options: {
+      dataset?: boolean; backendPort?: number; frontendPort?: number; receiptDemo?: string;
+    } = {},
   ) {
     this.dataDir = mkdtempSync(join(tmpdir(), "postcode-e2e-"));
     this.stateFile = join(this.dataDir, "demo-state.json");
@@ -106,6 +110,12 @@ export class E2EStack {
       BACKEND_PORT: String(this.backendPort),
       FRONTEND_ORIGIN: this.origin,
       ...(this.options.dataset ? { DATASET_INDEX: join(this.dataDir, "dataset-2.1.zip") } : {}),
+      ...(this.options.receiptDemo ? {
+        FORECAST_PYTHON: PYTHON_EXE,
+        FORECAST_DEMO_FILE: join(this.options.receiptDemo, "forecasts.json"),
+        FORECAST_FEATURES_DIR: join(this.options.receiptDemo, "features"),
+      } : {}),
+      OPS_METADATA_RUNTIME: "false",
       PYTHONIOENCODING: "utf-8",
     };
   }
@@ -115,7 +125,8 @@ export class E2EStack {
     await assertPortFree(this.frontendPort);
 
     if (this.options.dataset) {
-      const source = process.env.POSTCODE_E2E_DATA_DIR ?? join(REPO_ROOT, "data");
+      const source = this.options.receiptDemo ? join(this.options.receiptDemo, "app")
+        : process.env.POSTCODE_E2E_DATA_DIR ?? join(REPO_ROOT, "data");
       copyFileSync(join(source, "demo-state.json"), this.stateFile);
       copyFileSync(join(source, "dataset-2.1.zip"), join(this.dataDir, "dataset-2.1.zip"));
     } else execFileSync(
@@ -128,6 +139,11 @@ export class E2EStack {
       },
     );
 
+    execFileSync(PYTHON_EXE, [join(REPO_ROOT, "tests", "e2e", "support", "seed_accounts.py")], {
+      cwd: BACKEND_DIR,
+      env: { ...this.backendEnv(), POSTCODE_TEST_PASSWORD: TEST_PASSWORD, OPS_METADATA_RUNTIME: "false" },
+      stdio: "pipe",
+    });
     await this.startBackend();
 
     this.frontendProc = spawn(

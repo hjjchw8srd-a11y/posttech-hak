@@ -173,11 +173,12 @@ function ReceiptEditor({ branchId, month, scope, resource, saved, imported, need
   );
 }
 
-export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
+export function ReceiptPanel({ branchId, scope, resources, initialMonth, uploadRequest = 0 }: {
   branchId: string;
   scope: QueryScopeContext;
   resources: readonly ResourceTypeSchema[];
   initialMonth?: string;
+  uploadRequest?: number;
 }) {
   const client = useApiClient();
   const [open, setOpen] = useState(false);
@@ -192,7 +193,23 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
   const [uploadError, setUploadError] = useState<string>();
   const request = useRef<AbortController>(null);
   const revision = useRef(0);
+  const documentInput = useRef<HTMLInputElement>(null);
+  const focusedUpload = useRef(0);
+  const fileAvailable = resources.some((item) => item.active && item.analytic_kind !== "custom");
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (uploadRequest > 0) {
+      setMode("document");
+      setOpen(true);
+    }
+  }, [uploadRequest]);
+  useEffect(() => {
+    if (uploadRequest > focusedUpload.current && mode === "document" && open &&
+        fileAvailable && documentInput.current) {
+      focusedUpload.current = uploadRequest;
+      documentInput.current.focus();
+    }
+  }, [uploadRequest, mode, open, fileAvailable]);
   const publishedResources = resources.filter((item) => item.active && item.analytic_kind !== "custom");
   const resource = resourceId === undefined
     ? publishedResources[0]
@@ -275,7 +292,8 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
 
   const visiblePreview = upload?.preview ?? unverified;
   return (
-    <details className="section-disclosure overview-supporting" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="section-disclosure overview-supporting" open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Квитанция за месяц</summary>
       <div className="disclosure-content">
         <div className="state-actions" role="group" aria-label="Способ ввода квитанции">
@@ -303,7 +321,8 @@ export function ReceiptPanel({ branchId, scope, resources, initialMonth }: {
         {mode === "document" ? <>
           <label className="field-group">
             <span className="field-label">Файл квитанции (PDF, PNG или JPEG)</span>
-            <input className="field-input receipt-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
+            <input ref={documentInput} className="field-input receipt-file-input" type="file"
+              accept=".pdf,.png,.jpg,.jpeg" disabled={!publishedResources.length}
               onChange={(event) => void readUpload(event)} />
           </label>
           <div className="state-actions">

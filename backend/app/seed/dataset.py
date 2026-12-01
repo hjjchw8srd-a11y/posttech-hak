@@ -107,7 +107,7 @@ def dataset_custom_values(branches, definitions, raw_branches, start):
     )
 
 
-def forecast_views(root, facts, coverage):
+def forecast_views(root, facts, coverage, before_month=None):
     for resource in RESOURCES:
         folder = (
             f"{SOURCE_NAME}_training"
@@ -120,6 +120,8 @@ def forecast_views(root, facts, coverage):
         with path.open(encoding="utf-8", newline="") as stream:
             for row in csv.DictReader(stream):
                 bid, month = row["branch_id"], row["month"][:7]
+                if before_month is not None and month >= before_month:
+                    continue
                 key = bid, month
                 value = facts[bid][month][resource]
                 number = Decimal(row["forecast"])
@@ -137,7 +139,7 @@ def forecast_views(root, facts, coverage):
         coverage[resource] = len(seen)
 
 
-def build_dataset(root: Path) -> tuple:
+def build_dataset(root: Path, *, before_month: str | None = None) -> tuple:
     source = root / SOURCE_NAME
     with (source / PUBLIC_NAME).open("rb") as handle:
         digest = file_digest(handle, "sha256").hexdigest()
@@ -264,9 +266,10 @@ def build_dataset(root: Path) -> tuple:
                 ReadingQuality.ACTUAL,
             )
             for r in csv_rows(archive, "readings")
+            if before_month is None or r["reading_date"] <= f"{before_month}-01"
         )
         if (
-            len(readings) != expected["rows"]["readings"]
+            (before_month is None and len(readings) != expected["rows"]["readings"])
             or len(meter_ids) != expected["rows"]["meters"]
         ):
             raise ValueError("Количество счётчиков или показаний расходится с манифестом.")
@@ -296,6 +299,7 @@ def build_dataset(root: Path) -> tuple:
                 int(r["visitors"]),
             )
             for r in csv_rows(archive, "heat_operation_hours")
+            if before_month is None or r["month"][:7] < before_month
         )
         equipment_type = next(item for item in seed.equipment_types if item.code == "boiler")
         equipment = tuple(
@@ -312,6 +316,8 @@ def build_dataset(root: Path) -> tuple:
         )
         for r in csv_rows(archive, "resource_intervals"):
             bid, month, resource = r["branch_id"], r["start_date"][:7], r["resource"]
+            if before_month is not None and month >= before_month:
+                continue
             facts[bid][month][resource] = {
                 "unit": r["unit"],
                 "actual": r["quantity"],
@@ -331,6 +337,8 @@ def build_dataset(root: Path) -> tuple:
                     (str(crosswalk[bid]), str(types[resource]), month, qty, rate, fee, published)
                 )
         for r in csv_rows(archive, "personnel_payroll"):
+            if before_month is not None and r["month"][:7] >= before_month:
+                continue
             facts[r["branch_id"]][r["month"][:7]]["personnel"] = {
                 "unit": "RUB",
                 "actual": r["personnel_cost_rub"],
@@ -339,7 +347,7 @@ def build_dataset(root: Path) -> tuple:
         for row in csv_rows(archive, "passport_history"):
             passports[row["branch_id"]].append(row)
     coverage = {}
-    forecast_views(root, facts, coverage)
+    forecast_views(root, facts, coverage, before_month)
     users = tuple(
         replace(user, branch_ids=(crosswalk["OPS-0304"],)) if user.role_code == "employee" else user
         for user in seed.users
@@ -385,6 +393,8 @@ def build_dataset(root: Path) -> tuple:
         "forecast_rows": coverage,
         "branch_codes": {str(uid): code for code, uid in crosswalk.items()},
     }
+    if before_month is not None:
+        manifest["holdout_month"] = before_month
     return (
         overlay,
         snapshot,
@@ -402,9 +412,11 @@ def build_dataset(root: Path) -> tuple:
     )
 
 
-def initialize(root: Path, state_file: Path) -> bool:
+def initialize(root: Path, state_file: Path, *, before_month: str | None = None) -> bool:
     index = state_file.with_name(DATASET_ARCHIVE_NAME)
     upgrading = state_file.exists()
+    if before_month is not None and (upgrading or index.exists()):
+        raise FileExistsError("Для отложенного месяца нужен новый каталог данных.")
     if upgrading:
         existing = decode_snapshot_bytes(state_file.read_bytes())
         if existing.seed_version != DATASET_SEED_VERSION:
@@ -415,7 +427,7 @@ def initialize(root: Path, state_file: Path) -> bool:
             previous_manifest = json.loads(archive.read("manifest.json"))
         if "synthetic_peers" in previous_manifest:
             return False
-    overlay, snapshot, manifest, rounding, views = build_dataset(root)
+    overlay, snapshot, manifest, rounding, views = build_dataset(root, before_month=before_month)
     if upgrading and previous_manifest["source_sha256"] != manifest["source_sha256"]:
         raise ValueError("Обновление аналогов требует ту же исходную поставку 2.1.")
     peers, peer_views = build_dataset_peers(snapshot, views)

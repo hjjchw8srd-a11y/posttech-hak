@@ -15,6 +15,7 @@ import openpyxl
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for
 
 from app.api.auth import router as auth_router
 from app.api.errors import register_domain_exception_handlers
@@ -168,11 +169,7 @@ def build_exports_test_app(
 
 
 def login_as_user(client: TestClient, user_id: UUID) -> None:
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": str(user_id)},
-        headers={"Origin": ALLOWED_ORIGIN},
-    )
+    resp = login_for(client, str(user_id), {"Origin": ALLOWED_ORIGIN})
     assert resp.status_code == 200
 
 

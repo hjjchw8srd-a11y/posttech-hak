@@ -150,6 +150,8 @@ describe("Управление сотрудниками своей сети", ()
     renderAdminApp(["/admin"]);
     expect(await screen.findByRole("heading", { name: "Управление сетью" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Добавить сотрудника" }));
+    await user.type(screen.getByLabelText("Логин *"), "new-profile");
+    await user.type(screen.getByLabelText("Временный пароль *"), "temporary local password");
     await user.type(screen.getByLabelText("Имя пользователя *"), "Новый пользователь");
     await waitFor(() => expect(branchPages).toEqual([0, 100]));
     if (role === "engineer") {
@@ -163,6 +165,8 @@ describe("Управление сотрудниками своей сети", ()
     }
     await user.click(screen.getByRole("button", { name: "Создать пользователя" }));
     await waitFor(() => expect(requests).toEqual([{
+      login: "new-profile",
+      temporary_password: "temporary local password",
       display_name: "Новый пользователь",
       role_code: role,
       branch_ids: branchIds,

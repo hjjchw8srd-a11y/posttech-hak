@@ -20,7 +20,7 @@ from app.domain.common import (
 from app.domain.repository import UnitOfWork
 from app.repositories import allow_user
 from app.schemas.auth import UserDTO
-from app.schemas.users import AuditDTO, RoleDTO, UserCreateDTO, UserPatchDTO
+from app.schemas.users import AuditDTO, RoleDTO, UserCreateDTO, UserCredentialsDTO, UserPatchDTO
 from app.services.auth import AuthenticatedContext
 from app.services.catalogs import (
     ListPage,
@@ -30,6 +30,7 @@ from app.services.catalogs import (
     make_audit_record,
     make_idempotency_record,
 )
+from app.services.passwords import ensure_unique_login, hash_password, verify_password
 
 USER_SORT_WHITELIST = {"display_name": lambda item: item.display_name.lower()}
 ROLE_SORT_WHITELIST = {"code": lambda item: item.code.value}
@@ -94,7 +95,9 @@ class UsersService:
         now: datetime,
     ) -> MutationOutcome[UserDTO]:
         authorize_role_action(auth.scope, PermissionAction.USER_ADMIN_WRITE)
-        request_hash = hash_request_payload(payload.model_dump(mode="json"))
+        request_hash = hash_request_payload(
+            payload.model_dump(mode="json", exclude={"temporary_password"})
+        )
 
         with self._uow.transaction() as tx:
             existing_idemp = tx.find_or_check_idempotency(
@@ -107,6 +110,7 @@ class UsersService:
                 return MutationOutcome(dto=dto, version=dto.version, replayed=True)
 
             snap = tx.snapshot()
+            ensure_unique_login(snap, payload.login)
             branch_ids, region_ids = self._validate_user_scope(
                 snap,
                 auth.scope,
@@ -125,6 +129,9 @@ class UsersService:
                 branch_ids=branch_ids,
                 region_ids=region_ids,
                 active=payload.active,
+                login=payload.login,
+                password_hash=hash_password(payload.temporary_password.get_secret_value()),
+                must_change_password=True,
                 network_id=auth.scope.network_id
                 if payload.role_code == RoleCode.ENGINEER
                 else None,
@@ -157,6 +164,53 @@ class UsersService:
             )
             tx.commit()
             return MutationOutcome(dto=dto, version=record.version)
+
+    def reset_credentials(
+        self,
+        auth: AuthenticatedContext,
+        user_id: UUID,
+        payload: UserCredentialsDTO,
+        *,
+        expected_version: int,
+        request_id: UUID,
+        now: datetime,
+    ) -> UserDTO:
+        authorize_role_action(auth.scope, PermissionAction.USER_ADMIN_WRITE)
+        with self._uow.transaction() as tx:
+            existing = tx.users.get(user_id, auth.scope, include_archived=False)
+            if existing is None:
+                raise NotFoundError("NOT_FOUND", "Пользователь не найден.")
+            if existing.role_code not in (RoleCode.EMPLOYEE, RoleCode.ENGINEER):
+                raise ForbiddenError("FORBIDDEN", "Владелец управляет сотрудниками и инженерами.")
+            if existing.version != expected_version:
+                raise StaleVersionError("STALE_VERSION", "Версия пользователя устарела.")
+            if existing.login is not None and existing.login != payload.login:
+                raise ValidationDomainError("LOGIN_IMMUTABLE", "Укажите действующий логин.")
+            temporary = payload.temporary_password.get_secret_value()
+            if existing.password_hash and verify_password(temporary, existing.password_hash):
+                raise ValidationDomainError("PASSWORD_UNCHANGED", "Укажите новый временный пароль.")
+            ensure_unique_login(tx.snapshot(), payload.login, user_id)
+            updated = tx.users.update(
+                replace(
+                    existing, login=payload.login, must_change_password=True,
+                    password_hash=hash_password(temporary),
+                    updated_at=now,
+                ),
+                auth.scope,
+                expected_version=expected_version,
+            )
+            invalidate_user_sessions_and_previews(tx, user_id, now)
+            dto = UserDTO.from_record(updated)
+            tx.append_audit(
+                make_audit_record(
+                    actor_id=auth.user.id, action="user.credentials.reset", entity_type="user",
+                    entity_id=user_id, request_id=request_id, now=now,
+                    before=UserDTO.from_record(existing).model_dump(mode="json"),
+                    after=dto.model_dump(mode="json"),
+                )
+            )
+            tx.commit()
+        return dto
 
     def update_user(
         self,

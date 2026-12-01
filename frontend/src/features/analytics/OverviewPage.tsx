@@ -71,10 +71,22 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 
 export function OverviewPage() {
   const { user } = useAuth();
-  return <><NetworkMapOverview />{user?.role_code !== "engineer" ? <LegacyOverviewPage /> : null}</>;
+  const [uploadRequest, setUploadRequest] = useState(0);
+  return <>
+    {user?.role_code === "employee" && user.primary_branch_id ? (
+      <div className="state-actions">
+        <button type="button" className="action-button" aria-label="Загрузить квитанцию на обзоре"
+          onClick={() => setUploadRequest((count) => count + 1)}>
+          Загрузить квитанцию
+        </button>
+      </div>
+    ) : null}
+    <NetworkMapOverview />
+    {user?.role_code !== "engineer" ? <LegacyOverviewPage uploadRequest={uploadRequest} /> : null}
+  </>;
 }
 
-export function LegacyOverviewPage() {
+export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: number } = {}) {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -578,7 +590,9 @@ export function LegacyOverviewPage() {
           : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
           : null
       ) : null}
-      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} initialMonth={monthParam} /> : null}
+      {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId}
+        scope={scope} resources={resourceTypes} initialMonth={monthParam}
+        uploadRequest={uploadRequest} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <section id="overview-leaderboard" className="overview-supporting" aria-label="Общий рейтинг отделений">
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}

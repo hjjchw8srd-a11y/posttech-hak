@@ -3,6 +3,7 @@
     [int]$BackendPort = 8000,
     [int]$FrontendPort = 5173,
     [string]$RootPath = '',
+    [string]$DataDir = '',
     [scriptblock]$SeedCommandRunner = $null,
     [scriptblock]$StackStarter = $null
 )
@@ -127,14 +128,21 @@ try {
     Assert-PortAvailable -Port $BackendPort
     Assert-PortAvailable -Port $FrontendPort
 
-    New-Item -ItemType Directory -Force -Path (Join-Path $ProjectRoot 'data\media') | Out-Null
+    $customData = -not [string]::IsNullOrWhiteSpace($DataDir)
+    if ($customData) {
+        $dataPath = (Resolve-Path -LiteralPath $DataDir).Path
+    } else {
+        $dataPath = Join-Path $ProjectRoot 'data'
+    }
+    $mediaPath = Join-Path $dataPath 'media'
+    New-Item -ItemType Directory -Force -Path $mediaPath | Out-Null
 
     $backendDir = Join-Path $ProjectRoot 'backend'
     $frontendDir = Join-Path $ProjectRoot 'frontend'
     $seedMain = Join-Path $ProjectRoot 'backend\app\seed\dataset.py'
-    $stateFile = Join-Path $ProjectRoot 'data\demo-state.json'
-    $backupFile = Join-Path $ProjectRoot 'data\demo-state.backup.json'
-    $datasetIndex = Join-Path $ProjectRoot 'data\dataset-2.1.zip'
+    $stateFile = Join-Path $dataPath 'demo-state.json'
+    $backupFile = Join-Path $dataPath 'demo-state.backup.json'
+    $datasetIndex = Join-Path $dataPath 'dataset-2.1.zip'
     $seedArgs = @('-m', 'app.seed.dataset')
     $usePostgresMetadata = $env:OPS_METADATA_RUNTIME -match '^(true|1|yes|on|y|t)$'
 
@@ -142,7 +150,12 @@ try {
         throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'
     }
 
-    if (-not $usePostgresMetadata -and (Test-Path $seedMain) -and
+    if ($customData -and (-not (Test-Path -LiteralPath $stateFile) -or
+            -not (Test-Path -LiteralPath $datasetIndex))) {
+        throw 'В выбранном DATA_DIR нужны подготовленные снимок и индекс поставки.'
+    }
+
+    if (-not $customData -and -not $usePostgresMetadata -and (Test-Path $seedMain) -and
         (((Test-Path $stateFile) -and (Test-Path $datasetIndex)) -or
             ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))))) {
         Write-Host '==> Проверка данных ОПС из поставки 2.1'
@@ -180,6 +193,12 @@ try {
         }
     }
 
+    if ($customData) {
+        $backendLaunch.Environment['DATA_DIR'] = $dataPath
+        $backendLaunch.Environment['STATE_FILE'] = $stateFile
+        $backendLaunch.Environment['MEDIA_DIR'] = $mediaPath
+        $backendLaunch.Environment['TEST_DATA_DIR'] = $dataPath
+    }
     $frontendLaunch = @{
         FilePath = $npmCmd
         ArgumentList = @('run', 'dev', '--', '--host', $normalizedHost, '--port', "$FrontendPort", '--strictPort')

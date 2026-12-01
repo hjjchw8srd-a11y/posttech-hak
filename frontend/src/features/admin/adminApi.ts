@@ -185,6 +185,14 @@ export function updateUser(
   });
 }
 
+export function archiveUser(client: ApiClient, id: string, version: number): Promise<void> {
+  return client.request<void>({
+    method: "DELETE",
+    path: `/users/${id}`,
+    ifMatch: version,
+  });
+}
+
 export function fetchRoles(
   client: ApiClient,
   signal?: AbortSignal,

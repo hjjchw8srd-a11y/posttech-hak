@@ -8,6 +8,7 @@ import jsonschema
 import pytest
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.testclient import TestClient
+from tests.credential_helpers import login_for
 
 from app.api.auth import router as auth_router
 from app.api.dependencies import (
@@ -166,11 +167,7 @@ def login_as_role(
     snapshot = uow.read_snapshot()
     matches = [item for item in snapshot.users if item.role_code == role_code]
     target = matches[index]
-    resp = client.post(
-        "/api/v1/auth/demo-session",
-        json={"user_id": str(target.id)},
-        headers={"Origin": ALLOWED_ORIGIN},
-    )
+    resp = login_for(client, str(target.id), {"Origin": ALLOWED_ORIGIN})
     assert resp.status_code == 200
     return target.id
 

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
+from tests.credential_helpers import login_for
 
 from app.config import Settings
 from app.domain.common import RoleCode
@@ -27,13 +28,11 @@ def test_water_receipt_compares_historical_month_and_reports_missing_inputs(
     base = f"/api/v1/branches/{employee.primary_branch_id}"
     archive = {"months": {"2026-09": {"water": {"forecast": "22.5"}}}}
     monkeypatch.setattr(JsonUnitOfWork, "dataset_base", property(
-        lambda _: SimpleNamespace(branch_view=lambda _: archive),
+        lambda _: SimpleNamespace(branch_view=lambda _: archive, holdout_month=None),
     ))
 
     with TestClient(app) as client:
-        assert client.post(
-            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": str(employee.id)},
-        ).status_code == 200
+        assert login_for(client, str(employee.id), ORIGIN).status_code == 200
         comparison = f"{base}/receipt-expectation?resource_type_id={resource.id}"
         for month, actual in (("2026-09", "30"), ("2026-10", "18")):
             saved = client.put(
@@ -70,9 +69,7 @@ def test_receipt_confirmation_is_scoped_versioned_and_durable(test_settings: Set
     put = f"{base}/receipts/{resource.id}?month=2026-11"
     forecast = f"{base}/receipt-forecast?resource_type_id={resource.id}"
     with TestClient(app) as client:
-        login = client.post(
-            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": str(employee.id)},
-        )
+        login = login_for(client, str(employee.id), ORIGIN)
         assert login.status_code == 200, login.text
         forbidden = client.put(
             f"/api/v1/branches/{foreign.id}/receipts/{resource.id}?month=2026-11",
@@ -105,16 +102,12 @@ def test_receipt_confirmation_is_scoped_versioned_and_durable(test_settings: Set
         unavailable = client.get(f"{forecast}&month=2026-10").json()
         assert unavailable["reason"] == "receipt_quantity_required"
 
-        assert client.post(
-            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": str(owner.id)},
-        ).status_code == 200
+        assert login_for(client, str(owner.id), ORIGIN).status_code == 200
         assert client.put(put, headers=ORIGIN, json={"quantity": "0"}).status_code == 403
 
     restarted = create_app(test_settings)
     restarted.state.clock = clock
     with TestClient(restarted) as client:
-        assert client.post(
-            "/api/v1/auth/demo-session", headers=ORIGIN, json={"user_id": str(employee.id)},
-        ).status_code == 200
+        assert login_for(client, str(employee.id), ORIGIN).status_code == 200
         result = client.get(f"{base}/receipts?month=2026-11")
         assert result.json() == [corrected.json()]

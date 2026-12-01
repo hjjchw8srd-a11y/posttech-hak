@@ -14,13 +14,13 @@ export function RequireAuth() {
       <div className="login-main">
         <LoadingState
           title="Проверка текущей сессии"
-          description="Определяем активную демонстрационную учётную запись…"
+          description="Проверяем активную учётную запись…"
         />
       </div>
     );
   }
 
-  if (status === "unauthenticated") {
+  if (status === "unauthenticated" || status === "password-change") {
     const requestedPath = `${location.pathname}${location.search}`;
     return <Navigate to="/login" replace state={{ from: requestedPath }} />;
   }

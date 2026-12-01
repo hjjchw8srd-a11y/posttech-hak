@@ -1,3 +1,4 @@
+import { fillLogin } from "./support/login";
 import { expect, test, type Page } from "../../frontend/node_modules/@playwright/test";
 
 import { chooseSelect, readOptions } from "./support/select";
@@ -5,8 +6,7 @@ import { E2EStack } from "./support/stack";
 
 async function login(page: Page, origin: string, label: string) {
   await page.goto(`${origin}/login`);
-  await page.locator("label.demo-user-option").filter({ hasText: label }).first().click();
-  await page.getByRole("button", { name: "Войти в систему" }).click();
+  await fillLogin(page, label);
   await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
 }
 

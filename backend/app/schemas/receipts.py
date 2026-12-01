@@ -85,6 +85,7 @@ class EquipmentMonthDTO(StrictDTO):
 
 
 class ReceiptPeerContext(StrictDTO):
+    is_frozen: bool = False
     peer_count: int | None = None
     peer_month: str | None = None
     peer_relaxed: bool = False

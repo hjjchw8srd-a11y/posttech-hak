@@ -8,10 +8,15 @@ export function readOptions(control: Locator) {
   });
 }
 
-export async function chooseSelect(page: Page, control: Locator, selection: { value: string } | { label: string }) {
-  const find = async () => (await readOptions(control)).find((option) =>
-    "value" in selection ? option.value === selection.value : option.label === selection.label,
-  );
+export async function chooseSelect(
+  page: Page, control: Locator,
+  selection: { value: string } | { label: string } | { labelIncludes: string },
+) {
+  const find = async () => (await readOptions(control)).find((option) => {
+    if ("value" in selection) return option.value === selection.value;
+    if ("label" in selection) return option.label === selection.label;
+    return option.label.includes(selection.labelIncludes);
+  });
   await expect.poll(find).toBeDefined();
   const option = (await find())!;
   if (await control.evaluate((element) => element instanceof HTMLSelectElement)) {

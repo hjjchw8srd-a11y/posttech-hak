@@ -5,6 +5,7 @@ from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 from sqlite3 import connect
@@ -41,6 +42,27 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MIN_MONTHS = 12
 MAX_MONTHS = 36
 CACHE_LOCKS = tuple(Lock() for _ in range(32))
+
+
+@lru_cache(maxsize=4)
+def _read_frozen_forecasts(path: Path, modified_ns: int) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def frozen_forecasts(settings: Settings, base: DatasetBase | None, month: str) -> dict | None:
+    path = settings.forecast_demo_file
+    if base is None or base.holdout_month != month or path is None:
+        return None
+    try:
+        data = _read_frozen_forecasts(path, path.stat().st_mtime_ns)
+        if (
+            data["month"] == month and data["as_of"] == f"{month}-01"
+            and data["synthetic"] is True and isinstance(data["predictions"], dict)
+        ):
+            return data
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def forecast_charge(
@@ -197,7 +219,9 @@ def forecast_for_month(
     if not feature_file.is_file():
         return result.model_copy(update={"reason": "features_unavailable"})
 
-    as_of = now.astimezone(resolve_timezone(branch.timezone)).date().isoformat()
+    demo = frozen_forecasts(settings, base, target)
+    local_date = now.astimezone(resolve_timezone(branch.timezone)).date()
+    as_of = demo["as_of"] if demo else local_date.isoformat()
     adjustment = Decimal(0)
     if resource.analytic_kind == AnalyticKind.ELECTRICITY:
         equipment = tuple(
@@ -287,6 +311,7 @@ def forecast_for_month(
         str(branch.id),
         str(resource.id),
         target,
+        as_of,
         facts,
         identities,
         str(settings.forecast_python.resolve()),
@@ -348,6 +373,26 @@ def compare_receipt(
     _, end = month_period_bounds_utc(month, branch.timezone)
     if now < end:
         return result.model_copy(update={"reason": "month_open"})
+    if base is not None and base.holdout_month == month and branch.dataset_code:
+        frozen = frozen_forecasts(settings, base, month)
+        by_resource = frozen["predictions"].get(branch.dataset_code, {}) if frozen else {}
+        raw = by_resource.get(resource.analytic_kind.value)
+        if raw is None:
+            return result.model_copy(update={"reason": "features_unavailable"})
+        predicted = Decimal(raw)
+        return result.model_copy(update={
+            "source": "model",
+            "is_frozen": True,
+            "calculated_on": frozen["as_of"],
+            "quantity": format_decimal_up_to_6(predicted),
+            "deviation_quantity": (
+                format_decimal_up_to_6(actual - predicted) if actual is not None else None
+            ),
+            "deviation_pct": (
+                format_decimal_up_to_6(100 * (actual - predicted) / predicted)
+                if actual is not None and predicted else None
+            ),
+        })
     if branch.dataset_code is None and branch.placement_type and branch.heated_area_m2 is not None:
         estimate = estimate_receipt_from_peers(base, auth, branch, resource, month)
         expected = estimate.quantity

@@ -110,6 +110,8 @@ export function AppShell() {
 
           <NotificationsPanel user={user} />
 
+          <NavLink className="topbar-button" to="/password">Пароль</NavLink>
+
           <button
             type="button"
             className="topbar-button"

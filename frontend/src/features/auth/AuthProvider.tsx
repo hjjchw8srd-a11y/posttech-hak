@@ -10,10 +10,11 @@ import {
 import { healthQueryOptions } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { AuthContext, type AuthContextValue } from "./authContext";
+import { rememberRecentAccount } from "./recentAccounts";
 
 type AuthMachineState =
   | {
-      status: "loading";
+      status: "loading" | "password-change" | "unauthenticated";
       user: null;
       etag: null;
       sessionExpiresAt: null;
@@ -23,12 +24,6 @@ type AuthMachineState =
       user: UserPayload;
       etag: string | null;
       sessionExpiresAt: string | null;
-    }
-  | {
-      status: "unauthenticated";
-      user: null;
-      etag: null;
-      sessionExpiresAt: null;
     };
 
 interface AuthProviderProps {
@@ -36,7 +31,11 @@ interface AuthProviderProps {
 }
 
 const SESSION_EXPIRED_DEFAULT_MESSAGE =
-  "Сессия завершена или истекла. Выберите учётную запись для входа.";
+  "Сессия завершена или истекла. Войдите снова.";
+
+const passwordChangeState: AuthMachineState = {
+  status: "password-change", user: null, etag: null, sessionExpiresAt: null,
+};
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const client = useApiClient();
@@ -83,12 +82,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const handleSessionExpired = useCallback(
     (message?: string) => {
-      const wasAuthenticated = authStatusRef.current === "authenticated";
+      const hadSession = ["authenticated", "password-change"].includes(authStatusRef.current);
       authEpochRef.current += 1;
       client.advanceAuthEpoch();
       abortInflightChecks();
       clearLocalSession(
-        wasAuthenticated || message ? (message ?? SESSION_EXPIRED_DEFAULT_MESSAGE) : null,
+        hadSession || message ? (message ?? SESSION_EXPIRED_DEFAULT_MESSAGE) : null,
       );
     },
     [abortInflightChecks, clearLocalSession, client],
@@ -130,6 +129,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (error instanceof ApiClientError && error.kind === "aborted") {
         return;
       }
+      if (error instanceof ApiClientError && error.code === "PASSWORD_CHANGE_REQUIRED") {
+        queryClient.clear();
+        setAuthState(passwordChangeState);
+        return;
+      }
       if (error instanceof ApiClientError && error.kind === "unauthorized") {
         authEpochRef.current += 1;
         client.advanceAuthEpoch();
@@ -144,7 +148,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         activeRefreshAbortRef.current = null;
       }
     }
-  }, [clearLocalSession, client]);
+  }, [clearLocalSession, client, queryClient]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,6 +177,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (error instanceof ApiClientError && error.kind === "aborted") {
           return;
         }
+        if (error instanceof ApiClientError && error.code === "PASSWORD_CHANGE_REQUIRED") {
+          setAuthState(passwordChangeState);
+          return;
+        }
         setAuthState({
           status: "unauthenticated",
           user: null,
@@ -199,20 +207,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
   }, [client]);
 
-  const login = useCallback(
-    async (userId: string): Promise<SessionPayload> => {
+  const establishSession = useCallback(
+    async (request: () => Promise<SessionPayload>): Promise<SessionPayload> => {
       abortInflightChecks();
       authEpochRef.current += 1;
       const loginEpoch = authEpochRef.current;
       client.advanceAuthEpoch();
 
-      const session = await client.loginDemoSession(userId);
+      const session = await request();
       if (authEpochRef.current !== loginEpoch) {
         return session;
       }
+      if (!session.must_change_password) rememberRecentAccount(session.user);
       queryClient.clear();
       setNoticeMessage(null);
-      setAuthState({
+      setAuthState(session.must_change_password ? passwordChangeState : {
         status: "authenticated",
         user: session.user,
         etag: normalizeEtag(session.user.version),
@@ -221,6 +230,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return session;
     },
     [abortInflightChecks, client, queryClient],
+  );
+
+  const login = useCallback(
+    (login: string, password: string) => establishSession(() => client.login(login, password)),
+    [client, establishSession],
+  );
+  const changePassword = useCallback(
+    (current: string, next: string) => establishSession(() => client.changePassword(current, next)),
+    [client, establishSession],
   );
 
   const logout = useCallback(async () => {
@@ -259,6 +277,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       noticeMessage,
       isDemoMode,
       login,
+      changePassword,
       logout,
       refreshUser,
       handleSessionExpired,
@@ -269,6 +288,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       authState.sessionExpiresAt,
       authState.status,
       authState.user,
+      changePassword,
       clearNotice,
       handleSessionExpired,
       isDemoMode,

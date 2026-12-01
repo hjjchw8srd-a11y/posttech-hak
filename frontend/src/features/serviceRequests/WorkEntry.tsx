@@ -11,4 +11,3 @@ export function WorkEntry({ detail = false, ownerPath = false }: { detail?: bool
   if (!owner && ownerPath) return <Navigate replace to={`/work-orders/${id}`} />;
   return detail ? <RequestDetailPage work /> : <ServiceRequestsPage key="work-orders" work />;
 }
-

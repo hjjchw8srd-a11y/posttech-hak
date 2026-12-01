@@ -240,3 +240,56 @@ test("Карта: адаптивность, фильтры, управление
   await expect.poll(() => Number(new URL(page.url()).searchParams.get("map_zoom"))).toBeGreaterThan(1);
   expect(remote).toEqual([]);
 });
+
+
+test("Границы карты появляются, пока API сети ожидает ответа", async ({ page }) => {
+  let releaseMap!: () => void;
+  const waitForRelease = new Promise<void>(resolve => { releaseMap = resolve; });
+  let geometryRequests = 0;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/geo/russia-regions.geojson") geometryRequests++;
+  });
+  await page.route(url => url.pathname === "/api/v1/network-map", async route => {
+    await waitForRelease;
+    await route.continue();
+  });
+  await page.goto(`${stack.origin}/login`);
+  try {
+    await fillLogin(page, "Владелец сети ОПС");
+    await expect(page.locator(".map-region-boundary").first()).toBeVisible();
+    await expect(page.locator(".leaflet-marker-pane .leaflet-marker-icon")).toHaveCount(0);
+    expect(geometryRequests).toBe(1);
+  } finally {
+    releaseMap();
+  }
+  await expect(page.locator(".map-pie-marker").first()).toBeVisible();
+  expect(geometryRequests).toBe(1);
+});
+
+test("Ошибка границ сохраняет маркеры и допускает повторную загрузку", async ({ page }) => {
+  await page.route("**/geo/russia-regions.geojson", route => route.fulfill({ status: 503 }), { times: 1 });
+  await login(page, "Владелец сети ОПС");
+  await expect(page.locator(".map-pie-marker").first()).toBeVisible();
+  const error = page.getByRole("alert").filter({ hasText: "Границы не загрузились" });
+  await expect(error).toBeVisible();
+  await error.getByRole("button", { name: "Повторить" }).click();
+  await expect(page.locator(".map-region-boundary").first()).toBeVisible();
+  await expect(error).toHaveCount(0);
+});
+
+test("Ошибка API сохраняет подложку и повторно загружает маркеры", async ({ page }) => {
+  const mapRequest = (url: URL) => url.pathname === "/api/v1/network-map";
+  await page.route(mapRequest, route => route.fulfill({
+    status: 400,
+    json: { error: { code: "TEST_MAP_ERROR", message: "Тестовая ошибка карты", details: [], request_id: randomUUID() } },
+  }));
+  await page.goto(`${stack.origin}/login`);
+  await fillLogin(page, "Владелец сети ОПС");
+  await expect(page.locator(".map-region-boundary").first()).toBeVisible();
+  await expect(page.locator(".leaflet-marker-pane .leaflet-marker-icon")).toHaveCount(0);
+  const error = page.getByRole("alert").filter({ hasText: "Тестовая ошибка карты" });
+  await expect(error).toBeVisible();
+  await page.unroute(mapRequest);
+  await error.getByRole("button", { name: "Повторить попытку" }).click();
+  await expect(page.locator(".map-pie-marker").first()).toBeVisible();
+});

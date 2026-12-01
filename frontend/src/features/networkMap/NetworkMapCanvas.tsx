@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import L from "leaflet";
-import type { GeoJsonObject, Feature, Geometry } from "geojson";
+import type { FeatureCollection, Feature, Geometry } from "geojson";
 import "leaflet/dist/leaflet.css";
 import { clusterNodes, clusterStatus, statusShares, spiderOffsets, longitude, regionIsoForName, STATUS_COLORS, type MapNode } from "./mapGeometry";
 
@@ -9,6 +9,9 @@ import regionNames from "./regionNames.json";
 import { MapBranchNavigator } from "./MapBranchNavigator";
 
 interface Props {
+  geometry?: FeatureCollection;
+  geoError: boolean;
+  onGeometryRetry: () => void;
   nodes: MapNode[];
   bounds: number[][];
   focusKey: string;
@@ -44,7 +47,7 @@ function outlineRegion(layer: L.GeoJSON, iso: string | undefined) {
   });
 }
 
-export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, regionIso, onSelect, onOutlineRegion, onZoomOut, countryView, initialView, onViewportChange, ready, onOpenBranch, navigationNodes, navigationEnabled, navigationLoading, navigationFailed, onNavigationRetry, areaLabel }: Props) {
+export default function NetworkMapCanvas({ geometry, geoError, onGeometryRetry, nodes, bounds, focusKey, selectedId, regionIso, onSelect, onOutlineRegion, onZoomOut, countryView, initialView, onViewportChange, ready, onOpenBranch, navigationNodes, navigationEnabled, navigationLoading, navigationFailed, onNavigationRetry, areaLabel }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const nativeFullscreen = useRef(false);
@@ -56,7 +59,6 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
   const markerLayer = useRef<L.LayerGroup | null>(null);
   const regionLayer = useRef<L.GeoJSON | null>(null);
   const outlinedIso = useRef(regionIso);
-  const [geoError, setGeoError] = useState(false);
   const [overlap, setOverlap] = useState<MapNode[]>([]);
   const [zoom, setZoom] = useState(3);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -136,42 +138,20 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
     if (!container.current) return;
     const map = L.map(container.current, { center: [63, 100], zoom: 3, minZoom: 1, maxZoom: 18, zoomControl: true, attributionControl: false });
     mapRef.current = map;
+    if (savedView.current) {
+      const { lat, lon, zoom } = savedView.current;
+      map.setView([lat, lon], zoom, { animate: false });
+      setZoom(zoom);
+    } else if (country.current) {
+      map.fitBounds([[41, 19], [81, 191]], { padding: [12, 12], maxZoom: 3, animate: false });
+      setZoom(map.getZoom());
+    }
     map.getContainer().dataset.moving = "false";
     map.on("movestart", () => { map.getContainer().dataset.moving = "true"; });
     map.zoomControl.setPosition("topright");
     map.zoomControl.getContainer()?.querySelector(".leaflet-control-zoom-in")?.setAttribute("aria-label", "Приблизить карту");
     map.zoomControl.getContainer()?.querySelector(".leaflet-control-zoom-out")?.setAttribute("aria-label", "Отдалить карту");
     markerLayer.current = L.layerGroup().addTo(map);
-    const controller = new AbortController();
-    fetch("/geo/russia-regions.geojson", { signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error("Границы недоступны");
-      return response.json();
-    }).then((geo: GeoJsonObject) => {
-      if (controller.signal.aborted) return;
-      const layer = L.geoJSON(geo, {
-        coordsToLatLng: coords => L.latLng(coords[1], longitude(coords[0])),
-        style: regionStyle,
-        onEachFeature: (feature: Feature<Geometry>, featureLayer) => {
-          const iso = String(feature.properties?.shapeISO ?? "");
-          const label = document.createElement("span");
-          label.textContent = (regionNames as Record<string, string>)[iso] ?? "Регион России";
-          featureLayer.on("add", () => {
-            const element = (featureLayer as L.Polygon).getElement();
-            element?.setAttribute("data-region-iso", iso);
-            element?.setAttribute("aria-label", label.textContent ?? "Регион России");
-          });
-          featureLayer.bindTooltip(label, { className: "map-region-tooltip", sticky: true });
-          featureLayer.on("click", () => {
-            const candidate = latestNodes.current.find(node => node.kind === "region" && regionIsoForName(node.name) === iso);
-            if (candidate) selection.current(candidate);
-            else if (iso && iso !== outlinedIso.current) previewRegion.current?.(iso);
-          });
-        },
-      }).addTo(map);
-      layer.bringToBack();
-      regionLayer.current = layer;
-      outlineRegion(layer, outlinedIso.current);
-    }).catch(error => { if (error.name !== "AbortError") setGeoError(true); });
     let previous = map.getZoom();
     map.on("zoomend", () => {
       const current = map.getZoom();
@@ -198,7 +178,6 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
     });
     observer.observe(container.current);
     return () => {
-      controller.abort();
       observer.disconnect();
       map.off();
       map.stop();
@@ -210,6 +189,37 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
   }, []);
   const latestNodes = useRef(nodes);
   useEffect(() => { latestNodes.current = nodes; }, [nodes]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !geometry) return;
+    const layer = L.geoJSON(geometry, {
+      coordsToLatLng: coords => L.latLng(coords[1], longitude(coords[0])),
+      style: regionStyle,
+      onEachFeature: (feature: Feature<Geometry>, featureLayer) => {
+        const iso = String(feature.properties?.shapeISO ?? "");
+        const label = document.createElement("span");
+        label.textContent = (regionNames as Record<string, string>)[iso] ?? "Регион России";
+        featureLayer.on("add", () => {
+          const element = (featureLayer as L.Polygon).getElement();
+          element?.setAttribute("data-region-iso", iso);
+          element?.setAttribute("aria-label", label.textContent ?? "Регион России");
+        });
+        featureLayer.bindTooltip(label, { className: "map-region-tooltip", sticky: true });
+        featureLayer.on("click", () => {
+          const candidate = latestNodes.current.find(node => node.kind === "region" && regionIsoForName(node.name) === iso);
+          if (candidate) selection.current(candidate);
+          else if (iso && iso !== outlinedIso.current) previewRegion.current?.(iso);
+        });
+      },
+    }).addTo(map);
+    layer.bringToBack();
+    regionLayer.current = layer;
+    outlineRegion(layer, outlinedIso.current);
+    return () => {
+      layer.remove();
+      regionLayer.current = null;
+    };
+  }, [geometry]);
   useEffect(() => {
     const map = mapRef.current, layer = markerLayer.current;
     if (!map || !layer) return;
@@ -315,7 +325,7 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
     <div ref={container} className="network-map-canvas" role="region" aria-label="Интерактивная карта России" />
     <div className="map-canvas-actions"><button ref={fullscreenButton} type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? "Свернуть карту" : "На весь экран"} title={fullscreen ? "Свернуть карту (Esc)" : "На весь экран"}>{fullscreen ? <Minimize2 size={19} aria-hidden="true" /> : <Maximize2 size={19} aria-hidden="true" />}</button>{fullscreen ? <span>{areaLabel}</span> : null}</div>
     {navigationEnabled ? <MapBranchNavigator branches={navigationNodes} activeId={preview?.id ?? null} loading={navigationLoading} failed={navigationFailed} onRetry={onNavigationRetry} onChange={previewBranch} onOpen={onOpenBranch} /> : null}
-    {geoError ? <div className="map-float-message" role="alert">Границы не загрузились. Маркеры и список доступны. <button onClick={() => window.location.reload()}>Обновить</button></div> : null}
-    {overlap.length ? <div className="map-overlap" role="region" aria-label="Объекты с близкими координатами"><div className="map-card-heading"><strong>Объекты в этой точке</strong><button type="button" onClick={() => setOverlap([])}>Закрыть</button></div>{overlap.map(node => <button key={node.id} type="button" onClick={() => { setOverlap([]); if (node.kind === "branch") openBranch.current(node); else selection.current(node); }}><i style={{ background: STATUS_COLORS[node.status] }} />{node.name} · {node.address || `${node.branch_count} ОПС`}</button>)}</div> : null}
+    {geoError ? <div className="map-float-message" role="alert">Границы не загрузились. Маркеры и список доступны. <button type="button" onClick={onGeometryRetry}>Повторить</button></div> : null}
+    {ready && overlap.length ? <div className="map-overlap" role="region" aria-label="Объекты с близкими координатами"><div className="map-card-heading"><strong>Объекты в этой точке</strong><button type="button" onClick={() => setOverlap([])}>Закрыть</button></div>{overlap.map(node => <button key={node.id} type="button" onClick={() => { setOverlap([]); if (node.kind === "branch") openBranch.current(node); else selection.current(node); }}><i style={{ background: STATUS_COLORS[node.status] }} />{node.name} · {node.address || `${node.branch_count} ОПС`}</button>)}</div> : null}
   </div>;
 }

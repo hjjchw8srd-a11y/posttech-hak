@@ -1,7 +1,10 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from threading import Barrier
 from types import MappingProxyType, SimpleNamespace
 from uuid import uuid4
 
@@ -10,8 +13,9 @@ from fastapi.testclient import TestClient
 from tests.credential_helpers import login_for
 
 from app.domain.access_scope import build_access_scope
+from app.domain.calculations import build_consumption_report
 from app.domain.clock import FixedClock
-from app.domain.common import RoleCode, ServiceRequestRecord, TaskStatus
+from app.domain.common import NotFoundError, RoleCode, ServiceRequestRecord, TaskStatus
 from app.main import create_app
 from app.schemas.network_map import MapNode
 from app.seed.generator import build_seed_snapshot
@@ -299,6 +303,8 @@ def test_engineer_work_only_and_assignment_change(map_app):
         assert result["branch_count"] == 1
         assert result["nodes"][0]["id"] == str(branches[0].id)
         assert result["nodes"][0]["status"] == "critical"
+        app.state.clock = FixedClock(NOW + timedelta(seconds=31))
+        assert data(client)["nodes"] == result["nodes"]
         assert len(client.get(ROOT + "/branches", params={"month": "2025-12"}).json()) == 1
         assert (
             client.get(
@@ -460,3 +466,92 @@ def test_work_problems_are_critical_without_meter_readings(map_app, tmp_path):
     assert nodes[emergency_branch.id].problems == ["Активная аварийная заявка"]
     assert nodes[other_branch.id].status == "unknown"
     assert "нет фактических показаний" in nodes[other_branch.id].assessment_note
+
+
+def test_monthly_results_reused_across_concurrent_requests_and_status_refresh(
+    map_app, tmp_path, monkeypatch
+):
+    _, uow, owner, _, _, branches, _ = map_app
+    target = branches[0]
+    snapshot = replace(uow.read_snapshot(), maintenance_tasks=(), service_requests=())
+    auth = AuthenticatedContext(owner, build_access_scope(owner, snapshot), None, snapshot)
+    calls = []
+
+    def measured_report(*args, **kwargs):
+        calls.append(kwargs["month"])
+        return build_consumption_report(*args, **kwargs)
+
+    incident = {
+        "branch_id": str(target.id), "simulated": False, "rule": "boiler:lockout",
+        "severity": "critical", "title": "Проверка обновления инцидента",
+    }
+    active_incidents = []
+    telemetry = SimpleNamespace(
+        connection=lambda: nullcontext(object()),
+        incident_rows=lambda *_args: active_incidents,
+    )
+    monkeypatch.setattr("app.services.network_map.build_consumption_report", measured_report)
+    service = NetworkMapService(uow, tmp_path, telemetry_store=telemetry)
+    barrier = Barrier(4)
+
+    def request():
+        barrier.wait(timeout=10)
+        return service.view(auth, "2025-12", NOW, branch_id=target.id)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        first = [pool.submit(request) for _ in range(4)]
+        results = [request.result(timeout=15) for request in first]
+    assert all(result == results[0] for result in results)
+    assert calls == ["2025-12"]
+
+    active_incidents.append(incident)
+    poll = service.view(auth, "2025-12", NOW + timedelta(seconds=31), branch_id=target.id)
+    assert "Оборудование: Проверка обновления инцидента" in poll.selected.problems
+    assert poll.selected.status == "critical"
+    assert calls == ["2025-12"]
+    assert service.view(auth, "2025-11", NOW, branch_id=target.id).month == "2025-11"
+    assert calls == ["2025-12", "2025-11"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value_field"),
+    [("meter_readings", "value"), ("tariffs", "price_per_unit")],
+)
+def test_monthly_cache_recalculates_changed_inputs(
+    map_app, tmp_path, monkeypatch, field, value_field
+):
+    _, uow, owner, _, _, _, _ = map_app
+    snapshot = uow.read_snapshot()
+    calls = []
+
+    def measured_report(state, scope, **kwargs):
+        calls.append(getattr(state, field))
+        return build_consumption_report(state, scope, **kwargs)
+
+    monkeypatch.setattr("app.services.network_map.build_consumption_report", measured_report)
+    service = NetworkMapService(uow, tmp_path)
+    auth = AuthenticatedContext(owner, build_access_scope(owner, snapshot), None, snapshot)
+    service.view(auth, "2025-12", NOW)
+    records = getattr(snapshot, field)
+    changed = replace(records[0], **{value_field: getattr(records[0], value_field) + 1})
+    updated = replace(snapshot, revision=snapshot.revision + 1, **{field: (changed, *records[1:])})
+    service.view(replace(auth, snapshot=updated), "2025-12", NOW)
+    assert len(calls) == 2
+    assert calls[0][0] == records[0]
+    assert calls[1][0] == changed
+
+
+def test_warm_map_respects_revoked_assignment(map_app, tmp_path):
+    _, uow, _, _, engineer, branches, _ = map_app
+    snapshot = uow.read_snapshot()
+    target = branches[0]
+    auth = AuthenticatedContext(engineer, build_access_scope(engineer, snapshot), None, snapshot)
+    service = NetworkMapService(uow, tmp_path)
+    assert service.view(auth, "2025-12", NOW, branch_id=target.id).selected.id == target.id
+    revoked = replace(engineer, version=engineer.version + 1, branch_ids=(branches[1].id,))
+    updated = replace(snapshot, users=tuple(
+        revoked if user.id == revoked.id else user for user in snapshot.users
+    ))
+    with pytest.raises(NotFoundError):
+        service.view(replace(auth, snapshot=updated), "2025-12", NOW, branch_id=target.id)
+    assert not service.view(replace(auth, snapshot=updated), "2025-12", NOW).nodes

@@ -1,3 +1,4 @@
+from threading import Lock
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -18,6 +19,8 @@ Auth = Annotated[AuthenticatedContext, Depends(require_permission(PermissionActi
 Month = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 OptionalMonth = Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
+_service_lock = Lock()
+
 
 def service(
     request: Request,
@@ -25,11 +28,13 @@ def service(
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> NetworkMapService:
     if not hasattr(request.app.state, "network_map"):
-        request.app.state.network_map = NetworkMapService(
-            uow, settings.data_dir, settings.state_file.with_suffix(".telemetry.sqlite3"),
-            settings.demo_mode and settings.zont_mode == "demo", settings.zont_mode,
-            telemetry_store=telemetry_store(settings),
-        )
+        with _service_lock:
+            if not hasattr(request.app.state, "network_map"):
+                request.app.state.network_map = NetworkMapService(
+                    uow, settings.data_dir, settings.state_file.with_suffix(".telemetry.sqlite3"),
+                    settings.demo_mode and settings.zont_mode == "demo", settings.zont_mode,
+                    telemetry_store=telemetry_store(settings),
+                )
     return request.app.state.network_map
 
 

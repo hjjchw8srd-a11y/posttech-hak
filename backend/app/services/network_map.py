@@ -1,5 +1,5 @@
 import json
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from dataclasses import replace
 from decimal import Decimal
 from functools import lru_cache
@@ -114,6 +114,8 @@ class NetworkMapService:
         self.uow = uow
         self.coordinate_path = data_dir / "branch-coordinates.json"
         self.cache = {}
+        self.monthly_cache = OrderedDict()
+        self.monthly_inputs = None
         self.lock = RLock()
         self.telemetry_path = telemetry_path or data_dir / "demo-state.telemetry.sqlite3"
         self.demo_enabled = demo_enabled
@@ -129,13 +131,17 @@ class NetworkMapService:
             for r in auth.snapshot.monthly_receipts
             if r.branch_id in branches and r.archived_at is None and r.month < now.strftime("%Y-%m")
         ]
+        latest_reading_month = None
         for reading in auth.snapshot.meter_readings:
             branch = branches.get(meters.get(reading.meter_id))
             if branch and reading.archived_at is None and reading.measured_at <= now:
-                month = reading.measured_at.astimezone(resolve_timezone(branch.timezone)).strftime(
-                    "%Y-%m"
-                )
-                months.append(month_at(month, -1))
+                local = reading.measured_at.astimezone(resolve_timezone(branch.timezone))
+                period = (local.year, local.month)
+                if latest_reading_month is None or period > latest_reading_month:
+                    latest_reading_month = period
+        if latest_reading_month is not None:
+            year, month = latest_reading_month
+            months.append(month_at(f"{year:04d}-{month:02d}", -1))
         return max(months, default=month_at(now.strftime("%Y-%m"), -1))
 
     def branches(self, auth, month, now):
@@ -146,8 +152,7 @@ class NetworkMapService:
         stamp = self.coordinate_path.stat().st_mtime_ns if self.coordinate_path.exists() else 0
         key = (
             auth.snapshot.revision,
-            auth.user.id,
-            tuple(sorted(scope.allowed_branch_ids)),
+            scope,
             month,
             int(now.timestamp()) // 30,
             stamp,
@@ -161,6 +166,70 @@ class NetworkMapService:
                 self.cache.clear()
             self.cache[key] = rows
             return scope, rows
+
+    def monthly_assessment(self, snapshot, scope, month, branches):
+        inputs = (
+            snapshot.branches,
+            snapshot.regions,
+            snapshot.settlements,
+            snapshot.branch_types,
+            snapshot.resource_types,
+            snapshot.meters,
+            snapshot.meter_readings,
+            snapshot.tariffs,
+            snapshot.visitor_statistics,
+            snapshot.service_requests,
+            snapshot.dataset_rounding,
+        )
+        key = (scope, month)
+        with self.lock:
+            if self.monthly_inputs is None or any(
+                previous is not current
+                for previous, current in zip(self.monthly_inputs, inputs, strict=True)
+            ):
+                self.monthly_cache.clear()
+                self.monthly_inputs = inputs
+            if key not in self.monthly_cache:
+                self.monthly_cache[key] = self.calculate_monthly_assessment(
+                    snapshot, scope, month, branches
+                )
+                if len(self.monthly_cache) > 8:
+                    self.monthly_cache.popitem(last=False)
+            self.monthly_cache.move_to_end(key)
+            return self.monthly_cache[key]
+
+    @staticmethod
+    def calculate_monthly_assessment(snapshot, scope, month, branches):
+        report = build_consumption_report(snapshot, scope, month=month)
+        peer_scope = scope
+        if scope.role_code == RoleCode.EMPLOYEE:
+            own_branch = next(
+                (branch for branch in branches if branch.id == scope.primary_branch_id), None
+            )
+            if own_branch and own_branch.network_id is not None:
+                peer_scope = replace(
+                    scope,
+                    allowed_branch_ids=frozenset(
+                        branch.id
+                        for branch in snapshot.branches
+                        if branch.network_id == own_branch.network_id and branch.archived_at is None
+                    ),
+                )
+        peer_report = (
+            report
+            if peer_scope == scope
+            else build_consumption_report(snapshot, peer_scope, month=month)
+        )
+        baselines = compute_peer_baselines(list(peer_report.rows), snapshot)
+        consumption = {r.branch_id: r for r in report.rows if r.analytic_kind.value == "heat"}
+        by_branch = defaultdict(list)
+        for row in report.rows:
+            if row.resource_type_id == WORK_SERVICES_ID:
+                continue
+            by_branch[row.branch_id].append(
+                (row, baselines.get((row.branch_id, row.resource_type_id)))
+            )
+        return consumption, baselines, dict(by_branch)
 
     def build_branches(self, auth, scope, month, now):
         snapshot = auth.snapshot
@@ -191,35 +260,9 @@ class NetworkMapService:
             if self.coordinate_path.exists()
             else {}
         )
-        report = build_consumption_report(snapshot, scope, month=month)
-        peer_scope = scope
-        if scope.role_code == RoleCode.EMPLOYEE:
-            own_branch = next(
-                (branch for branch in branches if branch.id == scope.primary_branch_id), None
-            )
-            if own_branch and own_branch.network_id is not None:
-                peer_scope = replace(
-                    scope,
-                    allowed_branch_ids=frozenset(
-                        branch.id
-                        for branch in snapshot.branches
-                        if branch.network_id == own_branch.network_id and branch.archived_at is None
-                    ),
-                )
-        peer_report = (
-            report
-            if peer_scope == scope
-            else build_consumption_report(snapshot, peer_scope, month=month)
+        consumption, baselines, by_branch = self.monthly_assessment(
+            snapshot, scope, month, branches
         )
-        baselines = compute_peer_baselines(list(peer_report.rows), snapshot)
-        consumption = {r.branch_id: r for r in report.rows if r.analytic_kind.value == "heat"}
-        by_branch = defaultdict(list)
-        for row in report.rows:
-            if row.resource_type_id == WORK_SERVICES_ID:
-                continue
-            by_branch[row.branch_id].append(
-                (row, baselines.get((row.branch_id, row.resource_type_id)))
-            )
         active = defaultdict(list)
         for request in snapshot.service_requests:
             if request.branch_id not in ids or request.archived_at is not None:
@@ -261,7 +304,7 @@ class NetworkMapService:
                     point = MapCoordinate.model_validate(raw)
             row = consumption.get(branch.id)
             baseline = baselines.get((branch.id, row.resource_type_id)) if row else None
-            observations = by_branch[branch.id]
+            observations = by_branch.get(branch.id, ())
             heat_scored = row is not None and consumption_severity(row, baseline) != "unknown"
             if heat_scored:
                 ranking_reason = None

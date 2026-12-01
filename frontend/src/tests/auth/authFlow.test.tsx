@@ -186,7 +186,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     const { queryClient } = renderAppWithMemoryRouter(["/admin"]);
 
     expect(await screen.findByRole("heading", { name: "Вход в систему" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("ДЕМО-РЕЖИМ");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
 
@@ -195,6 +195,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
     expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
+    expect(screen.queryByText(/Не является официальным сервисом Почты России/)).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Основная навигация" });
     expect(within(nav).getByRole("link", { name: "Управление" })).toBeInTheDocument();
 

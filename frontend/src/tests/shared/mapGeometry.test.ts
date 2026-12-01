@@ -1,6 +1,6 @@
 import regionNames from "../../features/networkMap/regionNames.json";
 import { describe, expect, it } from "vitest";
-import { clusterNodes, clusterStatus, statusShares, spiderOffsets, longitude, type MapNode } from "../../features/networkMap/mapGeometry";
+import { clusterNodes, clusterStatus, statusShares, spiderOffsets, longitude, regionIsoForName, type MapNode } from "../../features/networkMap/mapGeometry";
 
 function node(id: string, lon: number, status: MapNode["status"] = "normal"): MapNode {
   return { id, kind: "branch", name: id, region_name: "Регион", settlement_name: "Город", network_name: "Сеть", address: "Адрес",
@@ -12,6 +12,9 @@ describe("пространственная группировка карты", (
   it("переводит все 83 региона и раскрывает совпадающие точки без изменения координат", () => {
     expect(Object.keys(regionNames)).toHaveLength(83);
     expect(regionNames["RU-IRK"]).toBe("Иркутская область");
+    expect(regionIsoForName("Магаданская область")).toBe("RU-MAG");
+    expect(regionIsoForName("г. Москва")).toBe("RU-MOW");
+    expect(regionIsoForName("Московская область")).toBe("RU-MOS");
     const offsets = spiderOffsets(120);
     expect(offsets).toHaveLength(120);
     expect(new Set(offsets.map(p => `${p.x}:${p.y}`)).size).toBe(120);

@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowRight, Cable, PanelsTopLeft, RefreshCw, ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   CartesianGrid, Legend, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -9,10 +9,12 @@ import {
 import type { components } from "../../shared/api/schema";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { SearchableSelect, type SearchOption } from "../../shared/ui/SearchableSelect";
 import { SelectField } from "../../shared/ui/SelectField";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge, type BadgeTone } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
+import { fetchBranches } from "../branches/branchesApi";
 import type { Incident, TelemetryNotices } from "./engineeringApi";
 import "./engineering.css";
 import "./zont-monitoring.css";
@@ -44,6 +46,8 @@ const DEMO: readonly [Scenario, string][] = [
 ];
 const date = (value?: string | null) => value ? new Date(value).toLocaleString("ru-RU") : "Данные не получены";
 const num = (value?: number | null) => value == null ? "Нет данных" : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
+const ALL_EQUIPMENT_BRANCHES: SearchOption = { value: "", label: "Все доступные ОПС" };
+const EQUIPMENT_BRANCH_PAGE_SIZE = 50;
 
 export function ZontMonitoringPage() {
   const client = useApiClient();
@@ -51,6 +55,7 @@ export function ZontMonitoringPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
+  const [equipmentBranch, setEquipmentBranch] = useState("");
   const [status, setStatus] = useState("");
   const [kind, setKind] = useState("");
   const [anomalous, setAnomalous] = useState(false);
@@ -81,24 +86,35 @@ export function ZontMonitoringPage() {
   const selected = params.get("device") ?? "";
   const picked = overview.data?.devices.find(d => d.id === selected);
   const devices = (overview.data?.devices ?? []).filter(d =>
-    `${d.postal_code} ${d.name}`.toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))
+    (!equipmentBranch || d.branch_id === equipmentBranch)
+    && `${d.postal_code} ${d.name}`.toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))
     && (!status || d.status === status) && (!kind || d.equipment_type === kind)
     && (!anomalous || d.active_problems > 0));
   const incidentItems = (notices.data?.items ?? []).filter(i => !selected || i.device_id === selected);
   const activeCount = incidentItems.filter(i => !i.recovered_at).length;
-  const hasDeviceFilter = Boolean(selected || query || status || kind || anomalous);
+  const hasEquipmentFilter = Boolean(equipmentBranch || query || status || kind || anomalous);
 
-  function showAllDevices() {
-    setQuery("");
-    setStatus("");
-    setKind("");
-    setAnomalous(false);
+  function clearDeviceSelection() {
     setParams(previous => {
       const next = new URLSearchParams(previous);
       next.delete("device");
       next.delete("incident");
       return next;
     });
+  }
+
+  function selectEquipmentBranch(branchId: string) {
+    setEquipmentBranch(branchId);
+    if (branchId && selected && picked?.branch_id !== branchId) clearDeviceSelection();
+  }
+
+  function showAllDevices() {
+    setQuery("");
+    setEquipmentBranch("");
+    setStatus("");
+    setKind("");
+    setAnomalous(false);
+    clearDeviceSelection();
     requestAnimationFrame(() => {
       equipmentRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
       searchRef.current?.focus({ preventScroll: true });
@@ -162,11 +178,12 @@ export function ZontMonitoringPage() {
         <h2 className="card-title">Доступное оборудование</h2>
         <div className="zont-filters">
           <input ref={searchRef} className="field-input" type="search" aria-label="Поиск оборудования" placeholder="Номер ОПС или название" value={query} onChange={e => setQuery(e.target.value)} />
+          <EquipmentBranchSelect value={equipmentBranch} onChange={selectEquipmentBranch} />
           <SelectField aria-label="Статус оборудования" value={status} onChange={e => setStatus(e.target.value)}><option value="">Все статусы</option>{Object.entries(STATUS).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</SelectField>
           <SelectField aria-label="Тип оборудования" value={kind} onChange={e => setKind(e.target.value)}><option value="">Все типы оборудования</option>{[...new Set(data.devices.map(d => d.equipment_type))].map(type => <option key={type}>{type}</option>)}</SelectField>
           <label className="zont-checkbox"><input type="checkbox" checked={anomalous} onChange={e => setAnomalous(e.target.checked)} /> С аномалиями</label>
         </div>
-        {!devices.length && <EmptyState title={data.devices.length ? "Оборудование не найдено" : "Подключённых устройств пока нет"} description={data.demo_enabled ? "Начните с кнопки «Нормальная работа»." : "Владелец сети может подключить ZONT ниже."} />}
+        {!devices.length && <EmptyState title={data.devices.length ? "Оборудование не найдено" : "Подключённых устройств пока нет"} description={hasEquipmentFilter ? "Выберите другое ОПС или измените фильтры." : data.demo_enabled ? "Начните с кнопки «Нормальная работа»." : "Владелец сети может подключить ZONT ниже."} />}
         <div className="zont-device-list">{devices.map(d => <button type="button" className={`zont-device ${selected === d.id ? "zont-device-selected" : ""}`} key={d.id} onClick={() => setParams({ device: d.id })}>
           <span className="eng-section-heading"><strong>{d.name}</strong><StatusBadge tone={TONE[d.status]}>{STATUS[d.status]}</StatusBadge></span>
           <span>ОПС {d.postal_code} · {d.region}, {d.city}</span><small>{d.equipment_type} · {CONNECTION[d.connection]}</small>
@@ -176,7 +193,7 @@ export function ZontMonitoringPage() {
       {picked ? <DeviceDetail device={picked} /> : <section className="surface-card eng-card zont-choose"><Activity size={28} aria-hidden="true" /><h2 className="card-title">Выберите оборудование</h2><p className="page-subtitle">Показания, график и рекомендации появятся здесь.</p>{selected && <p role="status">Выбранное устройство недоступно.</p>}</section>}
     </div>
     <section id="zont-anomalies" className="surface-card eng-card">
-      <div className="eng-section-heading zont-anomaly-heading"><h2 className="card-title">Центр аномалий · {activeCount} активных</h2>{hasDeviceFilter && <button type="button" className="secondary-button zont-show-all" onClick={showAllDevices}><PanelsTopLeft size={16} aria-hidden="true" />Показать все устройства</button>}</div>
+      <div className="eng-section-heading zont-anomaly-heading"><h2 className="card-title">Центр аномалий · {activeCount} активных</h2>{(selected || hasEquipmentFilter) && <button type="button" className="secondary-button zont-show-all" onClick={showAllDevices}><PanelsTopLeft size={16} aria-hidden="true" />Показать все устройства</button>}</div>
       {notices.isError && <ErrorState error={notices.error} onRetry={() => void notices.refetch()} />}
       {read.isError && <ErrorState error={read.error} />}
       {!incidentItems.length && <p className="page-subtitle">Обнаруженных проблем нет.</p>}
@@ -206,6 +223,59 @@ export function ZontMonitoringPage() {
     </div>
     </div>
   </section>;
+}
+
+function EquipmentBranchSelect({ value, onChange }: { value: string; onChange: (branchId: string) => void }) {
+  const client = useApiClient();
+  const { user } = useAuth();
+  const scope = { userId: user!.id, scopeRevision: user!.version };
+  const [input, setInput] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [chosenLabel, setChosenLabel] = useState("");
+  const search = input?.trim().replace(/^опс\s+/iu, "") ?? "";
+
+  useEffect(() => {
+    if (search === query) return;
+    const timer = setTimeout(() => setQuery(search), search ? 220 : 0);
+    return () => clearTimeout(timer);
+  }, [search, query]);
+
+  const branches = useInfiniteQuery({
+    queryKey: scopedQueryKey(scope, "zont-equipment-branches", { query }),
+    queryFn: ({ pageParam, signal }) => fetchBranches(client, { q: query || undefined, offset: pageParam, limit: EQUIPMENT_BRANCH_PAGE_SIZE }, signal),
+    initialPageParam: 0,
+    enabled: input !== null,
+    staleTime: 60_000,
+    getNextPageParam: (last) => {
+      const end = last.offset + last.items.length;
+      return last.items.length > 0 && end < last.total ? end : undefined;
+    },
+  });
+  const current = query === search;
+  const options = search ? [] : [ALL_EQUIPMENT_BRANCHES];
+  if (current) for (const page of branches.data?.pages ?? []) {
+    for (const branch of page.items) {
+      options.push({ value: branch.id, label: `ОПС ${branch.postal_code} · ${branch.address}` });
+    }
+  }
+  return <div className="field-group">
+    <label className="field-label" htmlFor="zont-branch-filter">Отделение</label>
+    <SearchableSelect
+      id="zont-branch-filter" ariaLabel="Отделение" value={value}
+      placeholder="Поиск по индексу или адресу" options={options}
+      selectedLabel={value ? chosenLabel : ALL_EQUIPMENT_BRANCHES.label}
+      onChange={(branchId) => {
+        setChosenLabel(options.find(option => option.value === branchId)?.label ?? "");
+        onChange(branchId);
+      }}
+      remote={{
+        onSearch: setInput,
+        loading: !current || branches.isPending || branches.isFetchingNextPage,
+        loadMore: current && branches.hasNextPage ? () => { void branches.fetchNextPage(); } : undefined,
+        retry: current && branches.isError ? () => { void branches.refetch(); } : undefined,
+      }}
+    />
+  </div>;
 }
 
 function DeviceDetail({ device }: { device: Device }) {

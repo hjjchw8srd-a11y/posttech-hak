@@ -131,7 +131,9 @@ export function canAccessSection(roleCode: RoleCode, section: AppSectionKey): bo
 }
 
 export function getAccessibleNavItems(roleCode: RoleCode): readonly NavItemConfig[] {
-  const items = NAV_ITEMS.filter((item) => canAccessSection(roleCode, item.key));
+  const items = NAV_ITEMS.filter((item) =>
+    canAccessSection(roleCode, item.key) && (roleCode !== "network_owner" || item.key !== "maintenance"),
+  );
   if (roleCode !== "engineer") return items;
   return items.map(item => item.key === "branches" ? { ...item, label: "Мои ОПС" }
     : item.key === "maintenance" ? { ...item, label: "Работы", path: "/work-orders" } : item);

@@ -3,7 +3,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import L from "leaflet";
 import type { GeoJsonObject, Feature, Geometry } from "geojson";
 import "leaflet/dist/leaflet.css";
-import { clusterNodes, clusterStatus, statusShares, spiderOffsets, longitude, STATUS_COLORS, type MapNode } from "./mapGeometry";
+import { clusterNodes, clusterStatus, statusShares, spiderOffsets, longitude, regionIsoForName, STATUS_COLORS, type MapNode } from "./mapGeometry";
 
 import regionNames from "./regionNames.json";
 import { MapBranchNavigator } from "./MapBranchNavigator";
@@ -13,7 +13,9 @@ interface Props {
   bounds: number[][];
   focusKey: string;
   selectedId?: string;
+  regionIso?: string;
   onSelect: (node: MapNode) => void;
+  onOutlineRegion?: (iso: string) => void;
   onZoomOut: () => void;
   countryView: boolean;
   initialView?: { lat: number; lon: number; zoom: number };
@@ -28,7 +30,21 @@ interface Props {
   areaLabel: string;
 }
 
-export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, onSelect, onZoomOut, countryView, initialView, onViewportChange, ready, onOpenBranch, navigationNodes, navigationEnabled, navigationLoading, navigationFailed, onNavigationRetry, areaLabel }: Props) {
+const regionStyle: L.PathOptions = {
+  color: "#96afc5", weight: 1, fillColor: "#e4edf3", fillOpacity: 0.8, className: "map-region-boundary",
+};
+
+function outlineRegion(layer: L.GeoJSON, iso: string | undefined) {
+  layer.setStyle(feature => feature?.properties?.shapeISO === iso && iso
+    ? { ...regionStyle, color: "#000000", weight: 2.5 }
+    : regionStyle);
+  if (!iso) return;
+  layer.eachLayer(area => {
+    if (area instanceof L.Polygon && area.feature?.properties?.shapeISO === iso) area.bringToFront();
+  });
+}
+
+export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, regionIso, onSelect, onOutlineRegion, onZoomOut, countryView, initialView, onViewportChange, ready, onOpenBranch, navigationNodes, navigationEnabled, navigationLoading, navigationFailed, onNavigationRetry, areaLabel }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const nativeFullscreen = useRef(false);
@@ -38,6 +54,8 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerLayer = useRef<L.LayerGroup | null>(null);
+  const regionLayer = useRef<L.GeoJSON | null>(null);
+  const outlinedIso = useRef(regionIso);
   const [geoError, setGeoError] = useState(false);
   const [overlap, setOverlap] = useState<MapNode[]>([]);
   const [zoom, setZoom] = useState(3);
@@ -50,10 +68,15 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
   const country = useRef(countryView);
   const viewport = useRef(onViewportChange);
   const selection = useRef(onSelect);
+  const previewRegion = useRef(onOutlineRegion);
   const zoomOut = useRef(onZoomOut);
   const openBranch = useRef(onOpenBranch);
   useEffect(() => { openBranch.current = onOpenBranch; }, [onOpenBranch]);
-  useEffect(() => { selection.current = onSelect; zoomOut.current = onZoomOut; viewport.current = onViewportChange; }, [onSelect, onZoomOut, onViewportChange]);
+  useEffect(() => { selection.current = onSelect; previewRegion.current = onOutlineRegion; zoomOut.current = onZoomOut; viewport.current = onViewportChange; }, [onSelect, onOutlineRegion, onZoomOut, onViewportChange]);
+  useEffect(() => {
+    outlinedIso.current = regionIso;
+    if (regionLayer.current) outlineRegion(regionLayer.current, regionIso);
+  }, [regionIso]);
   useEffect(() => { country.current = countryView; }, [countryView]);
   useEffect(() => {
     const changed = () => {
@@ -127,24 +150,27 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
       if (controller.signal.aborted) return;
       const layer = L.geoJSON(geo, {
         coordsToLatLng: coords => L.latLng(coords[1], longitude(coords[0])),
-        style: { color: "#96afc5", weight: 1, fillColor: "#e4edf3", fillOpacity: 0.8 },
+        style: regionStyle,
         onEachFeature: (feature: Feature<Geometry>, featureLayer) => {
+          const iso = String(feature.properties?.shapeISO ?? "");
           const label = document.createElement("span");
-          label.textContent = (regionNames as Record<string, string>)[String(feature.properties?.shapeISO)] ?? "Регион России";
+          label.textContent = (regionNames as Record<string, string>)[iso] ?? "Регион России";
           featureLayer.on("add", () => {
             const element = (featureLayer as L.Polygon).getElement();
-            element?.setAttribute("data-region-iso", String(feature.properties?.shapeISO ?? ""));
+            element?.setAttribute("data-region-iso", iso);
             element?.setAttribute("aria-label", label.textContent ?? "Регион России");
           });
           featureLayer.bindTooltip(label, { className: "map-region-tooltip", sticky: true });
           featureLayer.on("click", () => {
-            const area = featureLayer as L.Polygon;
-            const candidate = latestNodes.current.find(node => node.kind === "region" && node.coordinate && area.getBounds().contains([node.coordinate.latitude, longitude(node.coordinate.longitude)]));
+            const candidate = latestNodes.current.find(node => node.kind === "region" && regionIsoForName(node.name) === iso);
             if (candidate) selection.current(candidate);
+            else if (iso && iso !== outlinedIso.current) previewRegion.current?.(iso);
           });
         },
       }).addTo(map);
       layer.bringToBack();
+      regionLayer.current = layer;
+      outlineRegion(layer, outlinedIso.current);
     }).catch(error => { if (error.name !== "AbortError") setGeoError(true); });
     let previous = map.getZoom();
     map.on("zoomend", () => {
@@ -178,6 +204,7 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
       map.stop();
       map.remove();
       markerLayer.current = null;
+      regionLayer.current = null;
       mapRef.current = null;
     };
   }, []);

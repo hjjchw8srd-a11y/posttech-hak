@@ -177,7 +177,8 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await page.getByRole("tab", { name: "Посещаемость" }).click();
     await expect(page.locator("table.data-table").first()).toBeVisible();
 
-    await page.getByRole("link", { name: "Эксплуатация" }).click();
+    await expect(page.getByRole("navigation", { name: "Основная навигация" }).getByRole("link", { name: "Эксплуатация" })).toHaveCount(0);
+    await page.goto(`${stack.origin}/maintenance`);
     await expect(page.getByRole("heading", { name: "Эксплуатация" })).toBeVisible();
 await page.getByRole("button", { name: "Создать работу" }).click();
 const branchSelect = page.locator("#task-branch");

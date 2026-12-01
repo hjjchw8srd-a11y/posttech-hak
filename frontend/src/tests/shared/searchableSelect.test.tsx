@@ -68,3 +68,23 @@ it("allows browsing beyond the initial options without typing", async () => {
   expect(changed).toHaveBeenCalledWith("105");
   expect(screen.getByRole("combobox")).toHaveAttribute("aria-expanded", "false");
 });
+
+it("keeps server-filtered options and requests the next page", async () => {
+  const search = vi.fn();
+  const loadMore = vi.fn();
+  const changed = vi.fn();
+  render(<SearchableSelect id="ops" value="" onChange={changed}
+    options={[{ value: "900304", label: "ОПС 900304 · ул. Садовая" }]}
+    remote={{ onSearch: search, loading: false, loadMore }} />);
+  const user = userEvent.setup();
+  const control = screen.getByRole("combobox");
+  await user.type(control, "Великий Устюг");
+  expect(search).toHaveBeenLastCalledWith("Великий Устюг");
+  expect(screen.getByRole("option", { name: /900304/ })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /^Показать ещё$/ }));
+  expect(loadMore).toHaveBeenCalledOnce();
+  expect(control).toHaveFocus();
+  expect(control).toHaveValue("Великий Устюг");
+  await user.click(screen.getByRole("option", { name: /900304/ }));
+  expect(changed).toHaveBeenCalledWith("900304");
+});

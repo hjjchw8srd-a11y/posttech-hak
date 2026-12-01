@@ -42,7 +42,6 @@ describe("BootstrapApp", () => {
     expect(
       screen.getByText(/Демонстрационный локальный режим \(DEMO_MODE=true\)/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("ДЕМО-РЕЖИМ");
   });
 
   it("shows error state on failure and retries successfully", async () => {

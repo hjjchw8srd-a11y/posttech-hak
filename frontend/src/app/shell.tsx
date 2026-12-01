@@ -10,7 +10,6 @@ import {
   getAccessibleNavItems,
   getRoleLabel,
 } from "../shared/lib/roles";
-import { DemoBanner } from "../shared/ui/DemoBanner";
 import { PostBrand } from "../shared/ui/PostBrand";
 
 const SECTION_ICONS = {
@@ -28,7 +27,7 @@ const SECTION_ICONS = {
 };
 
 export function AppShell() {
-  const { user, isDemoMode, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [profileView, setProfileView] = useState<"actions" | "notifications" | null>(null);
@@ -186,8 +185,6 @@ export function AppShell() {
           </div>
         </div>
       </header>
-
-      <DemoBanner isDemo={isDemoMode} />
 
       <div className="app-workspace">
         <div

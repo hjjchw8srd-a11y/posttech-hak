@@ -38,7 +38,10 @@ describe("Scoped query keys and role access helpers", () => {
     const employeeItems = getAccessibleNavItems("employee").map((item) => item.key);
 
     expect(adminItems).toContain("admin");
+    expect(adminItems).not.toContain("maintenance");
     expect(employeeItems).not.toContain("admin");
+    expect(employeeItems).toContain("maintenance");
+    expect(getAccessibleNavItems("engineer").find(item => item.key === "maintenance")?.path).toBe("/work-orders");
     expect(getRoleLabel("network_owner")).toBe("Владелец сети ОПС");
 
     expect(

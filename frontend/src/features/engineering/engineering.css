@@ -1,9 +1,9 @@
 .engineering-page {
-  --eng-ink: #143649;
-  --eng-blue: #0b466a;
-  --eng-tint: #e7f2f8;
-  --eng-line: #d3e2e9;
-  --eng-paper: #f7fbfd;
+  --eng-ink: var(--color-text);
+  --eng-blue: var(--color-primary-dark);
+  --eng-tint: var(--color-info-bg);
+  --eng-line: var(--color-border);
+  --eng-paper: var(--color-surface-alt);
   --eng-amber: #83550b;
   color: var(--eng-ink);
   min-width: 0;
@@ -51,8 +51,24 @@
   border-left-color: var(--eng-blue);
   background: var(--eng-tint);
 }
-.eng-rail .pagination-controls { flex-wrap: wrap; }
-.eng-rail .page-jump label { width: auto; }
+.eng-rail .pagination-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  width: 100%;
+}
+.eng-rail .pagination-controls > button { min-width: 0; padding-inline: .5rem; }
+.eng-rail .page-jump {
+  grid-column: 1 / -1;
+  order: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: auto;
+  gap: .35rem .5rem;
+}
+.eng-rail .page-jump label { grid-column: 1 / -1; }
+.app-frame .eng-rail .page-jump input { width: 100%; }
+.eng-rail .page-jump button { padding-inline: .65rem; }
 .eng-main { min-width: 0; container-type: inline-size; }
 .eng-tabs {
   display: flex;

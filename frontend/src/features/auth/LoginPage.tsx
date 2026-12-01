@@ -8,9 +8,11 @@ import { DemoBanner } from "../../shared/ui/DemoBanner";
 import { PostBrand } from "../../shared/ui/PostBrand";
 import { LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { LoginParticles } from "./LoginParticles";
 import { PasswordForm } from "./PasswordForm";
 import { useAuth } from "./authContext";
 import { RECENT_ACCOUNTS_KEY, clearRecentAccounts, readRecentAccounts } from "./recentAccounts";
+import "./login.css";
 
 export function LoginPage() {
   const { status, user, login, isDemoMode, noticeMessage } = useAuth();
@@ -52,77 +54,88 @@ export function LoginPage() {
     return <Navigate to={user?.role_code === "engineer" ? "/" : redirect} replace />;
   }
 
+  const changingPassword = status === "password-change";
+  const signingIn = status !== "loading" && !changingPassword;
+
   return (
-    <div className="login-shell">
-      <header className="app-topbar">
-        <div className="topbar-brand-group"><PostBrand /></div>
+    <div className="login-page">
+      <LoginParticles />
+      <header className="login-header">
+        <PostBrand />
+        <DemoBanner isDemo={isDemoMode} />
       </header>
-      <DemoBanner isDemo={isDemoMode} />
-      <main id="main-content" className="login-main" tabIndex={-1}>
-        <h1 className="page-title">
-          {status === "password-change" ? "Смените временный пароль" : "Вход в систему"}
-        </h1>
-        {status === "loading" ? (
-          <LoadingState title="Проверка сессии" description="Проверяем вход в систему…" />
-        ) : status === "password-change" ? (
-          <PasswordForm temporary />
-        ) : (
-          <div className={recentAccounts.length > 0 ? "login-with-recent" : undefined}>
-            <form className="surface-card" onSubmit={(event) => void submit(event)}>
-              <label className="field-group">
-                Логин
-                <input className="field-input" name="username" autoComplete="username"
-                  autoCapitalize="none" spellCheck={false} required maxLength={128}
-                  value={name} onChange={(event) => setName(event.target.value)} />
-              </label>
-              <label className="field-group">
-                Пароль
-                <input ref={passwordInput} className="field-input" name="password" type="password"
-                  autoComplete="current-password" required maxLength={128}
-                  value={password} onChange={(event) => setPassword(event.target.value)} />
-              </label>
-              {noticeMessage ? <p role="status">{noticeMessage}</p> : null}
-              {error ? <p className="alert-box alert-danger" role="alert">{error}</p> : null}
-              <button type="submit" className="action-button" disabled={busy || !name.trim() || !password}>
-                {busy ? "Выполняется вход…" : "Войти в систему"}
-              </button>
-            </form>
-            {recentAccounts.length > 0 ? (
-              <section className="surface-card" aria-labelledby="recent-accounts-title">
-                <div className="recent-accounts-heading">
-                  <h2 className="card-title" id="recent-accounts-title">Недавние входы</h2>
-                  <button type="button" className="secondary-button"
-                    aria-label="Очистить историю входов"
-                    onClick={() => {
-                      clearRecentAccounts();
-                      setRecentAccounts([]);
-                    }}>
-                    Очистить
-                  </button>
-                </div>
-                <ul className="recent-accounts-list">
-                  {recentAccounts.map((account) => (
-                    <li key={account.id}>
-                      <button className="secondary-button recent-account" type="button" disabled={busy}
-                        onClick={() => {
-                          setName(account.login);
-                          setPassword("");
-                          setError(null);
-                          passwordInput.current?.focus();
-                        }}>
-                        <span className="recent-account-identity">
-                          <strong>{account.name}</strong>
-                          <span className="meta-note">{account.login}</span>
-                        </span>
-                        <StatusBadge tone="info">{getRoleLabel(account.role)}</StatusBadge>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+      <main id="main-content" className="login-layout" tabIndex={-1}>
+        <div className="login-content">
+          <h1 className="login-heading">
+            {changingPassword ? "Смените временный пароль" : "Вход в систему"}
+          </h1>
+          {signingIn ? (
+            <p className="login-hint">За доступом обратитесь к владельцу сети.</p>
+          ) : changingPassword ? (
+            <p className="login-hint">Новый пароль должен содержать не менее 15 символов.</p>
+          ) : null}
+          <div className="login-panel">
+            {status === "loading" ? (
+              <LoadingState title="Проверка сессии" description="Проверяем вход в систему…" />
+            ) : changingPassword ? (
+              <PasswordForm temporary />
+            ) : (
+              <form className="login-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
+                <label className="field-group">
+                  <span>Логин</span>
+                  <input className="field-input" name="username" autoComplete="username"
+                    autoCapitalize="none" spellCheck={false} required maxLength={128}
+                    value={name} onChange={(event) => setName(event.target.value)} />
+                </label>
+                <label className="field-group">
+                  <span>Пароль</span>
+                  <input ref={passwordInput} className="field-input" name="password" type="password"
+                    autoComplete="current-password" required maxLength={128}
+                    value={password} onChange={(event) => setPassword(event.target.value)} />
+                </label>
+                {noticeMessage ? <p className="login-notice" role="status">{noticeMessage}</p> : null}
+                {error ? <p className="alert-box alert-danger" role="alert">{error}</p> : null}
+                <button type="submit" className="action-button" disabled={busy || !name.trim() || !password}>
+                  {busy ? "Выполняется вход…" : "Войти в систему"}
+                </button>
+              </form>
+            )}
           </div>
-        )}
+        </div>
+        {signingIn && recentAccounts.length > 0 ? (
+          <section className="login-recent" aria-labelledby="recent-accounts-title">
+            <div className="recent-accounts-heading">
+              <h2 id="recent-accounts-title">Недавние входы</h2>
+              <button type="button" className="secondary-button recent-accounts-clear"
+                aria-label="Очистить историю входов"
+                onClick={() => {
+                  clearRecentAccounts();
+                  setRecentAccounts([]);
+                }}>
+                Очистить
+              </button>
+            </div>
+            <ul className="recent-accounts-list">
+              {recentAccounts.map((account) => (
+                <li key={account.id}>
+                  <button className="secondary-button recent-account" type="button" disabled={busy}
+                    onClick={() => {
+                      setName(account.login);
+                      setPassword("");
+                      setError(null);
+                      passwordInput.current?.focus();
+                    }}>
+                    <span className="recent-account-identity">
+                      <strong>{account.name}</strong>
+                      <span className="meta-note">{account.login}</span>
+                    </span>
+                    <StatusBadge tone="info">{getRoleLabel(account.role)}</StatusBadge>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </main>
     </div>
   );

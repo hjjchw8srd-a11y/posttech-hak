@@ -1,5 +1,6 @@
 import type { ApiClient } from "../../shared/api/client";
 import type { components, paths } from "../../shared/api/schema";
+import type { BranchSchema } from "../branches/branchesApi";
 import { MAX_API_LIMIT } from "../branches/branchesApi";
 import type { ResourceTypeSchema } from "../resources/resourcesApi";
 
@@ -114,6 +115,22 @@ export function getLeaderboardMetrics(resourceType?: ResourceTypeSchema): Leader
   return resourceType?.analytic_kind === "custom"
     ? [intensity]
     : [intensity, "reduction_pct", "deviation_pct"];
+}
+
+export function pickTerritoryCohort(branches: readonly BranchSchema[]): string {
+  const groups = new Map<string, { branch: BranchSchema; count: number }>();
+  const ordered = [...branches].sort((a, b) => a.postal_code.localeCompare(b.postal_code) || a.id.localeCompare(b.id));
+  for (const branch of ordered) {
+    const area = Number(branch.area_m2);
+    const hours = Number(branch.weekly_open_hours);
+    if (branch.archived_at || !Number.isFinite(area) || area <= 0 || !Number.isFinite(hours) || hours <= 0) continue;
+    const areaBand = [100, 250, 500].findIndex(limit => area < limit);
+    const key = JSON.stringify([branch.branch_type_id, branch.heating_kind, hours, areaBand]);
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { branch, count: 1 });
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count)[0]?.branch.id ?? "";
 }
 
 export function fetchLeaderboard(

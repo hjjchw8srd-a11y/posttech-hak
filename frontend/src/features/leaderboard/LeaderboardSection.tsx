@@ -31,6 +31,7 @@ import {
   LEADERBOARD_METRIC_LABELS,
   LEADERBOARD_PAGE_LIMIT,
   pickDefaultMetricForResource,
+  pickTerritoryCohort,
   type LeaderboardDirection,
   type LeaderboardLevel,
   type LeaderboardMetric,
@@ -96,17 +97,6 @@ export function LeaderboardSection({
   const effectiveMetric = availableMetrics.includes(filters.metric)
     ? filters.metric : pickDefaultMetricForResource(selectedResourceType);
 
-  const effectiveCohortBranchId = useMemo(() => {
-    if (filters.cohortBranchId && branches.some((b) => b.id === filters.cohortBranchId)) {
-      return filters.cohortBranchId;
-    }
-    const primaryId = user.branch_ids[0];
-    if (primaryId && branches.some((b) => b.id === primaryId)) {
-      return primaryId;
-    }
-    return branches[0]?.id ?? "";
-  }, [branches, filters.cohortBranchId, user.branch_ids]);
-
   const effectiveRegionId = useMemo(() => {
     if (filters.level === "country") {
       return "";
@@ -139,6 +129,22 @@ export function LeaderboardSection({
       settlementsInRegion.length > 0 &&
       !validSettlementId,
   );
+
+  const territoryBranches = useMemo(() => {
+    if (filters.level === "country") return branches;
+    const settlementIds = new Set(settlementsInRegion
+      .filter(item => filters.level !== "city" || item.id === validSettlementId).map(item => item.id));
+    return branches.filter(branch => !branch.archived_at && settlementIds.has(branch.settlement_id));
+  }, [branches, filters.level, settlementsInRegion, validSettlementId]);
+
+  const effectiveCohortBranchId = useMemo(() => {
+    if (filters.cohortBranchId && territoryBranches.some(branch => branch.id === filters.cohortBranchId)) {
+      return filters.cohortBranchId;
+    }
+    if (filters.level !== "country") return pickTerritoryCohort(territoryBranches);
+    const primaryId = user.branch_ids[0];
+    return territoryBranches.find(branch => branch.id === primaryId)?.id ?? territoryBranches[0]?.id ?? "";
+  }, [filters.cohortBranchId, filters.level, territoryBranches, user.branch_ids]);
 
   const pageLimit = mode === "compact" ? 10 : LEADERBOARD_PAGE_LIMIT;
   const currentPage = mode === "compact" ? 1 : Math.max(1, filters.page);
@@ -304,6 +310,7 @@ export function LeaderboardSection({
               if (levelKey === "country") {
                 onFiltersChange({
                   level: "country",
+                  cohortBranchId: "",
                   regionId: "",
                   settlementId: "",
                   page: 1,
@@ -314,6 +321,7 @@ export function LeaderboardSection({
               if (levelKey === "region") {
                 onFiltersChange({
                   level: "region",
+                  cohortBranchId: "",
                   regionId: nextRegionId,
                   settlementId: "",
                   page: 1,
@@ -327,6 +335,7 @@ export function LeaderboardSection({
                   : nextCities[0]?.id || "";
               onFiltersChange({
                 level: "city",
+                cohortBranchId: "",
                 regionId: nextRegionId,
                 settlementId: nextSettlement,
                 page: 1,
@@ -413,6 +422,7 @@ export function LeaderboardSection({
               onChange={(event) => {
                 onFiltersChange({
                   regionId: event.target.value,
+                  cohortBranchId: "",
                   settlementId: "",
                   page: 1,
                 });
@@ -441,6 +451,7 @@ export function LeaderboardSection({
               onChange={(event) => {
                 onFiltersChange({
                   settlementId: event.target.value,
+                  cohortBranchId: "",
                   page: 1,
                 });
               }}
@@ -476,6 +487,9 @@ export function LeaderboardSection({
         ) : null}
       </div>
 
+      {filters.level !== "country" && effectiveCohortBranchId && !territoryBranches.some(branch => branch.id === filters.cohortBranchId) ? (
+        <p className="meta-note">Автоматически выбрана самая многочисленная группа по характеристикам отделений этой территории. Другую группу можно выбрать в настройках сравнения.</p>
+      ) : null}
       <div className="leaderboard-actions">
         <details className="filter-disclosure comparison-settings">
           <summary className="secondary-button">Настройки сравнения</summary>
@@ -491,7 +505,7 @@ export function LeaderboardSection({
               onFiltersChange({ cohortBranchId: event.target.value, page: 1 });
             }}
           >
-            {branches.map((branch) => (
+            {territoryBranches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.postal_code} · {branch.area_m2} м²
               </option>
@@ -578,6 +592,10 @@ export function LeaderboardSection({
         <div className="alert-box alert-warning" role="status">
           Выберите регион для построения регионального рейтинга.
         </div>
+      ) : territoryBranches.length === 0 ? (
+        <EmptyState title="В выбранной территории нет доступных отделений" description="Выберите другой регион или населённый пункт." />
+      ) : !effectiveCohortBranchId ? (
+        <EmptyState title="Не хватает характеристик для сравнения" description="Проверьте площадь и график работы отделений выбранной территории." />
       ) : leaderboardQuery.isPending ? (
         <LoadingState title="Расчёт рейтинга" description="Загружаем данные сопоставимой группы…" />
       ) : leaderboardQuery.isError ? (

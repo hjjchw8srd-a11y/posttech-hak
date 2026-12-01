@@ -15,6 +15,7 @@ import type {
   SettlementSchema,
 } from "../../features/branches/branchesApi";
 import { LeaderboardPage } from "../../features/leaderboard/LeaderboardPage";
+import { pickTerritoryCohort } from "../../features/leaderboard/leaderboardApi";
 import type {
   LeaderboardSchema,
   MethodologySchema,
@@ -223,6 +224,33 @@ afterAll(() => {
 });
 
 describe("FE-04 LeaderboardPage", () => {
+  it("picks the largest local group with stable ordering and ignores unusable profiles", () => {
+    const rare = { ...BRANCH_COHORT_1, id: "rare", postal_code: "000001", area_m2: "500" };
+    const common = ["250", "300", "499.999"].map((area, index) => ({
+      ...BRANCH_COHORT_1, id: `common-${index}`, postal_code: `17000${index}`, area_m2: area,
+    }));
+    const invalid = { ...rare, id: "invalid", area_m2: "0" };
+    expect(pickTerritoryCohort([rare, ...common, invalid])).toBe("common-0");
+    expect(pickTerritoryCohort([invalid, ...common].reverse())).toBe("common-0");
+    expect(pickTerritoryCohort([invalid])).toBe("");
+    expect(pickTerritoryCohort([])).toBe("");
+  });
+
+  it.each(["region", "city"])("selects a local cohort for %s instead of the owner's foreign branch", async (level) => {
+    const requests: URL[] = [];
+    server.use(...setupCatalogHandlers(),
+      http.get("/api/v1/leaderboard", ({ request }) => {
+        requests.push(new URL(request.url));
+        return HttpResponse.json({ methodology_version: "2", source_revision: 1, is_demo: true,
+          scope_label: "Псковская область", cohort_label: "Группа Пскова", eligible_count: 0,
+          excluded_count: 0, status: "insufficient", rows: [], excluded_reasons: [],
+          my_entry: null, my_entry_reason: null, total: 0, limit: 25, offset: 0 });
+      }));
+    renderRatingApp([`/rating?month=2025-12&level=${level}&region_id=${REGION_PSKOV.id}&settlement_id=${SETTLEMENT_PSKOV.id}&cohort_branch_id=${BRANCH_COHORT_1.id}`]);
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    expect(requests.every(url => url.searchParams.get("cohort_branch_id") === BRANCH_COHORT_2.id)).toBe(true);
+  });
+
   it("preserves backend row order and ranks, resets geography on country and city on region change, supports cohort/direction/pagination, and shows tooltip full score", async () => {
     const requestedUrls: URL[] = [];
 

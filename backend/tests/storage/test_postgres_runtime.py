@@ -665,6 +665,24 @@ def test_postgres_demo_requires_explicit_mode(pg_settings):
         assert len(first["devices"]) == len(second["devices"]) == 2
 
 
+def test_demo_mode_rejects_existing_production_database(pg_settings):
+    import psycopg
+
+    snapshot, _owner = fixture_snapshot()
+    uow = runtime(pg_settings)
+    uow.import_snapshot(snapshot)
+    settings = pg_settings.model_copy(update={"demo_mode": True, "zont_mode": "demo"})
+    with pytest.raises(ConflictError, match="рабочие данные"):
+        create_app(settings)
+    with psycopg.connect(pg_settings.ops_database_dsn.get_secret_value()) as db:
+        assert db.execute("SELECT count(*) FROM ops.devices").fetchone()[0] == 0
+        assert not db.execute("SELECT allow_demo FROM ops.dataset_policy").fetchone()[0]
+    current = uow.read_snapshot()
+    assert not current.is_demo
+    assert current.equipment == snapshot.equipment
+    assert current.branches == snapshot.branches
+
+
 def test_cached_snapshot_observes_auth_revocation_after_ops_failure(pg_settings):
     snapshot, _owner = fixture_snapshot()
     runtime(pg_settings).import_snapshot(snapshot)

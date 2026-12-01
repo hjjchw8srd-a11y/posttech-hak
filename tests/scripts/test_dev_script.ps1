@@ -40,8 +40,10 @@ foreach ($badHost in @('0.0.0.0', '::', '192.168.1.10', 'evil.example', ' ')) {
 
 $tempWorkspace = New-TempWorkspace
 $previousMetadataMode = $env:OPS_METADATA_RUNTIME
+$previousStorageBackend = $env:STORAGE_BACKEND
 try {
     $env:OPS_METADATA_RUNTIME = 'false'
+    $env:STORAGE_BACKEND = $null
     $seedMain = Join-Path $tempWorkspace 'backend\app\seed\dataset.py'
     Set-Content -Path $seedMain -Value '' -Encoding utf8
 
@@ -112,8 +114,41 @@ try {
         param($backendLaunch, $frontendLaunch)
         Assert-True -Condition ($frontendLaunch.Environment.OPS_METADATA_DSN -eq '') -Message 'DSN передаётся только серверу.'
     }
+    $env:OPS_METADATA_RUNTIME = 'false'
+    foreach ($setting in @('STORAGE_BACKEND=postgres', 'STORAGE_BACKEND="postgres"', "STORAGE_BACKEND='postgres'", ' STORAGE_BACKEND = postgres # local')) {
+        Set-Content -LiteralPath (Join-Path $tempWorkspace '.env') -Value $setting -Encoding utf8
+        $capturedSeedCalls.Clear()
+        & $DevScript -BackendPort 18080 -FrontendPort 15173 -RootPath $tempWorkspace -SeedCommandRunner {
+            param($exe, $seedArgs, $backendDir)
+            $capturedSeedCalls.Add($seedArgs)
+        } -StackStarter {
+            param($backendLaunch, $frontendLaunch)
+        }
+        Assert-True -Condition ($capturedSeedCalls.Count -eq 0) -Message "PostgreSQL не должен запускать seed при настройке '$setting'."
+    }
+    Set-Content -LiteralPath (Join-Path $tempWorkspace '.env') -Value 'STORAGE_BACKEND=postgres' -Encoding utf8
+    $env:STORAGE_BACKEND = 'json'
+    $capturedSeedCalls.Clear()
+    & $DevScript -BackendPort 18080 -FrontendPort 15173 -RootPath $tempWorkspace -SeedCommandRunner {
+        param($exe, $seedArgs, $backendDir)
+        $capturedSeedCalls.Add($seedArgs)
+    } -StackStarter {
+        param($backendLaunch, $frontendLaunch)
+    }
+    Assert-True -Condition ($capturedSeedCalls.Count -eq 1) -Message 'Переменная STORAGE_BACKEND=json должна иметь приоритет над .env.'
+    Set-Content -LiteralPath (Join-Path $tempWorkspace '.env') -Value 'STORAGE_BACKEND=json' -Encoding utf8
+    $env:STORAGE_BACKEND = 'postgres'
+    $capturedSeedCalls.Clear()
+    & $DevScript -BackendPort 18080 -FrontendPort 15173 -RootPath $tempWorkspace -SeedCommandRunner {
+        param($exe, $seedArgs, $backendDir)
+        $capturedSeedCalls.Add($seedArgs)
+    } -StackStarter {
+        param($backendLaunch, $frontendLaunch)
+    }
+    Assert-True -Condition ($capturedSeedCalls.Count -eq 0) -Message 'Переменная STORAGE_BACKEND=postgres должна иметь приоритет над .env.'
 } finally {
     $env:OPS_METADATA_RUNTIME = $previousMetadataMode
+    $env:STORAGE_BACKEND = $previousStorageBackend
     $resolvedWorkspace = (Resolve-Path -LiteralPath $tempWorkspace).Path
     $tempBase = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd('\', '/')
     if ($resolvedWorkspace.StartsWith($tempBase + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -and

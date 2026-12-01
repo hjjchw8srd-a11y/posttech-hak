@@ -62,6 +62,19 @@ class PostgresUnitOfWork:
             raise ConflictError(
                 "DEMO_DATABASE", "Эта база содержит демонстрационный набор. Включите DEMO_MODE."
             )
+        if (
+            self.allow_demo
+            and not policy
+            and db.execute(
+                "SELECT EXISTS(SELECT 1 FROM ops.employees) "
+                "OR EXISTS(SELECT 1 FROM ops.branches)"
+            ).fetchone()[0]
+        ):
+            raise ConflictError(
+                "PRODUCTION_DATABASE",
+                "Эта база содержит рабочие данные. Отключите DEMO_MODE "
+                "либо используйте отдельную демонстрационную базу.",
+            )
         head = db.execute(
             "SELECT schema_version,revision,seed_version,methodology_version,generated_at,is_demo "
             "FROM ops.state_head WHERE singleton"

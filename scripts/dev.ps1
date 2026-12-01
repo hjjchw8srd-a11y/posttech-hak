@@ -146,9 +146,14 @@ try {
     $seedArgs = @('-m', 'app.seed.dataset')
     $usePostgresMetadata = $env:OPS_METADATA_RUNTIME -match '^(true|1|yes|on|y|t)$'
     $configPath = Join-Path $ProjectRoot '.env'
-    $usePostgres = -not $customData -and ($env:STORAGE_BACKEND -eq 'postgres' -or
-        ((Test-Path -LiteralPath $configPath) -and
-            (Select-String -LiteralPath $configPath -Pattern '^STORAGE_BACKEND=postgres\s*$' -Quiet)))
+    $storageBackend = $env:STORAGE_BACKEND
+    if ([string]::IsNullOrWhiteSpace($storageBackend) -and (Test-Path -LiteralPath $configPath)) {
+        $storageSetting = Select-String -LiteralPath $configPath -CaseSensitive -Pattern '^\s*(?:export\s+)?STORAGE_BACKEND\s*=\s*(?<quote>[''"]?)(?<backend>postgres|json|auto)\k<quote>\s*(?:#.*)?$' | Select-Object -Last 1
+        if ($null -ne $storageSetting) {
+            $storageBackend = $storageSetting.Matches[0].Groups['backend'].Value
+        }
+    }
+    $usePostgres = -not $customData -and $storageBackend -eq 'postgres'
 
     if ($usePostgresMetadata -and (-not (Test-Path $datasetIndex))) {
         throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'

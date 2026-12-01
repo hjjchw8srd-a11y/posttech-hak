@@ -19,6 +19,7 @@ const SECTION_ICONS = {
   readings: Activity,
   maintenance: Wrench,
   engineering: Stethoscope,
+  monitoring: Activity,
   requests: ClipboardList,
   analytics: BarChart3,
   rating: Trophy,

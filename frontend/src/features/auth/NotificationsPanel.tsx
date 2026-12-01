@@ -164,6 +164,10 @@ export function NotificationsPanel({ user, isOpen, onToggle, onClose }: Notifica
               <StatusBadge tone={incident.severity === "critical" ? "danger" : "warning"}>Оборудование</StatusBadge>
               <Link className="text-action" to={telemetryLink(incident)} onClick={onClose}>{incident.title}</Link>
               <p>{incident.equipment}{incident.simulated && " · Демо"}</p>
+              {incident.detail && <><p>ОПС {incident.postal_code} · {incident.address}</p>
+                <p>{incident.detail.recommendation}</p>
+                <small>{formatRuDate(incident.opened_at)}</small>
+                {incident.request_id && <Link className="text-action" to={`${user.role_code === "engineer" ? "/work-orders" : "/maintenance/work"}/${incident.request_id}`} onClick={onClose}>Рабочая заявка</Link>}</>}
               <button type="button" className="secondary-button" disabled={readIncident.isPending}
                 onClick={() => readIncident.mutate(incident.id)}>Ознакомился</button>
             </div>

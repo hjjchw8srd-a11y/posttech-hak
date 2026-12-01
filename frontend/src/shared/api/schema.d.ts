@@ -1618,6 +1618,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["monitoringOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidents */
+        get: operations["monitoringIncidents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/devices/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["monitoringHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync */
+        post: operations["syncMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze */
+        post: operations["analyzeMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo */
+        post: operations["demoMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connection */
+        post: operations["checkZontConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitoring/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind */
+        post: operations["bindZontDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3338,6 +3474,11 @@ export interface components {
             actual_cost_rub?: string | null;
             /** Installed Equipment Id */
             installed_equipment_id?: string | null;
+            /**
+             * Monitoring Simulated
+             * @default false
+             */
+            monitoring_simulated: boolean;
         };
         /** RequestEvent */
         RequestEvent: {
@@ -4078,6 +4219,17 @@ export interface components {
              * @default []
              */
             evidence: components["schemas"]["BoilerEvent"][];
+            detail?: components["schemas"]["FindingDetail"] | null;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
         };
         /** InspectionInput */
         "InspectionInput-Input": {
@@ -5152,6 +5304,321 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** FindingDetail */
+        FindingDetail: {
+            /** Metric */
+            metric: string;
+            /** Actual */
+            actual?: number | null;
+            /** Expected */
+            expected?: number | null;
+            /** Lower */
+            lower?: number | null;
+            /** Upper */
+            upper?: number | null;
+            /** Deviation Pct */
+            deviation_pct?: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Possible Cause */
+            possible_cause: string;
+            /** Recommendation */
+            recommendation: string;
+            /**
+             * Method
+             * @default Правило оборудования
+             */
+            method: string;
+            /**
+             * Analysis At
+             * Format: date-time
+             */
+            analysis_at: string;
+        };
+        /** MonitorDeviceView */
+        MonitorDeviceView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Postal Code */
+            postal_code: string;
+            /** Address */
+            address: string;
+            /** Region */
+            region: string;
+            /** City */
+            city: string;
+            /** Name */
+            name: string;
+            /** Equipment Type */
+            equipment_type: string;
+            /** Remote Id */
+            remote_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "zont" | "demo";
+            /** Simulated */
+            simulated: boolean;
+            /** Capabilities */
+            capabilities: string[];
+            /**
+             * Connection
+             * @enum {string}
+             */
+            connection: "connected" | "offline" | "unknown" | "api_error";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "normal" | "warning" | "critical" | "unknown";
+            /** Last Sync */
+            last_sync: string | null;
+            /** Last Reading */
+            last_reading: string | null;
+            /** Last Analysis */
+            last_analysis: string | null;
+            /** Active Problems */
+            active_problems: number;
+            /** Current */
+            current: components["schemas"]["Observation"][];
+            rules: components["schemas"]["MonitorRules"];
+        };
+        /** MonitorRules */
+        MonitorRules: {
+            /**
+             * Room Min
+             * @default 18
+             */
+            room_min: number;
+            /**
+             * Room Max
+             * @default 28
+             */
+            room_max: number;
+            /**
+             * Supply Max
+             * @default 85
+             */
+            supply_max: number;
+            /**
+             * Target Tolerance
+             * @default 5
+             */
+            target_tolerance: number;
+            /**
+             * Jump C
+             * @default 12
+             */
+            jump_c: number;
+            /**
+             * Heating Hours
+             * @default 20
+             */
+            heating_hours: number;
+            /**
+             * Warning Pct
+             * @default 20
+             */
+            warning_pct: number;
+            /**
+             * Critical Pct
+             * @default 40
+             */
+            critical_pct: number;
+            /**
+             * Stale Seconds
+             * @default 2700
+             */
+            stale_seconds: number;
+        };
+        /** Observation */
+        Observation: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "room_c" | "outside_c" | "supply_c" | "return_c" | "target_c" | "voltage" | "boiler_error" | "burner_running" | "heating_active" | "gas_total" | "temperature";
+            /**
+             * Channel
+             * @default
+             */
+            channel: string;
+            /** Value */
+            value?: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Quality
+             * @default good
+             * @enum {string}
+             */
+            quality: "good" | "missing" | "invalid";
+        };
+        /** DeviceBinding */
+        DeviceBinding: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Remote Id */
+            remote_id: number;
+            rules?: components["schemas"]["MonitorRules"];
+        };
+        /** ConnectionCheck */
+        ConnectionCheck: {
+            /** Connected */
+            connected: boolean;
+            /** Devices */
+            devices: components["schemas"]["RemoteDevice"][];
+            /** Message */
+            message: string;
+        };
+        /** RemoteDevice */
+        RemoteDevice: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Capabilities */
+            capabilities: string[];
+        };
+        /** MonitorOverview */
+        MonitorOverview: {
+            /** Devices */
+            devices: components["schemas"]["MonitorDeviceView"][];
+            /** Statistics */
+            statistics: {
+                [key: string]: number;
+            };
+            /** Runs */
+            runs: components["schemas"]["MonitorRun"][];
+            /** Demo Enabled */
+            demo_enabled: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "demo" | "real";
+            /** Sync Seconds */
+            sync_seconds: number;
+            /** Analysis Seconds */
+            analysis_seconds: number;
+        };
+        /** MonitorRun */
+        MonitorRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Device Count
+             * @default 0
+             */
+            device_count: number;
+        };
+        /** DemoCommand */
+        DemoCommand: {
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "normal" | "gas" | "cold" | "offline" | "restore" | "reset";
+            /** Branch Id */
+            branch_id?: string | null;
+        };
+        /** MonitorHistory */
+        MonitorHistory: {
+            device: components["schemas"]["MonitorDeviceView"];
+            /** Readings */
+            readings: components["schemas"]["Observation"][];
+            /** Analysis */
+            analysis: components["schemas"]["FindingDetail"][];
+            /** Chart */
+            chart?: components["schemas"]["MonitorChartPoint"][];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** MonitorChartPoint */
+        MonitorChartPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Metric */
+            metric: string;
+            /**
+             * Channel
+             * @default
+             */
+            channel: string;
+            /** Actual */
+            actual: number | null;
+            /** Expected */
+            expected?: number | null;
+            /** Lower */
+            lower?: number | null;
+            /** Upper */
+            upper?: number | null;
+            /** Unit */
+            unit: string;
+            /**
+             * Anomaly
+             * @default false
+             */
+            anomaly: boolean;
         };
     };
     responses: never;
@@ -22303,6 +22770,538 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceSummaryDTO"];
+                };
+            };
+        };
+    };
+    monitoringOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorOverview"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    monitoringIncidents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetryNotices"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    monitoringHistory: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorHistory"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    syncMonitoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorOverview"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analyzeMonitoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorOverview"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    demoMonitoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorOverview"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkZontConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionCheck"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    bindZontDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceBinding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorDeviceView"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ошибка запроса или прав доступа */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

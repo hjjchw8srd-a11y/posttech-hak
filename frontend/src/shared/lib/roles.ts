@@ -10,6 +10,7 @@ export type AppSectionKey =
   | "requests"
   | "maintenance"
   | "engineering"
+  | "monitoring"
   | "analytics"
   | "rating"
   | "reports"
@@ -42,12 +43,13 @@ const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   "rating",
   "requests",
   "engineering",
+  "monitoring",
   "admin",
 ]);
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
   employee: STANDARD_USER_SECTIONS,
-  engineer: new Set<AppSectionKey>(["overview", "branches", "requests", "maintenance", "engineering"]),
+  engineer: new Set<AppSectionKey>(["overview", "branches", "requests", "maintenance", "engineering", "monitoring"]),
   network_owner: ADMIN_SECTIONS,
 };
 
@@ -87,6 +89,12 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     path: "/engineering",
     label: "Техническое состояние",
     description: "Диагностика, мониторинг оборудования и планы улучшений ОПС.",
+  },
+  {
+    key: "monitoring",
+    path: "/monitoring",
+    label: "Мониторинг оборудования",
+    description: "Телеметрия ZONT, аномалии и связанные рабочие заявки.",
   },
   {
     key: "analytics",

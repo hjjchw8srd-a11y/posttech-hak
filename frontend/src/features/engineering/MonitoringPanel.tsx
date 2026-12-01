@@ -94,6 +94,7 @@ export function MonitoringPanel({ branchId, month, data, resource, highlighted, 
   return <div className="eng-stack">
     <section className="surface-card eng-card">
       <div className="eng-section-heading"><h2 className="card-title">Мониторинг оборудования</h2>
+        <Link className="text-action" to="/monitoring">Открыть мониторинг ZONT и центр аномалий</Link>
         {month !== currentMonth() && <button className="secondary-button" type="button" onClick={onLive}>Текущий месяц</button>}
       </div>
       {resource && <p className="page-subtitle">Проверка за {month} · {RESOURCE_NAMES[resource]}.

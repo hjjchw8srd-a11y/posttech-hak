@@ -1,0 +1,30 @@
+.zont-page { display: grid; gap: 20px; }
+.zont-eyebrow { display: flex; align-items: center; gap: 8px; color: #587183; font-size: 13px; margin: 0 0 8px; }
+.zont-statistics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.zont-stat { padding: 18px; display: grid; gap: 10px; }
+.zont-stat span { color: #587183; font-size: 13px; }
+.zont-stat strong { font-size: 28px; color: #123f5a; }
+.zont-workspace { display: grid; grid-template-columns: minmax(290px, .85fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+.zont-filters { display: grid; gap: 10px; margin: 14px 0; }
+.zont-checkbox { display: flex; gap: 8px; align-items: center; min-height: 32px; font-size: 14px; }
+.zont-device-list { display: grid; gap: 10px; }
+.zont-device { display: grid; gap: 8px; text-align: left; border: 1px solid #d6e2e9; border-radius: 12px; background: #fafcfb; padding: 16px; color: inherit; cursor: pointer; width: 100%; }
+.zont-device:hover, .zont-device-selected { border-color: #397997; background: #edf5f8; }
+.zont-device:focus-visible { outline: 3px solid #397997; outline-offset: 3px; }
+.zont-device .eng-section-heading { flex-wrap: wrap; }
+.zont-device small { color: #586f80; }
+.zont-choose { display: grid; justify-items: start; gap: 12px; min-height: 250px; align-content: center; }
+.zont-current { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.zont-current > div { display: grid; gap: 6px; background: #f3f7f8; border-radius: 10px; padding: 12px; overflow-wrap: anywhere; }
+.zont-current small { color: #586f80; font-size: 12px; }
+.zont-current strong { font-size: 20px; }
+.zont-chart { min-width: 0; width: 100%; margin-top: 16px; }
+.zont-incidents { display: grid; gap: 14px; }
+.zont-incident { padding: 18px; border: 1px solid #d6e2e9; border-left: 4px solid #b17832; border-radius: 10px; overflow-wrap: anywhere; }
+.zont-incident h3 { margin: 0; font-size: 16px; }
+.zont-incident p { margin: 12px 0; }
+.zont-incident small { display: block; color: #586f80; margin: 10px 0; }
+.zont-highlight { outline: 2px solid #397997; outline-offset: 3px; }
+.zont-page .action-button { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 1150px) { .zont-statistics { grid-template-columns: repeat(3, minmax(0, 1fr)); } .zont-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .zont-page { gap: 14px; } .zont-statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .zont-stat { padding: 12px; } .zont-current { grid-template-columns: 1fr; } .zont-incident { padding: 12px; } }

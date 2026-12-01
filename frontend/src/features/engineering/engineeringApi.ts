@@ -76,6 +76,7 @@ export function currentMonth(date = new Date(), timeZone = "Europe/Moscow") {
 }
 
 export function telemetryLink(incident: Incident) {
+  if (incident.detail) return `/monitoring?device=${incident.device_id}&incident=${incident.id}`;
   const search = new URLSearchParams({
     tab: "monitor", incident: incident.id, observedAt: incident.opened_at,
   });

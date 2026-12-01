@@ -20,6 +20,9 @@ import { AppShell } from "./shell";
 const EngineeringPage = lazy(async () => ({
   default: (await import("../features/engineering/EngineeringPage")).EngineeringPage,
 }));
+const ZontMonitoringPage = lazy(async () => ({
+  default: (await import("../features/engineering/ZontMonitoringPage")).ZontMonitoringPage,
+}));
 
 export type AppPageSlots = Partial<Record<AppSectionKey | "branchDetail", ReactNode>>;
 
@@ -35,6 +38,11 @@ const FEATURE_CHILD_ROUTES: RouteObject[] = [
   ...resourcesRouteObjects,
   ...maintenanceRouteObjects,
   ...serviceRequestRoutes,
+  { path: "monitoring", element: <RequireSection section="monitoring">
+    <Suspense fallback={<LoadingState title="Открываем мониторинг оборудования" />}>
+      <ZontMonitoringPage />
+    </Suspense>
+  </RequireSection> },
   ...["engineering", "engineering/:branchId"].map(path => ({
     path, element: <RequireSection section="engineering">
       <Suspense fallback={<LoadingState title="Открываем техническое состояние" />}>

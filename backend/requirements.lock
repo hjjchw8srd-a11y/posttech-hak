@@ -28,6 +28,8 @@ pathable==0.6.0
 pillow==12.3.0
 pluggy==1.7.0
 portalocker==3.2.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
 pycparser==3.12
 pydantic==2.14.4
 pydantic-settings==2.16.3

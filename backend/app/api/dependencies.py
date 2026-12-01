@@ -37,7 +37,9 @@ def get_uow(
     if configured is not None:
         return configured
     assert settings.state_file is not None
-    return JsonUnitOfWork(settings.state_file, clock=clock)
+    from app.api.composition import storage_for
+
+    return storage_for(settings, clock)
 
 
 def get_login_limiter(

@@ -461,9 +461,8 @@ class BoilerTelemetryStore:
                 db.execute(
                     """INSERT INTO daily
                        SELECT device_id, CAST(bucket / ? AS INTEGER), SUM(good), SUM(maintenance)
-                       FROM slots WHERE bucket < ? GROUP BY device_id, CAST(bucket / ? AS
-                        INTEGER)""",
-                    (DAY, cutoff, DAY),
+                       FROM slots WHERE bucket < ? GROUP BY 1,2""",
+                    (DAY, cutoff),
                 )
                 db.execute("DELETE FROM slots WHERE bucket < ?", (cutoff,))
                 db.execute("DELETE FROM samples WHERE observed < ?", (cutoff,))

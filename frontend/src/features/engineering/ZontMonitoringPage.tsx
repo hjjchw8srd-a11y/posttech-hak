@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowRight, Cable, PanelsTopLeft, RefreshCw, ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   CartesianGrid, Legend, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -55,6 +55,8 @@ export function ZontMonitoringPage() {
   const [kind, setKind] = useState("");
   const [anomalous, setAnomalous] = useState(false);
   const [demoBranch, setDemoBranch] = useState("");
+  const [branchSearch, setBranchSearch] = useState("");
+  const branchQuery = useDeferredValue(branchSearch.trim());
   const equipmentRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const scope = { userId: user!.id, scopeRevision: user!.version };
@@ -65,23 +67,24 @@ export function ZontMonitoringPage() {
   const notices = useQuery({ queryKey: key("zont-incidents"),
     queryFn: ({ signal }) => client.request<TelemetryNotices>({ method: "GET", path: "/monitoring/incidents", signal }),
     refetchInterval: 10000 });
-  const branches = useQuery({ queryKey: key("engineering-branches-monitoring"),
-    queryFn: ({ signal }) => client.request<Schemas["EngineeringBranchList"]>({ method: "GET", path: "/engineering/branches", query: { limit: 50 }, signal }) });
+  const branches = useQuery({ queryKey: scopedQueryKey(scope, "engineering-branches-monitoring", branchQuery),
+    queryFn: ({ signal }) => client.request<Schemas["EngineeringBranchList"]>({ method: "GET", path: "/engineering/branches", query: { limit: 50, q: branchQuery }, signal }) });
+  const selected = params.get("device") ?? "";
+  const picked = overview.data?.devices.find(d => d.id === selected);
+  const currentBranchDevice = picked ?? overview.data?.devices[0];
   const refresh = () => {
     void cache.invalidateQueries({ predicate: item => item.queryKey[0] === user!.id });
   };
   const command = useMutation({
     mutationFn: ({ path, scenario }: { path: string; scenario?: Scenario }) => client.request<Overview>({
       method: "POST", path: `/monitoring/${path}`,
-      body: scenario ? { scenario, branch_id: demoBranch || undefined } : undefined,
+      body: scenario ? { scenario, branch_id: demoBranch || currentBranchDevice?.branch_id } : undefined,
     }),
     onSuccess: data => { cache.setQueryData(key("zont-monitoring"), data); refresh(); },
   });
   const read = useMutation({ mutationFn: (id: string) => client.request<Incident>({ method: "POST", path: `/telemetry/incidents/${id}/read` }), onSuccess: refresh });
-  const selected = params.get("device") ?? "";
-  const picked = overview.data?.devices.find(d => d.id === selected);
   const devices = (overview.data?.devices ?? []).filter(d =>
-    `${d.postal_code} ${d.name}`.toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))
+    `${d.postal_code} ${d.name} ${d.city} ${d.address}`.toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))
     && (!status || d.status === status) && (!kind || d.equipment_type === kind)
     && (!anomalous || d.active_problems > 0));
   const incidentItems = (notices.data?.items ?? []).filter(i => !selected || i.device_id === selected);
@@ -146,12 +149,19 @@ export function ZontMonitoringPage() {
       {data.demo_enabled && <details className="eng-details" open>
         <summary>Панель демонстрации</summary>
         <p className="eng-info">Синтетическая телеметрия проходит общий анализ. Один шаг может переводить демонстрационные часы на следующие сутки. Данные физических устройств не изменяются.</p>
+        <label className="field-group"><span className="field-label">Найти ОПС для ZONT</span>
+          <input className="field-input" type="search" maxLength={120} value={branchSearch}
+            placeholder="Город, адрес или почтовый индекс" onChange={e => { setBranchSearch(e.target.value); setDemoBranch(""); }} />
+        </label>
+        {branches.isFetching && <p role="status" className="meta-note">Ищем доступные отделения…</p>}
+        {branches.isError && <ErrorState error={branches.error} onRetry={() => void branches.refetch()} />}
+        {branches.data && <p className="meta-note">Найдено ОПС: {branches.data.total}. {branches.data.total > 50 ? "Уточните город, адрес или индекс, чтобы сузить выбор." : "Выберите отделение для подключения демонстрационного оборудования."}</p>}
         <label className="field-group"><span className="field-label">Демонстрационное ОПС</span>
           <SelectField value={demoBranch} onChange={e => setDemoBranch(e.target.value)} aria-label="Демонстрационное ОПС">
-            <option value="">Первое доступное демонстрационное отделение</option>
+            <option value="">{currentBranchDevice ? `Подключённое ОПС ${currentBranchDevice.postal_code}` : "Первое доступное демонстрационное отделение"}</option>
             {branches.data?.items.map(b => <option key={b.id} value={b.id}>{b.postal_code} · {b.address}</option>)}
           </SelectField></label>
-        <div className="button-row">{DEMO.map(([scenario, label]) => <button className="secondary-button" key={scenario} type="button" disabled={command.isPending}
+        <div className="button-row">{DEMO.map(([scenario, label]) => <button className="secondary-button" key={scenario} type="button" disabled={command.isPending || Boolean(branchQuery && !demoBranch)}
           onClick={() => command.mutate({ path: "demo", scenario })}>{label}</button>)}</div>
       </details>}
       {command.isPending && <p role="status" className="meta-note">Получаем показания и проверяем оборудование…</p>}
@@ -252,8 +262,10 @@ function ZontConnection({ onChange }: { onChange: () => void }) {
   const [branch, setBranch] = useState("");
   const [equipment, setEquipment] = useState("");
   const [remote, setRemote] = useState("");
-  const branches = useQuery({ queryKey: scopedQueryKey(scope, "zont-binding-branches"),
-    queryFn: ({ signal }) => client.request<Schemas["EngineeringBranchList"]>({ method: "GET", path: "/engineering/branches", query: { limit: 50 }, signal }) });
+  const [branchSearch, setBranchSearch] = useState("");
+  const branchQuery = useDeferredValue(branchSearch.trim());
+  const branches = useQuery({ queryKey: scopedQueryKey(scope, "zont-binding-branches", branchQuery),
+    queryFn: ({ signal }) => client.request<Schemas["EngineeringBranchList"]>({ method: "GET", path: "/engineering/branches", query: { limit: 50, q: branchQuery }, signal }) });
   const equipmentList = useQuery({ queryKey: scopedQueryKey(scope, "zont-binding-equipment", branch), enabled: Boolean(branch),
     queryFn: ({ signal }) => client.request<Schemas["EquipmentList"]>({ method: "GET", path: "/equipment", query: { branch_id: branch, limit: 100 }, signal }) });
   const check = useMutation({ mutationFn: () => client.request<Schemas["ConnectionCheck"]>({ method: "POST", path: "/monitoring/connection" }) });
@@ -263,6 +275,7 @@ function ZontConnection({ onChange }: { onChange: () => void }) {
     <button type="button" className="secondary-button" disabled={check.isPending} onClick={() => check.mutate()}>Проверить подключение и доступные устройства</button>
     {check.isError && <ErrorState error={check.error} />}{check.data && <p role="status">{check.data.message}</p>}
     {check.data?.connected && <form className="eng-form" onSubmit={e => { e.preventDefault(); bind.mutate(); }}>
+      <label className="field-group"><span className="field-label">Найти своё ОПС</span><input className="field-input" type="search" maxLength={120} value={branchSearch} placeholder="Город, адрес или индекс" onChange={e => { setBranchSearch(e.target.value); setBranch(""); setEquipment(""); }} /></label>
       <label className="field-group"><span className="field-label">Устройство ZONT</span><SelectField aria-label="Устройство ZONT" value={remote} onChange={e => setRemote(e.target.value)} required><option value="">Выберите устройство</option>{check.data.devices.map(d => <option key={d.id} value={d.id}>{d.name} · {d.id}</option>)}</SelectField></label>
       <label className="field-group"><span className="field-label">Своё отделение</span><SelectField value={branch} onChange={e => { setBranch(e.target.value); setEquipment(""); }} required><option value="">Выберите ОПС</option>{branches.data?.items.map(b => <option key={b.id} value={b.id}>{b.postal_code} · {b.address}</option>)}</SelectField></label>
       <label className="field-group"><span className="field-label">Оборудование из паспорта</span><SelectField value={equipment} onChange={e => setEquipment(e.target.value)} required disabled={!branch}><option value="">Выберите оборудование</option>{equipmentList.data?.items.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</SelectField></label>

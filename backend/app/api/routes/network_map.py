@@ -11,6 +11,7 @@ from app.schemas.network_map import MapNode, MapResponse, MapStatus
 from app.services.auth import AuthenticatedContext
 from app.services.network_map import NetworkMapService
 from app.storage.json_uow import JsonUnitOfWork
+from app.storage.postgres_telemetry import telemetry_store
 
 router = APIRouter(prefix="/api/v1/network-map", tags=["Карта сети"])
 Auth = Annotated[AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))]
@@ -27,6 +28,7 @@ def service(
         request.app.state.network_map = NetworkMapService(
             uow, settings.data_dir, settings.state_file.with_suffix(".telemetry.sqlite3"),
             settings.demo_mode and settings.zont_mode == "demo", settings.zont_mode,
+            telemetry_store=telemetry_store(settings),
         )
     return request.app.state.network_map
 

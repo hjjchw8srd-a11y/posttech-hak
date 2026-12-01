@@ -354,7 +354,11 @@ def electricity_expectation(
         return result
     assert settings.state_file is not None
     as_of = now.astimezone(resolve_timezone(branch.timezone)).date().isoformat()
-    calculated_on = record_expectation(settings.state_file, branch.id, result, as_of)
+    calculated_on = record_expectation(
+        settings.state_file, branch.id, result, as_of,
+        ops_dsn=settings.ops_database_dsn.get_secret_value()
+        if settings.storage_backend == "postgres" else None,
+    )
     return result.model_copy(update={"calculated_on": calculated_on})
 
 

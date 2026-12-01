@@ -16,7 +16,7 @@ from app.schemas.analytics import BenefitDTO
 def test_dataset_actual_benefit_filters_only_demo_resource(monkeypatch, use_demo, expected):
     branch_id = uuid4()
     scope = SimpleNamespace(allows_branch_id=lambda value: value == branch_id)
-    auth = SimpleNamespace(scope=scope)
+    auth = SimpleNamespace(scope=scope, snapshot=SimpleNamespace(is_demo=True))
     base = SimpleNamespace(branch_codes={branch_id: "OPS-0057"})
     clock = SimpleNamespace(now=lambda: datetime(2026, 11, 30, tzinfo=UTC))
     common = dict(

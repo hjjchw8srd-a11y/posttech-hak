@@ -31,13 +31,13 @@ from app.schemas.zont import (
 from app.services.service_requests import ServiceRequestsService
 from app.services.zont_provider import DemoProvider, ZontError, ZontProvider
 from app.storage.boiler_telemetry import when
-from app.storage.zont_monitoring import MonitoringStore
+from app.storage.postgres_telemetry import telemetry_store
 
 
 class MonitoringService:
     def __init__(self, settings, uow, clock, provider=None):
         self.settings, self.uow, self.clock = settings, uow, clock
-        self.store = MonitoringStore(settings.state_file.with_suffix(".telemetry.sqlite3"))
+        self.store = telemetry_store(settings)
         self.store.initialize()
         self.real = provider or ZontProvider(settings)
         self.demo = DemoProvider()
@@ -893,6 +893,12 @@ class MonitoringService:
                 )
 
     def ensure_demo(self, branch, scope, snapshot):
+        with self.store.connection() as db:
+            existing = [row["id"] for row in self.store.devices(db)
+                        if row["branch_id"] == str(branch.id) and row["source"] == "demo"
+                        and row["simulated"]]
+        if len(existing) >= 2:
+            return existing
         now = self.clock.now()
         start = now.astimezone(resolve_timezone(branch.timezone)).replace(
             hour=0, minute=0, second=0, microsecond=0

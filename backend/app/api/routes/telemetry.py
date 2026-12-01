@@ -27,6 +27,7 @@ from app.services.auth import SlidingWindowRateLimiter
 from app.services.service_requests import ServiceRequestsService, request_dto
 from app.services.technical_condition import engineering_branch, engineering_scope, equipment_for
 from app.storage.boiler_telemetry import BoilerTelemetryStore
+from app.storage.postgres_telemetry import telemetry_store
 
 INGRESS_PATH = "/api/v1/telemetry/events"
 router = APIRouter(prefix="/api/v1/telemetry", tags=["Мониторинг оборудования"])
@@ -35,11 +36,7 @@ AppSettings = Annotated[Settings, Depends(get_app_settings)]
 
 
 def store_for(settings: Settings) -> BoilerTelemetryStore:
-    return BoilerTelemetryStore(
-        settings.state_file.with_suffix(".telemetry.sqlite3"),
-        include_simulated=settings.demo_mode and settings.zont_mode == "demo",
-        monitor_mode=settings.zont_mode,
-    )
+    return telemetry_store(settings)
 
 
 def equipment_scope(snapshot, scope, branch_id=None, equipment_id=None):

@@ -322,6 +322,8 @@ def forecast_for_month(
         settings.state_file.with_suffix(".forecasts.sqlite3"),
         key,
         predict,
+        ops_dsn=settings.ops_database_dsn.get_secret_value()
+        if settings.storage_backend == "postgres" else None,
     )
     if result.quantity is None:
         return result
@@ -457,7 +459,24 @@ def cached_prediction(
     path: Path,
     key: str,
     predict: Callable[[], ReceiptForecastDTO],
+    *, ops_dsn: str | None = None,
 ) -> ReceiptForecastDTO:
+    if ops_dsn:
+        from app.storage.relational import connection
+
+        with connection(ops_dsn) as database:
+            previous = database.execute("SELECT response FROM ops.forecast_cache WHERE key=%s",
+                                        (key,)).fetchone()
+        if previous:
+            return ReceiptForecastDTO.model_validate_json(previous[0])
+        result = predict()
+        if result.quantity is not None or result.reason == "features_unavailable":
+            with connection(ops_dsn) as database:
+                database.execute(
+                    "INSERT INTO ops.forecast_cache VALUES(%s,%s) ON CONFLICT DO NOTHING",
+                    (key, result.model_dump_json()),
+                )
+        return result
     with CACHE_LOCKS[int(key[:2], 16) % len(CACHE_LOCKS)], closing(connect(path)) as database:
         database.execute(
             "CREATE TABLE IF NOT EXISTS forecast (key TEXT PRIMARY KEY, response TEXT NOT NULL)"
@@ -481,6 +500,7 @@ def record_expectation(
     branch_id: UUID,
     result: ElectricityExpectationDTO,
     calculated_on: str,
+    *, ops_dsn: str | None = None,
 ) -> str:
     data = result.model_dump_json(
         exclude={
@@ -489,6 +509,16 @@ def record_expectation(
         },
     )
     key = sha256(f"{branch_id}:{data}".encode()).hexdigest()
+    if ops_dsn:
+        from app.storage.relational import connection
+
+        with connection(ops_dsn) as database:
+            database.execute(
+                "INSERT INTO ops.expectation_cache VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                (key, branch_id, calculated_on, data),
+            )
+            return database.execute("SELECT calculated_on FROM ops.expectation_cache WHERE key=%s",
+                                    (key,)).fetchone()[0]
     path = state_file.with_suffix(".forecasts.sqlite3")
     with closing(connect(path)) as database, database:
         database.execute(

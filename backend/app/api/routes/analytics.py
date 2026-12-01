@@ -135,6 +135,8 @@ def get_benefit(
     mode: Literal["actual", "forecast"] = "actual",
     fraction_pct: Annotated[int, Query(ge=0, le=100)] = 100,
 ) -> BenefitListDTO:
+    if demo_branch is not None and not auth.snapshot.is_demo:
+        raise NotFoundError("NOT_FOUND", "Демонстрационный набор недоступен в рабочем режиме.")
     filter_resource = demo_branch is not None
     if (branch_id is None) == (demo_branch is None):
         raise ValidationDomainError("INVALID_BENEFIT_BRANCH", "Укажите одно отделение.")

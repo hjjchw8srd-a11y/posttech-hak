@@ -23,7 +23,9 @@ def prepare_demo():
         raise RuntimeError("Каталог уже содержит посторонний снимок. Демонстрация его не изменяет.")
     execute_seed(state_file=state)
     marker.touch()
-    settings = Settings(test_data_dir=directory, ops_metadata_runtime=False)
+    settings = Settings(_env_file=None, test_data_dir=directory, ops_metadata_runtime=False,
+                        storage_backend="json", demo_mode=True, zont_mode="demo",
+                        auth_database_dsn=None, ops_database_dsn=None)
     uow = storage_for(settings, SystemClock())
     if settings.auth_database_dsn:
         uow.migrate_credentials()

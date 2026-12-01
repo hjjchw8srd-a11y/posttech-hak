@@ -109,7 +109,8 @@ def node_bounds(rows):
 
 
 class NetworkMapService:
-    def __init__(self, uow, data_dir: Path, telemetry_path=None, demo_enabled=True, mode="demo"):
+    def __init__(self, uow, data_dir: Path, telemetry_path=None, demo_enabled=True, mode="demo",
+                 telemetry_store=None):
         self.uow = uow
         self.coordinate_path = data_dir / "branch-coordinates.json"
         self.cache = {}
@@ -117,6 +118,7 @@ class NetworkMapService:
         self.telemetry_path = telemetry_path or data_dir / "demo-state.telemetry.sqlite3"
         self.demo_enabled = demo_enabled
         self.monitoring_mode = mode
+        self.telemetry_store = telemetry_store or BoilerTelemetryStore(self.telemetry_path)
 
     def default_month(self, auth, now):
         scope = map_scope(auth)
@@ -167,9 +169,9 @@ class NetworkMapService:
         ]
         ids = {b.id for b in branches}
         live = defaultdict(list)
-        with BoilerTelemetryStore(self.telemetry_path).connection() as db:
+        with self.telemetry_store.connection() as db:
             if db is not None:
-                rows = BoilerTelemetryStore(self.telemetry_path).incident_rows(
+                rows = self.telemetry_store.incident_rows(
                     db, "WHERE i.recovered IS NULL"
                 )
                 for incident in rows:

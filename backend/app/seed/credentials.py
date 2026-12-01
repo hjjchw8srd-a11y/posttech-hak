@@ -1,5 +1,3 @@
-"""Set up or recover an existing network owner's account from the local console."""
-
 import argparse
 import warnings
 from dataclasses import replace
@@ -69,11 +67,14 @@ def main() -> None:
     if args.data_dir is not None:
         settings = Settings(
             _env_file=None, data_dir=args.data_dir, test_data_dir=args.data_dir,
-            ops_metadata_runtime=False,
+            ops_metadata_runtime=False, storage_backend="json", demo_mode=True,
+            auth_database_dsn=None, ops_database_dsn=None,
         )
     else:
         settings = Settings()
-    if settings.state_file is None or not settings.state_file.is_file():
+    if settings.storage_backend != "postgres" and (
+        settings.state_file is None or not settings.state_file.is_file()
+    ):
         parser.exit(1, "Сначала подготовьте снимок приложения.\n")
 
     uow = storage_for(settings, SystemClock())

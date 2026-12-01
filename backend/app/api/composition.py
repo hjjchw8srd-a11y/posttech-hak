@@ -29,6 +29,7 @@ from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION,
 from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 from app.storage.postgres_credentials import PostgresCredentialStore
+from app.storage.postgres_uow import PostgresUnitOfWork
 
 API_V1_ROUTERS = (
     zont_router,
@@ -53,6 +54,12 @@ API_V1_ROUTERS = (
 
 
 def storage_for(settings: Settings, clock: Clock) -> JsonUnitOfWork:
+    if settings.storage_backend == "postgres":
+        return PostgresUnitOfWork(
+            settings.auth_database_dsn.get_secret_value(),
+            settings.ops_database_dsn.get_secret_value(), clock=clock,
+            allow_demo=settings.demo_mode,
+        )
     assert settings.state_file is not None
     dataset_index = settings.dataset_index
     if dataset_index is None:
@@ -90,6 +97,15 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
     uow = storage_for(settings, application.state.clock)
+    if settings.storage_backend == "postgres":
+        uow.read_snapshot()
+        application.state.uow = uow
+        if getattr(application.state, "reporting_service", None) is None:
+            application.state.reporting_service = AnalyticsReportingService()
+        register_domain_exception_handlers(application)
+        for router in API_V1_ROUTERS:
+            application.include_router(router)
+        return
     if settings.auth_database_dsn:
         uow.migrate_credentials()
     if settings.ops_metadata_runtime:

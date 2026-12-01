@@ -29,7 +29,9 @@ async def lifespan(application: FastAPI):
 
     def tick():
         store.tick(application.state.clock.now())
-        if settings.zont_scheduler_enabled and settings.state_file.is_file():
+        if settings.zont_scheduler_enabled and (
+            settings.storage_backend == "postgres" or settings.state_file.is_file()
+        ):
             if not hasattr(application.state, "zont_monitoring"):
                 application.state.zont_monitoring = MonitoringService(
                     settings,
@@ -233,6 +235,8 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         summary="Проверка состояния сервиса",
     )
     def get_health(request: Request) -> HealthResponse:
+        if request.app.state.settings.storage_backend == "postgres":
+            request.app.state.uow.check_connections()
         return HealthResponse(
             status="ok",
             is_demo=request.app.state.settings.demo_mode,

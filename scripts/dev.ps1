@@ -145,6 +145,10 @@ try {
     $datasetIndex = Join-Path $dataPath 'dataset-2.1.zip'
     $seedArgs = @('-m', 'app.seed.dataset')
     $usePostgresMetadata = $env:OPS_METADATA_RUNTIME -match '^(true|1|yes|on|y|t)$'
+    $configPath = Join-Path $ProjectRoot '.env'
+    $usePostgres = -not $customData -and ($env:STORAGE_BACKEND -eq 'postgres' -or
+        ((Test-Path -LiteralPath $configPath) -and
+            (Select-String -LiteralPath $configPath -Pattern '^STORAGE_BACKEND=postgres\s*$' -Quiet)))
 
     if ($usePostgresMetadata -and (-not (Test-Path $datasetIndex))) {
         throw 'Для режима PostgreSQL необходим индекс data/dataset-2.1.zip.'
@@ -155,7 +159,7 @@ try {
         throw 'В выбранном DATA_DIR нужны подготовленные снимок и индекс поставки.'
     }
 
-    if (-not $customData -and -not $usePostgresMetadata -and (Test-Path $seedMain) -and
+    if (-not $customData -and -not $usePostgres -and -not $usePostgresMetadata -and (Test-Path $seedMain) -and
         (((Test-Path $stateFile) -and (Test-Path $datasetIndex)) -or
             ((-not (Test-Path $stateFile)) -and (-not (Test-Path $backupFile))))) {
         Write-Host '==> Проверка данных ОПС из поставки 2.1'
@@ -194,10 +198,18 @@ try {
     }
 
     if ($customData) {
+        $backendLaunch.Environment['STORAGE_BACKEND'] = 'json'
+        $backendLaunch.Environment['DEMO_MODE'] = 'true'
+        $backendLaunch.Environment['ZONT_MODE'] = 'demo'
+        $backendLaunch.Environment['AUTH_DATABASE_DSN'] = ''
+        $backendLaunch.Environment['OPS_DATABASE_DSN'] = ''
         $backendLaunch.Environment['DATA_DIR'] = $dataPath
         $backendLaunch.Environment['STATE_FILE'] = $stateFile
         $backendLaunch.Environment['MEDIA_DIR'] = $mediaPath
         $backendLaunch.Environment['TEST_DATA_DIR'] = $dataPath
+    }
+    if ($usePostgres) {
+        $backendLaunch.Environment['DATASET_INDEX'] = ''
     }
     $frontendLaunch = @{
         FilePath = $npmCmd
@@ -209,6 +221,8 @@ try {
             VITE_FRONTEND_PORT = "$FrontendPort"
             VITE_DATASET_VERSION = '2.1'
             OPS_METADATA_DSN = ''
+            AUTH_DATABASE_DSN = ''
+            OPS_DATABASE_DSN = ''
         }
     }
 
@@ -222,7 +236,7 @@ try {
 
     $healthUrl = "${backendUrl}/api/v1/health"
     $backendReady = $false
-    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    for ($attempt = 0; $attempt -lt 240; $attempt++) {
         if ($backendProcess.HasExited) {
             throw "Процесс backend завершился преждевременно с кодом $($backendProcess.ExitCode)."
         }

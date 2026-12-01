@@ -11,6 +11,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     app_env: str = "development"
@@ -37,6 +38,8 @@ class Settings(BaseSettings):
     ops_metadata_runtime: bool = False
     ops_metadata_dsn: SecretStr | None = None
     auth_database_dsn: SecretStr | None = None
+    ops_database_dsn: SecretStr | None = None
+    storage_backend: str = "auto"
     media_dir: Path | None = None
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"
@@ -64,6 +67,29 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def resolve_storage_paths(self) -> Self:
+        if self.storage_backend == "auto":
+            self.storage_backend = "json" if self.demo_mode or self.test_data_dir else "postgres"
+        if self.storage_backend not in {"json", "postgres"}:
+            raise ValueError("STORAGE_BACKEND должен быть json или postgres.")
+        if self.storage_backend == "postgres":
+            if self.zont_mode != ("demo" if self.demo_mode else "real"):
+                raise ValueError("DEMO_MODE должен соответствовать ZONT_MODE.")
+            if not self.auth_database_dsn or not self.ops_database_dsn:
+                raise ValueError("Задайте AUTH_DATABASE_DSN и OPS_DATABASE_DSN.")
+            from psycopg.conninfo import conninfo_to_dict
+
+            try:
+                auth = conninfo_to_dict(self.auth_database_dsn.get_secret_value())
+                ops = conninfo_to_dict(self.ops_database_dsn.get_secret_value())
+            except Exception:
+                raise ValueError("Неверный формат подключения PostgreSQL.") from None
+            if auth.get("dbname") == ops.get("dbname") or any(
+                auth.get(key, default) != ops.get(key, default)
+                for key, default in (("host", "localhost"), ("port", "5432"))
+            ):
+                raise ValueError("Нужны две разные базы на одном сервере PostgreSQL.")
+            if self.ops_metadata_runtime:
+                raise ValueError("Отключите устаревший OPS_METADATA_RUNTIME.")
         if self.ops_metadata_runtime and (
             self.ops_metadata_dsn is None or not self.ops_metadata_dsn.get_secret_value().strip()
         ):

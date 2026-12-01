@@ -26,3 +26,5 @@ data/media/*
 
 data/*.forecasts.sqlite3
 data/*.telemetry.sqlite3*
+/outputs/
+data/branch-coordinates*.json

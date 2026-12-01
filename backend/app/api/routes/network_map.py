@@ -1,0 +1,72 @@
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from app.api.dependencies import get_app_settings, get_clock, get_uow, require_permission
+from app.config import Settings
+from app.domain.access import PermissionAction
+from app.domain.clock import Clock
+from app.schemas.network_map import MapNode, MapResponse, MapStatus
+from app.services.auth import AuthenticatedContext
+from app.services.network_map import NetworkMapService
+from app.storage.json_uow import JsonUnitOfWork
+
+router = APIRouter(prefix="/api/v1/network-map", tags=["Карта сети"])
+Auth = Annotated[AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))]
+Month = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+OptionalMonth = Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+
+def service(
+    request: Request,
+    uow: Annotated[JsonUnitOfWork, Depends(get_uow)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> NetworkMapService:
+    if not hasattr(request.app.state, "network_map"):
+        request.app.state.network_map = NetworkMapService(uow, settings.data_dir)
+    return request.app.state.network_map
+
+
+@router.get("", response_model=MapResponse, operation_id="getNetworkMap")
+def view(
+    auth: Auth,
+    clock: Annotated[Clock, Depends(get_clock)],
+    maps: Annotated[NetworkMapService, Depends(service)],
+    month: OptionalMonth = None,
+    region_id: UUID | None = None,
+    settlement_id: UUID | None = None,
+    branch_id: UUID | None = None,
+    network_id: UUID | None = None,
+    status: MapStatus | None = None,
+    active_only: bool = False,
+    direction: Literal["leaders", "attention"] = "leaders",
+    mode: Literal["geography", "networks"] = "geography",
+):
+    return maps.view(
+        auth,
+        month,
+        clock.now(),
+        region_id,
+        settlement_id,
+        branch_id,
+        network_id,
+        status,
+        active_only,
+        direction,
+        mode,
+    )
+
+
+@router.get("/search", response_model=list[MapNode], operation_id="searchNetworkMap")
+def search(
+    auth: Auth,
+    month: Month,
+    clock: Annotated[Clock, Depends(get_clock)],
+    maps: Annotated[NetworkMapService, Depends(service)],
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    status: MapStatus | None = None,
+    active_only: bool = False,
+    network_id: UUID | None = None,
+):
+    return maps.search(auth, month, clock.now(), q, status, active_only, network_id)

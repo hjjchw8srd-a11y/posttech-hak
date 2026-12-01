@@ -42,6 +42,7 @@ import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { useBranchDataset } from "./branchDataset";
 import { DatasetForecast } from "./DatasetForecast";
 import { ReceiptPanel } from "./ReceiptPanel";
+import { NetworkMapOverview } from "../networkMap/NetworkMapOverview";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
 
@@ -69,6 +70,12 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 }
 
 export function OverviewPage() {
+  const { user } = useAuth();
+  const [expanded, setExpanded] = useState(false);
+  return <><NetworkMapOverview />{user?.role_code !== "engineer" ? <details className="map-supporting" onToggle={event => setExpanded(event.currentTarget.open)}><summary>Подробная сводка, аналитика и квитанции</summary>{expanded ? <LegacyOverviewPage /> : null}</details> : null}</>;
+}
+
+export function LegacyOverviewPage() {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -335,7 +342,7 @@ export function OverviewPage() {
     <div className="overview-page">
       <div className="overview-heading">
         <div>
-          <h1 className="page-title">Обзор сети</h1>
+          <h2 className="page-title">Обзор сети</h2>
           <p className="page-subtitle">{formatUserScopeSummary(user)}{dashboard ? ` · Отделений в выборке: ${dashboard.branch_count}` : ""}</p>
         </div>
         <section className="overview-filters" aria-label="Фильтры обзора">

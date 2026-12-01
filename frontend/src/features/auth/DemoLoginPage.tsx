@@ -59,7 +59,7 @@ export function DemoLoginPage() {
       setIsSubmitting(true);
       try {
         await login(effectiveSelectedId);
-        navigate(engineerSelected ? "/branches" : redirectTarget, { replace: true });
+        navigate(engineerSelected ? "/" : redirectTarget, { replace: true });
       } catch (error) {
         if (error instanceof ApiClientError) {
           setSubmitError(error.message);
@@ -74,7 +74,7 @@ export function DemoLoginPage() {
   );
 
   if (status === "authenticated") {
-    return <Navigate to={user?.role_code === "engineer" ? "/branches" : redirectTarget} replace />;
+    return <Navigate to={user?.role_code === "engineer" ? "/" : redirectTarget} replace />;
   }
 
   return (

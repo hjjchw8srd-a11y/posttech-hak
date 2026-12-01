@@ -1,0 +1,1242 @@
+{
+  "by_code": {
+    "LOC-001": {
+      "latitude": 55.7558,
+      "longitude": 37.6173,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-002": {
+      "latitude": 55.4312,
+      "longitude": 37.5447,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-003": {
+      "latitude": 55.8894,
+      "longitude": 37.4449,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-004": {
+      "latitude": 55.0939,
+      "longitude": 38.7681,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-005": {
+      "latitude": 56.3153,
+      "longitude": 38.136,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-006": {
+      "latitude": 55.6789,
+      "longitude": 37.2639,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-007": {
+      "latitude": 59.9343,
+      "longitude": 30.3351,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-008": {
+      "latitude": 59.5764,
+      "longitude": 30.1283,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-009": {
+      "latitude": 60.7104,
+      "longitude": 28.7498,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-010": {
+      "latitude": 59.6439,
+      "longitude": 33.5419,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-011": {
+      "latitude": 59.3733,
+      "longitude": 28.6133,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-012": {
+      "latitude": 59.2205,
+      "longitude": 39.8915,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-013": {
+      "latitude": 59.1226,
+      "longitude": 37.9034,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-014": {
+      "latitude": 59.2097,
+      "longitude": 38.5106,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-015": {
+      "latitude": 60.7586,
+      "longitude": 46.3042,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-016": {
+      "latitude": 64.5399,
+      "longitude": 40.5158,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-017": {
+      "latitude": 64.5635,
+      "longitude": 39.8302,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-018": {
+      "latitude": 61.2554,
+      "longitude": 46.6524,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-019": {
+      "latitude": 64.2292,
+      "longitude": 41.6531,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-020": {
+      "latitude": 68.9707,
+      "longitude": 33.075,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-021": {
+      "latitude": 67.5676,
+      "longitude": 33.4031,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-022": {
+      "latitude": 67.9397,
+      "longitude": 32.8744,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-023": {
+      "latitude": 61.6688,
+      "longitude": 50.8365,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-024": {
+      "latitude": 63.5671,
+      "longitude": 53.6835,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-025": {
+      "latitude": 67.4988,
+      "longitude": 64.0525,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-026": {
+      "latitude": 54.7104,
+      "longitude": 20.4522,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-027": {
+      "latitude": 55.0839,
+      "longitude": 21.8785,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-028": {
+      "latitude": 54.6335,
+      "longitude": 21.8156,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-029": {
+      "latitude": 57.6261,
+      "longitude": 39.8845,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-030": {
+      "latitude": 58.0486,
+      "longitude": 38.8583,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-031": {
+      "latitude": 57.5276,
+      "longitude": 38.3317,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-032": {
+      "latitude": 56.7364,
+      "longitude": 38.8555,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-033": {
+      "latitude": 56.3269,
+      "longitude": 44.0059,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-034": {
+      "latitude": 56.2389,
+      "longitude": 43.4614,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-035": {
+      "latitude": 55.3949,
+      "longitude": 43.8408,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-036": {
+      "latitude": 55.0439,
+      "longitude": 43.2414,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-037": {
+      "latitude": 55.7961,
+      "longitude": 49.1064,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-038": {
+      "latitude": 55.7436,
+      "longitude": 52.3958,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-039": {
+      "latitude": 54.9014,
+      "longitude": 52.2971,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-040": {
+      "latitude": 55.7574,
+      "longitude": 52.0494,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-041": {
+      "latitude": 53.1959,
+      "longitude": 50.1002,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-042": {
+      "latitude": 53.5078,
+      "longitude": 49.4204,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-043": {
+      "latitude": 53.1557,
+      "longitude": 48.4681,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-044": {
+      "latitude": 51.5336,
+      "longitude": 46.0343,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-045": {
+      "latitude": 51.4855,
+      "longitude": 46.1267,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-046": {
+      "latitude": 52.0278,
+      "longitude": 47.8007,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-047": {
+      "latitude": 51.6608,
+      "longitude": 39.2003,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-048": {
+      "latitude": 51.3676,
+      "longitude": 42.0853,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-049": {
+      "latitude": 50.1972,
+      "longitude": 39.5754,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-050": {
+      "latitude": 47.2357,
+      "longitude": 39.7015,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-051": {
+      "latitude": 47.2362,
+      "longitude": 38.8969,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-052": {
+      "latitude": 47.7089,
+      "longitude": 40.2144,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-053": {
+      "latitude": 47.5136,
+      "longitude": 42.1514,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-054": {
+      "latitude": 45.0355,
+      "longitude": 38.9753,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-055": {
+      "latitude": 43.5855,
+      "longitude": 39.7231,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-056": {
+      "latitude": 44.7239,
+      "longitude": 37.7689,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-057": {
+      "latitude": 44.9959,
+      "longitude": 41.1257,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-058": {
+      "latitude": 45.0445,
+      "longitude": 41.9691,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-059": {
+      "latitude": 44.0486,
+      "longitude": 43.0594,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-060": {
+      "latitude": 44.6378,
+      "longitude": 41.9383,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-061": {
+      "latitude": 48.708,
+      "longitude": 44.5133,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-062": {
+      "latitude": 48.7858,
+      "longitude": 44.7797,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-063": {
+      "latitude": 50.0983,
+      "longitude": 45.4167,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-064": {
+      "latitude": 58.0105,
+      "longitude": 56.2294,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-065": {
+      "latitude": 59.4091,
+      "longitude": 56.8203,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-066": {
+      "latitude": 59.6316,
+      "longitude": 56.7685,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-067": {
+      "latitude": 56.7676,
+      "longitude": 54.1135,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-068": {
+      "latitude": 56.8389,
+      "longitude": 60.6057,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-069": {
+      "latitude": 57.9101,
+      "longitude": 59.9813,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-070": {
+      "latitude": 56.4149,
+      "longitude": 61.9189,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-071": {
+      "latitude": 59.6033,
+      "longitude": 60.5787,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-072": {
+      "latitude": 55.1644,
+      "longitude": 61.4368,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-073": {
+      "latitude": 53.4072,
+      "longitude": 58.9791,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-074": {
+      "latitude": 55.1711,
+      "longitude": 59.6508,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-075": {
+      "latitude": 55.045,
+      "longitude": 60.1083,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-076": {
+      "latitude": 57.1522,
+      "longitude": 65.5272,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-077": {
+      "latitude": 58.1981,
+      "longitude": 68.2546,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-078": {
+      "latitude": 59.1436,
+      "longitude": 68.8947,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-079": {
+      "latitude": 61.254,
+      "longitude": 73.3962,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-080": {
+      "latitude": 60.9344,
+      "longitude": 76.5531,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-081": {
+      "latitude": 61.0042,
+      "longitude": 69.0019,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-082": {
+      "latitude": 55.0084,
+      "longitude": 82.9357,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-083": {
+      "latitude": 54.7581,
+      "longitude": 83.0967,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-084": {
+      "latitude": 54.6367,
+      "longitude": 83.3044,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-085": {
+      "latitude": 54.9885,
+      "longitude": 73.3242,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-086": {
+      "latitude": 56.8944,
+      "longitude": 74.371,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-087": {
+      "latitude": 55.0528,
+      "longitude": 74.5758,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-088": {
+      "latitude": 56.0153,
+      "longitude": 92.8932,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-089": {
+      "latitude": 69.3558,
+      "longitude": 88.1893,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-090": {
+      "latitude": 56.2694,
+      "longitude": 90.4993,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-091": {
+      "latitude": 56.1681,
+      "longitude": 92.6775,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-092": {
+      "latitude": 52.2869,
+      "longitude": 104.305,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-093": {
+      "latitude": 56.1514,
+      "longitude": 101.6342,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-094": {
+      "latitude": 52.5444,
+      "longitude": 103.8883,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-095": {
+      "latitude": 51.8533,
+      "longitude": 104.8714,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-096": {
+      "latitude": 62.0355,
+      "longitude": 129.6755,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-097": {
+      "latitude": 56.6584,
+      "longitude": 124.725,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-098": {
+      "latitude": 43.1155,
+      "longitude": 131.8855,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-099": {
+      "latitude": 43.8029,
+      "longitude": 131.9458,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "LOC-100": {
+      "latitude": 42.8241,
+      "longitude": 132.8928,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    }
+  },
+  "by_name": {
+    "москва|москва": {
+      "latitude": 55.7558,
+      "longitude": 37.6173,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "московская область|подольск": {
+      "latitude": 55.4312,
+      "longitude": 37.5447,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "московская область|химки": {
+      "latitude": 55.8894,
+      "longitude": 37.4449,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "московская область|коломна": {
+      "latitude": 55.0939,
+      "longitude": 38.7681,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "московская область|сергиев посад": {
+      "latitude": 56.3153,
+      "longitude": 38.136,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "московская область|одинцово": {
+      "latitude": 55.6789,
+      "longitude": 37.2639,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "санкт-петербург|санкт-петербург": {
+      "latitude": 59.9343,
+      "longitude": 30.3351,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ленинградская область|гатчина": {
+      "latitude": 59.5764,
+      "longitude": 30.1283,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ленинградская область|выборг": {
+      "latitude": 60.7104,
+      "longitude": 28.7498,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ленинградская область|тихвин": {
+      "latitude": 59.6439,
+      "longitude": 33.5419,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ленинградская область|кингисепп": {
+      "latitude": 59.3733,
+      "longitude": 28.6133,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "вологодская область|вологда": {
+      "latitude": 59.2205,
+      "longitude": 39.8915,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "вологодская область|череповец": {
+      "latitude": 59.1226,
+      "longitude": 37.9034,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "вологодская область|шексна": {
+      "latitude": 59.2097,
+      "longitude": 38.5106,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "вологодская область|великий устюг": {
+      "latitude": 60.7586,
+      "longitude": 46.3042,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "архангельская область|архангельск": {
+      "latitude": 64.5399,
+      "longitude": 40.5158,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "архангельская область|северодвинск": {
+      "latitude": 64.5635,
+      "longitude": 39.8302,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "архангельская область|котлас": {
+      "latitude": 61.2554,
+      "longitude": 46.6524,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "архангельская область|холмогоры": {
+      "latitude": 64.2292,
+      "longitude": 41.6531,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "мурманская область|мурманск": {
+      "latitude": 68.9707,
+      "longitude": 33.075,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "мурманская область|апатиты": {
+      "latitude": 67.5676,
+      "longitude": 33.4031,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "мурманская область|мончегорск": {
+      "latitude": 67.9397,
+      "longitude": 32.8744,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика коми|сыктывкар": {
+      "latitude": 61.6688,
+      "longitude": 50.8365,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика коми|ухта": {
+      "latitude": 63.5671,
+      "longitude": 53.6835,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика коми|воркута": {
+      "latitude": 67.4988,
+      "longitude": 64.0525,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "калининградская область|калининград": {
+      "latitude": 54.7104,
+      "longitude": 20.4522,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "калининградская область|советск": {
+      "latitude": 55.0839,
+      "longitude": 21.8785,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "калининградская область|черняховск": {
+      "latitude": 54.6335,
+      "longitude": 21.8156,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ярославская область|ярославль": {
+      "latitude": 57.6508433,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/1701436",
+      "longitude": 39.8718634,
+      "precision": "city_centroid"
+    },
+    "ярославская область|рыбинск": {
+      "latitude": 58.0489536,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/1432255",
+      "longitude": 38.8558908,
+      "precision": "city_centroid"
+    },
+    "ярославская область|углич": {
+      "latitude": 57.5276,
+      "longitude": 38.3317,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ярославская область|переславль-залесский": {
+      "latitude": 56.7364,
+      "longitude": 38.8555,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "нижегородская область|нижний новгород": {
+      "latitude": 56.3269,
+      "longitude": 44.0059,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "нижегородская область|дзержинск": {
+      "latitude": 56.2389,
+      "longitude": 43.4614,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "нижегородская область|арзамас": {
+      "latitude": 55.3949,
+      "longitude": 43.8408,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "нижегородская область|дивеево": {
+      "latitude": 55.0439,
+      "longitude": 43.2414,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика татарстан|казань": {
+      "latitude": 55.7961,
+      "longitude": 49.1064,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика татарстан|набережные челны": {
+      "latitude": 55.7436,
+      "longitude": 52.3958,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика татарстан|альметьевск": {
+      "latitude": 54.9014,
+      "longitude": 52.2971,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика татарстан|елабуга": {
+      "latitude": 55.7574,
+      "longitude": 52.0494,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "самарская область|самара": {
+      "latitude": 53.1959,
+      "longitude": 50.1002,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "самарская область|тольятти": {
+      "latitude": 53.5078,
+      "longitude": 49.4204,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "самарская область|сызрань": {
+      "latitude": 53.1557,
+      "longitude": 48.4681,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "саратовская область|саратов": {
+      "latitude": 51.5336,
+      "longitude": 46.0343,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "саратовская область|энгельс": {
+      "latitude": 51.4855,
+      "longitude": 46.1267,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "саратовская область|балаково": {
+      "latitude": 52.0278,
+      "longitude": 47.8007,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "воронежская область|воронеж": {
+      "latitude": 51.6608,
+      "longitude": 39.2003,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "воронежская область|борисоглебск": {
+      "latitude": 51.3676,
+      "longitude": 42.0853,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "воронежская область|россошь": {
+      "latitude": 50.1972,
+      "longitude": 39.5754,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ростовская область|ростов-на-дону": {
+      "latitude": 47.2357,
+      "longitude": 39.7015,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ростовская область|таганрог": {
+      "latitude": 47.2362,
+      "longitude": 38.8969,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ростовская область|шахты": {
+      "latitude": 47.7089,
+      "longitude": 40.2144,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ростовская область|волгодонск": {
+      "latitude": 47.5136,
+      "longitude": 42.1514,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "краснодарский край|краснодар": {
+      "latitude": 45.0355,
+      "longitude": 38.9753,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "краснодарский край|сочи": {
+      "latitude": 43.5855,
+      "longitude": 39.7231,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "краснодарский край|новороссийск": {
+      "latitude": 44.7239,
+      "longitude": 37.7689,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "краснодарский край|армавир": {
+      "latitude": 44.9959,
+      "longitude": 41.1257,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ставропольский край|ставрополь": {
+      "latitude": 45.0445,
+      "longitude": 41.9691,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ставропольский край|пятигорск": {
+      "latitude": 44.0486,
+      "longitude": 43.0594,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ставропольский край|невинномысск": {
+      "latitude": 44.6378,
+      "longitude": 41.9383,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "волгоградская область|волгоград": {
+      "latitude": 48.708,
+      "longitude": 44.5133,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "волгоградская область|волжский": {
+      "latitude": 48.7858,
+      "longitude": 44.7797,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "волгоградская область|камышин": {
+      "latitude": 50.0983,
+      "longitude": 45.4167,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "пермский край|пермь": {
+      "latitude": 58.0105,
+      "longitude": 56.2294,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "пермский край|березники": {
+      "latitude": 59.4091,
+      "longitude": 56.8203,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "пермский край|соликамск": {
+      "latitude": 59.6316,
+      "longitude": 56.7685,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "пермский край|чайковский": {
+      "latitude": 56.7676,
+      "longitude": 54.1135,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "свердловская область|екатеринбург": {
+      "latitude": 56.8389,
+      "longitude": 60.6057,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "свердловская область|нижний тагил": {
+      "latitude": 57.9101,
+      "longitude": 59.9813,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "свердловская область|каменск-уральский": {
+      "latitude": 56.4149,
+      "longitude": 61.9189,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "свердловская область|серов": {
+      "latitude": 59.6033,
+      "longitude": 60.5787,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "челябинская область|челябинск": {
+      "latitude": 55.1644,
+      "longitude": 61.4368,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "челябинская область|магнитогорск": {
+      "latitude": 53.4072,
+      "longitude": 58.9791,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "челябинская область|златоуст": {
+      "latitude": 55.1711,
+      "longitude": 59.6508,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "челябинская область|миасс": {
+      "latitude": 55.045,
+      "longitude": 60.1083,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "тюменская область|тюмень": {
+      "latitude": 57.1522,
+      "longitude": 65.5272,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "тюменская область|тобольск": {
+      "latitude": 58.1981,
+      "longitude": 68.2546,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "тюменская область|уват": {
+      "latitude": 59.1436,
+      "longitude": 68.8947,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ханты-мансийский автономный округ — югра|сургут": {
+      "latitude": 61.254,
+      "longitude": 73.3962,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ханты-мансийский автономный округ — югра|нижневартовск": {
+      "latitude": 60.9344,
+      "longitude": 76.5531,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "ханты-мансийский автономный округ — югра|ханты-мансийск": {
+      "latitude": 61.0042,
+      "longitude": 69.0019,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "новосибирская область|новосибирск": {
+      "latitude": 55.0084,
+      "longitude": 82.9357,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "новосибирская область|бердск": {
+      "latitude": 54.7581,
+      "longitude": 83.0967,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "новосибирская область|искитим": {
+      "latitude": 54.6367,
+      "longitude": 83.3044,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "омская область|омск": {
+      "latitude": 54.9885,
+      "longitude": 73.3242,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "омская область|тара": {
+      "latitude": 56.8944,
+      "longitude": 74.371,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "омская область|калачинск": {
+      "latitude": 55.0528,
+      "longitude": 74.5758,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "красноярский край|красноярск": {
+      "latitude": 56.0153,
+      "longitude": 92.8932,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "красноярский край|норильск": {
+      "latitude": 69.3558,
+      "longitude": 88.1893,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "красноярский край|ачинск": {
+      "latitude": 56.2694,
+      "longitude": 90.4993,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "красноярский край|емельяново": {
+      "latitude": 56.1681,
+      "longitude": 92.6775,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "иркутская область|иркутск": {
+      "latitude": 52.2869,
+      "longitude": 104.305,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "иркутская область|братск": {
+      "latitude": 56.1514,
+      "longitude": 101.6342,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "иркутская область|ангарск": {
+      "latitude": 52.5444,
+      "longitude": 103.8883,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "иркутская область|листвянка": {
+      "latitude": 51.8533,
+      "longitude": 104.8714,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика саха (якутия)|якутск": {
+      "latitude": 62.0355,
+      "longitude": 129.6755,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "республика саха (якутия)|нерюнгри": {
+      "latitude": 56.6584,
+      "longitude": 124.725,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "приморский край|владивосток": {
+      "latitude": 43.1155,
+      "longitude": 131.8855,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "приморский край|уссурийск": {
+      "latitude": 43.8029,
+      "longitude": 131.9458,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "приморский край|находка": {
+      "latitude": 42.8241,
+      "longitude": 132.8928,
+      "precision": "city_centroid",
+      "source": "Синтетическая поставка 2.1, locations.csv"
+    },
+    "тверская область|тверь": {
+      "latitude": 56.8596713,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/930950",
+      "longitude": 35.8952416,
+      "precision": "city_centroid"
+    },
+    "тверская область|ржев": {
+      "latitude": 56.2565207,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/1480489",
+      "longitude": 34.328649,
+      "precision": "city_centroid"
+    },
+    "псковская область|псков": {
+      "latitude": 57.8173923,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/1050399",
+      "longitude": 28.3343465,
+      "precision": "city_centroid"
+    },
+    "псковская область|остров": {
+      "latitude": 57.344631,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/4498726",
+      "longitude": 28.357817,
+      "precision": "city_centroid"
+    },
+    "смоленская область|смоленск": {
+      "latitude": 54.7789701,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/3339993",
+      "longitude": 32.0471812,
+      "precision": "city_centroid"
+    },
+    "смоленская область|вязьма": {
+      "latitude": 55.2103563,
+      "source": "OpenStreetMap, центр населённого пункта · https://www.openstreetmap.org/relation/4308268",
+      "longitude": 34.2995187,
+      "precision": "city_centroid"
+    }
+  }
+}

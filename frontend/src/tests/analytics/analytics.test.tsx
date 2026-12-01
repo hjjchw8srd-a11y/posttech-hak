@@ -16,7 +16,7 @@ import type {
   DashboardSchema,
   RecommendationListSchema,
 } from "../../features/analytics/analyticsApi";
-import { OverviewPage } from "../../features/analytics/OverviewPage";
+import { LegacyOverviewPage as OverviewPage } from "../../features/analytics/OverviewPage";
 import type {
   BranchSchema,
   RegionSchema,

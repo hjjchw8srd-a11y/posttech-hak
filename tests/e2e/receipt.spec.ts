@@ -28,6 +28,7 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
     await page.goto(`${stack.origin}/login`);
     await page.locator("label.demo-user-option").filter({ hasText: "Сотрудник отделения" }).first().click();
     await page.getByRole("button", { name: "Войти в систему" }).click();
+    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     const panel = page.locator("details").filter({ has: page.getByText("Квитанция за месяц", { exact: true }) }).first();
     const month = panel.getByLabel("Месяц квитанции");
@@ -147,6 +148,7 @@ test("Первый расход нового ОПС сравнивается с 
     await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
     await login(employeeName);
     await page.getByRole("link", { name: "Обзор", exact: true }).click();
+    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await page.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }).fill("9999");
@@ -169,6 +171,7 @@ test("Первый расход нового ОПС сравнивается с 
     expect(visitorsResponse.status(), await visitorsResponse.text()).toBe(201);
     await expect(page.getByRole("cell", { name: "300", exact: true })).toBeVisible();
     await page.goto(stack.origin);
+    if (!await page.getByText("Квитанция за месяц", { exact: true }).isVisible()) await page.getByText("Подробная сводка, аналитика и квитанции", { exact: true }).click();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });

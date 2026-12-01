@@ -12,6 +12,7 @@ from app.api.routes.imports import router as imports_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.api.routes.maintenance import router as maintenance_router
 from app.api.routes.media import router as media_router
+from app.api.routes.network_map import router as network_map_router
 from app.api.routes.receipts import router as receipts_router
 from app.api.routes.resources import router as resources_router
 from app.api.routes.service_requests import router as service_requests_router
@@ -28,6 +29,7 @@ from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 API_V1_ROUTERS = (
+    network_map_router,
     auth_router,
     service_requests_router,
     engineering_router,

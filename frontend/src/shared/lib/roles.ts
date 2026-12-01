@@ -47,7 +47,7 @@ const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
   employee: STANDARD_USER_SECTIONS,
-  engineer: new Set<AppSectionKey>(["branches", "requests", "maintenance", "engineering"]),
+  engineer: new Set<AppSectionKey>(["overview", "branches", "requests", "maintenance", "engineering"]),
   network_owner: ADMIN_SECTIONS,
 };
 

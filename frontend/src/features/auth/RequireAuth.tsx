@@ -6,7 +6,7 @@ import { ForbiddenState, LoadingState } from "../../shared/ui/StateViews";
 import { useAuth } from "./authContext";
 
 export function RequireAuth() {
-  const { status, user } = useAuth();
+  const { status } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -25,9 +25,6 @@ export function RequireAuth() {
     return <Navigate to="/login" replace state={{ from: requestedPath }} />;
   }
 
-  if (user?.role_code === "engineer" && location.pathname === "/") {
-    return <Navigate to="/branches" replace />;
-  }
   return <Outlet />;
 }
 

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Prepare', 'Start', 'ListOwners', 'SetOwner')]
+    [ValidateSet('Prepare', 'ActivateSimulation', 'Start', 'ListOwners', 'SetOwner')]
     [string]$Step = 'Start',
     [string]$DemoDir = 'outputs\receipt-demo',
     [int]$BackendPort = 8000,
@@ -22,6 +22,11 @@ try {
     if ($Step -eq 'Prepare') {
         & $python -m tools.energy_dataset.receipt_holdout --out $target
         if ($LASTEXITCODE -ne 0) { throw 'Ошибка подготовки демонстрационного снимка.' }
+    }
+
+    if ($Step -in 'Prepare', 'ActivateSimulation') {
+        & $python -m tools.energy_dataset.receipt_simulation --prepared $target --activate
+        if ($LASTEXITCODE -ne 0) { throw 'Ошибка выбора синтетических квитанций.' }
         return
     }
 

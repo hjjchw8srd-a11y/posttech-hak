@@ -43,3 +43,38 @@
   .workflow-actions { justify-content: stretch; }
   .workflow-actions > * { flex: 1; text-align: center; }
 }
+
+.maintenance-view-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.maintenance-view-card { text-align: left; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--color-border); border-radius: 20px; padding: 22px 26px; background: white; color: var(--color-text); cursor: pointer; transition: border-color .18s, box-shadow .18s, transform .18s; }
+.maintenance-view-card strong { font-size: 18px; }
+.maintenance-view-card span { color: var(--color-muted); }
+.maintenance-view-card[aria-pressed="true"] { border-color: var(--color-primary); background: #f0f6ff; box-shadow: 0 5px 18px #0055b512; }
+.maintenance-view-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #16365b12; }
+.workflow-status { border: 1px solid; border-radius: 999px; white-space: nowrap; }
+.workflow-status-assigned, .workflow-status-submitted, .workflow-status-none, .workflow-status-planned { background: #eef4ff; border-color: #b7d0f4; color: #174f99; }
+.workflow-status-in_progress { background: #e2efff; border-color: #8cbafa; color: #0646a4; }
+.workflow-status-review { background: #f1eaff; border-color: #c8b2f0; color: #62319b; }
+.workflow-status-waiting, .workflow-status-clarification { background: #fff6cf; border-color: #dfbd3c; color: #785700; }
+.workflow-status-completed, .workflow-status-accepted, .workflow-status-approved { background: #e3f5ed; border-color: #9dd4bb; color: #146345; }
+.workflow-status-rejected, .workflow-status-cancelled { background: #ffeded; border-color: #ecb0b0; color: #a12a35; }
+.service-cost-content { padding-top: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.service-cost-content .workflow-fieldset { width: 100%; margin: 0; }
+.service-cost-content .workflow-result { width: 100%; box-sizing: border-box; }
+.service-cost-content .workflow-result p { margin: 8px 0 0; }
+.engineer-summary { margin: 26px 0 0; padding: 18px 15px; border: 1px solid var(--color-border); border-radius: 18px; background: #fff; }
+.engineer-summary h2 { margin: 0 0 15px; font-size: 15px; }
+.engineer-summary dl { margin: 0; display: grid; gap: 12px; }
+.engineer-summary dl > div { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+.engineer-summary dt { color: var(--color-muted); font-size: 12px; }
+.engineer-summary dd { margin: 0; font-weight: 600; }
+.engineer-next-work { display: flex; flex-direction: column; gap: 8px; text-decoration: none; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--color-border); }
+.engineer-next-work span, .engineer-next-work small { font-size: 12px; color: var(--color-muted); }
+.engineer-next-work strong { font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .maintenance-view-tabs { gap: 10px; } .maintenance-view-card { padding: 16px; } .maintenance-view-card strong { font-size: 16px; } .maintenance-view-card span { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .maintenance-view-card { transition: none; } .maintenance-view-card:hover { transform: none; } }
+
+.maintenance-reminders .demo-user-list { margin-top: 18px; }
+.workflow-progress-completed li[aria-current="step"] { color: #146345; border-color: #9dd4bb; background: #e3f5ed; }
+.workflow-progress-review li[aria-current="step"] { color: #62319b; border-color: #c8b2f0; background: #f1eaff; }
+
+.app-frame .app-nav-list.engineer-nav-list { min-height: 0; flex-shrink: 0; }

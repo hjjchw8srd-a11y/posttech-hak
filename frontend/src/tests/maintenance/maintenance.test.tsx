@@ -192,11 +192,12 @@ function renderMaintenanceApp(initialEntries: string[] = ["/maintenance"]) {
     pages: { maintenance: <MaintenancePage /> },
     memoryInitialEntries: initialEntries,
   });
-  return render(
+  const view = render(
     <AppProviders apiClient={apiClient} queryClient={queryClient}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return { ...view, queryClient, router };
 }
 
 describe("FE-03 MaintenancePage (calendar date-range API filters, custom values, completion & notifications)", () => {
@@ -337,7 +338,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     );
 
     const user = userEvent.setup();
-    renderMaintenanceApp(["/maintenance"]);
+    const { queryClient, router } = renderMaintenanceApp(["/maintenance?month=2026-11"]);
 
     expect(await screen.findByText("Проверка автоматики ИТП")).toBeInTheDocument();
 
@@ -368,7 +369,10 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     const submitBtn = screen.getByRole("button", { name: "Сохранить работу" });
     await user.dblClick(submitBtn);
 
-    expect(await screen.findByText(/Сезонный осмотр/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Сохранить работу" })).not.toBeInTheDocument());
+    await waitFor(() => expect(router.state.location.search).toContain("view=list"));
+    await waitFor(() => expect(queryClient.getQueryCache().getAll().some(query => query.queryKey[2] === "tasks" && (query.queryKey[3] as { branch_id?: string })?.branch_id === BRANCH_1.id && query.state.status === "success")).toBe(true));
+    await waitFor(() => expect(screen.getByText("Сезонный осмотр")).toBeVisible());
     expect(createdTaskPayloads).toHaveLength(1);
     expect(createdTaskPayloads[0]?.custom_values).toEqual([
       { definition_id: TASK_CUSTOM_FIELD.id, value: "Н-2026-1" },
@@ -652,10 +656,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     expect(requestedRanges).toHaveLength(0);
 
     await user.click(screen.getByRole("button", { name: "Сбросить период" }));
-    expect(await screen.findByText(/Работа в последнюю секунду ноября/)).toBeInTheDocument();
-    expect(requestedRanges).toContainEqual({
-      from: "2026-11-01T00:00:00Z",
-      to: "2026-12-01T00:00:00Z",
-    });
+    const currentRange = getMonthIsoRange(new Date().toISOString().slice(0, 7));
+    await waitFor(() => expect(requestedRanges).toContainEqual({ from: currentRange.from, to: currentRange.to }));
   });
 });

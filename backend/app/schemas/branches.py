@@ -362,6 +362,8 @@ class EquipmentListDTO(StrictDTO):
 
 
 class TaskDTO(BaseEntityDTO):
+    workflow_request_id: UUID | None = None
+    workflow_status: str | None = None
     branch_id: UUID
     maintenance_type_id: UUID
     title: str

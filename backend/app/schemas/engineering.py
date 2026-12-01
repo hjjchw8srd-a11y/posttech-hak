@@ -32,8 +32,10 @@ class TechnicalProfile(ImprovementModel):
     hot_water: Literal["unknown", "none", "central", "gas", "electric"] = "unknown"
     heating_billing: Literal["unknown", "metered", "fixed"] = "unknown"
     lease_months: Annotated[int, Field(ge=1, le=360)] | None = None
-    deviation_pct: dict[Resource, Annotated[Decimal, Field(ge=5, le=100)]] = {}
-    regimes: Annotated[list[MonthlyRegime], Field(max_length=60)] = []
+    deviation_pct: dict[Resource, Annotated[Decimal, Field(ge=5, le=100)]] = Field(
+        default_factory=dict
+    )
+    regimes: Annotated[list[MonthlyRegime], Field(max_length=60)] = Field(default_factory=list)
     note: Note = ""
 
     @model_validator(mode="after")
@@ -68,7 +70,9 @@ class InspectionInput(ImprovementModel):
     observed_at: AwareDatetime
     condition: Literal["normal", "degraded", "fault", "unknown"]
     note: Note = ""
-    measurements: Annotated[list[InspectionMeasurement], Field(max_length=10)] = []
+    measurements: Annotated[list[InspectionMeasurement], Field(max_length=10)] = Field(
+        default_factory=list
+    )
     photo_id: UUID | None = None
 
     @model_validator(mode="after")
@@ -103,7 +107,7 @@ class ResourcePoint(ImprovementModel):
     upper: Decimal | None = None
     cost_rub: Decimal | None = None
     unit_price: Decimal | None = None
-    flags: list[str] = []
+    flags: list[str] = Field(default_factory=list)
     visitors: int | None = None
     opening_hours: Decimal | None = None
     hdd: Decimal | None = None
@@ -181,7 +185,7 @@ class EngineeringBranchSummary(ImprovementModel):
     latest_month: str | None
     work_count: int
     overdue_count: int
-    declining: list[Resource] = []
+    declining: list[Resource] = Field(default_factory=list)
 
 
 class EngineeringBranchList(ImprovementModel):
@@ -204,7 +208,7 @@ class PlanLink(ImprovementModel):
 class PlanState(ImprovementModel):
     plan: PlanInput
     calculation: Estimate
-    links: list[PlanLink] = []
+    links: list[PlanLink] = Field(default_factory=list)
 
 
 class PlanView(PlanState):

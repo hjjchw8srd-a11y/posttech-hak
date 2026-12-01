@@ -99,7 +99,7 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
 export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const demo = branchId === undefined;
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selection, setSelection] = useState<{ branchId?: string; month: string } | null>(null);
+  const [demoMonth, setDemoMonth] = useState("2025-01");
   const [demoBranch, setDemoBranch] = useState("");
   const [resource, setResource] = useState<DemoResource>("heat");
   const [mode, setMode] = useState<"actual" | "forecast">("actual");
@@ -107,23 +107,22 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const client = useApiClient();
   const { user } = useAuth();
   const scope = { userId: user?.id ?? "anonymous", scopeRevision: user?.version ?? 0 };
-  const selectedMonth = selection?.branchId === branchId ? selection?.month : undefined;
   const requestedMonth = demo ? null : searchParams.get("month");
   const periodQuery = useQuery({
     queryKey: scopedQueryKey(scope, "analytics-benefit-period", { branchId }),
     queryFn: ({ signal }) => fetchBenefitPeriod(client, branchId!, signal),
-    enabled: Boolean(user && branchId && !requestedMonth && !selectedMonth),
+    enabled: Boolean(user && branchId && !requestedMonth),
   });
-  const month = selectedMonth ?? requestedMonth ?? (demo ? "2025-01" : periodQuery.data?.month ?? "");
+  const month = requestedMonth ?? (demo ? demoMonth : periodQuery.data?.month ?? "");
   useEffect(() => {
-    if (demo || requestedMonth || selectedMonth || !periodQuery.data?.month) return;
+    if (demo || requestedMonth || !periodQuery.data?.month) return;
     setSearchParams(current => {
       if (current.has("month")) return current;
       const next = new URLSearchParams(current); next.set("month", periodQuery.data.month); return next;
     }, { replace: true });
-  }, [demo, requestedMonth, selectedMonth, periodQuery.data?.month, setSearchParams]);
+  }, [demo, requestedMonth, periodQuery.data?.month, setSearchParams]);
   const setMonth = (value: string) => {
-    setSelection({ branchId, month: value });
+    if (demo) setDemoMonth(value);
     if (!demo) { const next = new URLSearchParams(searchParams); next.set("month", value); setSearchParams(next, { replace: true }); }
   };
   const branchesQuery = useQuery({
@@ -201,7 +200,7 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
       {demo && branchesQuery.isError && <ErrorState error={branchesQuery.error} onRetry={() => void branchesQuery.refetch()} />}
       {!demo && !month && periodQuery.isPending && <LoadingState title="Определяем последний месяц с показаниями" />}
       {!demo && !month && periodQuery.isError && <ErrorState error={periodQuery.error} onRetry={() => void periodQuery.refetch()} />}
-      {!demo && !requestedMonth && !selectedMonth && periodQuery.data ? <p className="meta-note">{periodQuery.data.has_actual ? `Выбран последний закрытый месяц с фактическими данными: ${month}.` : "За закрытые месяцы фактических показаний пока нет. Можно выбрать период и внести данные."}</p> : null}
+      {!demo && !requestedMonth && periodQuery.data ? <p className="meta-note">{periodQuery.data.has_actual ? `Выбран последний закрытый месяц с фактическими данными: ${month}.` : "За закрытые месяцы фактических показаний пока нет. Можно выбрать период и внести данные."}</p> : null}
       {demo && branchesQuery.isSuccess && !datasetBranches.length && <p role="status">В вашей области доступа нет отделений демонстрационной сети.</p>}
       {!valid && month && (!demo || selectedDemoBranch) && <p role="status">Укажите корректный месяц.</p>}
       {valid && query.isLoading && <LoadingState title="Рассчитываем перерасход" />}

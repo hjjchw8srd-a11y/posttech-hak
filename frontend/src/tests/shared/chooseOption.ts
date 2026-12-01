@@ -12,7 +12,7 @@ export async function chooseOption(user: ReturnType<typeof userEvent.setup>, inp
   });
   await user.click(input);
   await user.clear(input);
-  await user.type(input, option.textContent?.trim() || " ");
+  await user.paste(option.textContent?.trim() || " ");
   await user.click(within(field as HTMLElement).getByRole("option", { name: option.textContent?.trim() }));
 }
 

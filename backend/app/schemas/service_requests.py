@@ -5,8 +5,8 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
-from app.schemas.resources import UtcDatetime
 from app.schemas.custom_fields import CustomValueDTO
+from app.schemas.resources import UtcDatetime
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
@@ -31,7 +31,31 @@ class RequestPhoto(WorkflowModel):
     stage: Literal["before", "after"]
 
 
+MoneyText = Annotated[str, StringConstraints(pattern=r"^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$")]
+
+
+class ServiceReceipt(WorkflowModel):
+    id: UUID
+    document_number: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    paid_on: date
+    amount_rub: MoneyText
+    confirmed_by: UUID
+    issuer_id: UUID
+    created_at: AwareDatetime
+
+
 class RequestData(WorkflowModel):
+    origin: Literal["request", "direct"] = "request"
+    quote_status: Literal["none", "proposed", "approved", "rejected"] = "none"
+    quote_amount_rub: MoneyText | None = None
+    quote_note: ShortText = ""
+    quote_revision: int = Field(default=0, ge=0)
+    quote_decision_note: ShortText = ""
+    quote_approved_by: UUID | None = None
+    quote_approved_at: AwareDatetime | None = None
+    expense: ServiceReceipt | None = None
     description: Text
     priority: Literal["normal", "urgent", "emergency"] = "normal"
     urgency_reason: ShortText = ""
@@ -101,7 +125,17 @@ class RequestCommandDTO(WorkflowModel):
         "return",
         "finish",
         "read",
+        "propose_cost",
+        "approve_cost",
+        "reject_cost",
+        "record_payment",
     ]
+    amount_rub: MoneyText | None = None
+    document_number: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+        | None
+    ) = None
+    paid_on: date | None = None
     note: ShortText = ""
     description: ShortText | None = None
     assigned_user_id: UUID | None = None
@@ -120,3 +154,11 @@ class RequestAssigneeDTO(WorkflowModel):
     id: UUID
     display_name: str
     branch_ids: list[UUID]
+
+
+class ServiceSummaryDTO(WorkflowModel):
+    branch_count: int
+    pending_requests: int
+    active_works: int
+    awaiting_cost: int
+    next_work: ServiceRequestDTO | None

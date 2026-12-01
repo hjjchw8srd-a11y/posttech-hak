@@ -253,7 +253,7 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
   });
 
   const defaultLeaderboardResource = useMemo(
-    () => resourceTypes.find((rt) => rt.code === "electricity") ?? resourceTypes[0],
+    () => resourceTypes.find((rt) => rt.code === "electricity") ?? resourceTypes.find(rt => rt.code !== "work_services"),
     [resourceTypes],
   );
 
@@ -271,7 +271,7 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
 
   const effectiveLeaderboardFilters: LeaderboardFilterState = useMemo(() => {
     const selectedRt =
-      resourceTypes.find((rt) => rt.id === (leaderboardState.resourceId || resourceParam)) ??
+      resourceTypes.find((rt) => rt.code !== "work_services" && rt.id === (leaderboardState.resourceId || resourceParam)) ??
       defaultLeaderboardResource;
     return {
       ...leaderboardState,
@@ -526,7 +526,7 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
 
             </article>
             <article aria-labelledby="costs-breakdown-heading">
-              <h2 id="costs-breakdown-heading" className="card-title">Расходы по ресурсам</h2>
+              <h2 id="costs-breakdown-heading" className="card-title">Расходы по категориям</h2>
               {dashboard.costs.length === 0 ? <p className="meta-note">Нет данных по расходам на ресурсы за выбранный период.</p> : <div className="overview-resource-list">
                 {dashboard.costs.map((part) => <details key={part.resource_id} className="resource-cost-row">
                   <summary>
@@ -538,7 +538,7 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
                     <ChevronDown size={15} className="resource-cost-chevron" aria-hidden="true" />
                   </summary>
                   <div className="resource-cost-detail">
-                    <p className="meta-note">Потребление: {part.quantity !== null ? formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit]) : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</p>
+                    <p className="meta-note">{resourceTypesById.get(part.resource_id)?.code === "work_services" ? "Расход подтверждён квитанциями за выполненные работы." : <>Потребление: {part.quantity !== null ? formatMetricOrMissing(part.quantity, UNIT_LABELS[part.unit]) : "Недостаточно данных"}{part.reason ? ` · ${formatReasonLabel(part.reason)}` : ""}</>}</p>
                     {part.cost_rub !== null && Number(part.cost_rub) === 0 && Number(part.quantity) > 0 && <p className="meta-note">Потребление учтено. Отдельное начисление за ресурс в выбранном периоде равно 0 ₽. Условия оплаты указаны в договоре.</p>}
                     {part.cost_rub === null ? <>
                       <p className="meta-note">Показана только подтверждённая сумма. Для полного итога проверьте показания и тарифы.</p>
@@ -591,12 +591,12 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
           : null
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId}
-        scope={scope} resources={resourceTypes} initialMonth={monthParam}
+        scope={scope} resources={resourceTypes.filter(item => item.code !== "work_services")} initialMonth={monthParam}
         uploadRequest={uploadRequest} /> : null}
       {user.role_code === "network_owner" && !resolvingDefaultMonth ? <section id="overview-leaderboard" className="overview-supporting" aria-label="Общий рейтинг отделений">
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}
-          settlements={settlements} resourceTypes={resourceTypes} filters={effectiveLeaderboardFilters}
+          settlements={settlements} resourceTypes={resourceTypes.filter(item => item.code !== "work_services")} filters={effectiveLeaderboardFilters}
           onFiltersChange={handleLeaderboardFiltersChange}
         /></div>
       </section> : null}

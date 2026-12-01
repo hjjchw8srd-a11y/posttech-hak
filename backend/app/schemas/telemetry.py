@@ -68,7 +68,7 @@ class Incident(ImprovementModel):
     request_id: UUID | None = None
     occurrences: int = 1
     downtime_seconds: int | None = None
-    evidence: list[BoilerEvent] = []
+    evidence: list[BoilerEvent] = Field(default_factory=list)
 
 
 class MonitorDevice(ImprovementModel):

@@ -38,7 +38,7 @@ def engineering_app(test_settings):
         region_ids=(),
     )
     uow = JsonUnitOfWork(test_settings.state_file)
-    uow.write_initial_snapshot(replace(snapshot, users=snapshot.users + (engineer,)))
+    uow.write_initial_snapshot(replace(snapshot, users=(*snapshot.users, engineer)))
     app = create_app(test_settings)
     app.state.clock = FixedClock(NOW)
     app.state.login_limiter = SlidingWindowRateLimiter(clock=app.state.clock, limit=1000)

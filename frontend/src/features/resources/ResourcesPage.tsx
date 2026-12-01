@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
@@ -22,9 +22,16 @@ export function ResourcesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const branchIdFilter = searchParams.get("branch_id") ?? "";
-  const [activeTab, setActiveTab] = useState<ResourcesTabKey>(() =>
-    searchParams.get("tab") === "visitors" ? "visitors" : "readings",
-  );
+  const requestedTab = searchParams.get("tab");
+  const activeTab: ResourcesTabKey = requestedTab === "tariffs" || requestedTab === "visitors"
+    || (requestedTab === "import" && user?.role_code === "employee") ? requestedTab : "readings";
+  const setActiveTab = (tab: ResourcesTabKey) => {
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      next.set("tab", tab);
+      return next;
+    });
+  };
   const monthParam = searchParams.get("month") ?? "";
 
   const scope = useMemo(
@@ -57,7 +64,7 @@ export function ResourcesPage() {
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
   const branchesById = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches]);
   const resourceTypes = useMemo(
-    () => resourceTypesQuery.data?.items ?? [],
+    () => resourceTypesQuery.data?.items.filter(item => item.code !== "work_services") ?? [],
     [resourceTypesQuery.data?.items],
   );
   const resourceTypesById = useMemo(

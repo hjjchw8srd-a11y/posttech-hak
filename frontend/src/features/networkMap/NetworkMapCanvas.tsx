@@ -124,6 +124,7 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
       if (!response.ok) throw new Error("Границы недоступны");
       return response.json();
     }).then((geo: GeoJsonObject) => {
+      if (controller.signal.aborted) return;
       const layer = L.geoJSON(geo, {
         coordsToLatLng: coords => L.latLng(coords[1], longitude(coords[0])),
         style: { color: "#96afc5", weight: 1, fillColor: "#e4edf3", fillOpacity: 0.8 },
@@ -170,7 +171,15 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
       }
     });
     observer.observe(container.current);
-    return () => { controller.abort(); observer.disconnect(); map.remove(); mapRef.current = null; };
+    return () => {
+      controller.abort();
+      observer.disconnect();
+      map.off();
+      map.stop();
+      map.remove();
+      markerLayer.current = null;
+      mapRef.current = null;
+    };
   }, []);
   const latestNodes = useRef(nodes);
   useEffect(() => { latestNodes.current = nodes; }, [nodes]);

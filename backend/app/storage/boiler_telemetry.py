@@ -157,7 +157,8 @@ class BoilerTelemetryStore:
             else:
                 db.execute(
                     """INSERT INTO devices(id, branch_id, equipment_id, external_id, secret_hash,
-                       profile, interval, simulated, registered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       profile, interval, simulated, registered) VALUES (?, ?, ?, ?, ?, ?, ?,
+                        ?, ?)""",
                     (
                         identifier,
                         str(branch_id),
@@ -284,7 +285,8 @@ class BoilerTelemetryStore:
         else:
             db.execute(
                 """INSERT INTO incidents(id, device_id, rule, code, title, severity,
-                   opened, last, occurrences, downtime, evidence) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   opened, last, occurrences, downtime, evidence) VALUES(?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?)""",
                 (
                     str(uuid4()),
                     device,
@@ -333,15 +335,19 @@ class BoilerTelemetryStore:
                 (sample for sample in reversed(samples) if sample.observed_at < event.observed_at),
                 None,
             )
-            if previous and stamp - previous.observed_at.timestamp() <= 2 * interval:
-                if previous.active_codes is not None:
-                    active = db.execute(
-                        "SELECT rule,code FROM incidents WHERE device_id=? AND recovered IS NULL AND code IS NOT NULL",
-                        (identifier,),
-                    ).fetchall()
-                    for row in active:
-                        if row["code"] not in codes and row["code"] not in previous.active_codes:
-                            self.recover(db, identifier, row["rule"], stamp)
+            if (
+                previous
+                and stamp - previous.observed_at.timestamp() <= 2 * interval
+                and previous.active_codes is not None
+            ):
+                active = db.execute(
+                    "SELECT rule,code FROM incidents WHERE device_id=? AND recovered IS NULL "
+                    "AND code IS NOT NULL",
+                    (identifier,),
+                ).fetchall()
+                for row in active:
+                    if row["code"] not in codes and row["code"] not in previous.active_codes:
+                        self.recover(db, identifier, row["rule"], stamp)
 
         if not profile.infer_heat_interruptions:
             return
@@ -447,7 +453,8 @@ class BoilerTelemetryStore:
                 db.execute(
                     """INSERT INTO daily
                        SELECT device_id, CAST(bucket / ? AS INTEGER), SUM(good), SUM(maintenance)
-                       FROM slots WHERE bucket < ? GROUP BY device_id, CAST(bucket / ? AS INTEGER)""",
+                       FROM slots WHERE bucket < ? GROUP BY device_id, CAST(bucket / ? AS
+                        INTEGER)""",
                     (DAY, cutoff, DAY),
                 )
                 db.execute("DELETE FROM slots WHERE bucket < ?", (cutoff,))
@@ -571,7 +578,8 @@ class BoilerTelemetryStore:
                         )
                     )
                     observed = db.execute(
-                        "SELECT SUM(good),SUM(maintenance) FROM slots WHERE device_id=? AND bucket>=? AND bucket<?",
+                        "SELECT SUM(good),SUM(maintenance) FROM slots WHERE device_id=? AND "
+                        "bucket>=? AND bucket<?",
                         (key, first, stop),
                     ).fetchone()
                     older = db.execute(
@@ -583,7 +591,8 @@ class BoilerTelemetryStore:
                     maintained += ((observed[1] or 0) + (older[1] or 0)) * interval
                     events = self.incident_rows(
                         db,
-                        """WHERE i.device_id=? AND i.opened<? AND (i.recovered IS NULL OR i.recovered>?)
+                        """WHERE i.device_id=? AND i.opened<? AND (i.recovered IS NULL OR
+                        i.recovered>?)
                                ORDER BY i.opened DESC LIMIT 101""",
                         (key, stop, first),
                     )
@@ -593,7 +602,8 @@ class BoilerTelemetryStore:
                         for row in events[:100]
                     )
                     values = db.execute(
-                        """SELECT payload FROM samples WHERE device_id=? AND observed>=? AND observed<?
+                        """SELECT payload FROM samples WHERE device_id=? AND observed>=? AND
+                        observed<?
                            ORDER BY observed DESC LIMIT 241""",
                         (key, first, stop),
                     ).fetchall()

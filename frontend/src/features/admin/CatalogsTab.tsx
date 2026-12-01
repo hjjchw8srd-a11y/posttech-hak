@@ -252,7 +252,7 @@ export function CatalogsTab({ scope }: CatalogsTabProps) {
     [createMutation, draft, editingItem, selectedKind, updateMutation],
   );
 
-  const items = catalogQuery.data?.items ?? [];
+  const items = catalogQuery.data?.items.filter(item => !("code" in item) || item.code !== "work_services") ?? [];
 
   return (
     <div>

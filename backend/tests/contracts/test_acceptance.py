@@ -608,6 +608,11 @@ def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Setting
         own_export = client.get("/api/v1/exports/branches?format=csv")
         assert own_export.status_code == 200
         assert len(own_export.text.splitlines()) == 2
+        engineer = _login_role(client, "engineer")
+        engineer_branches = client.get("/api/v1/branches").json()["items"]
+        assert {item["id"] for item in engineer_branches} == set(engineer["branch_ids"])
+        assert client.get("/api/v1/exports/branches?format=csv").status_code == 403
+        assert client.get("/api/v1/analytics/dashboard?month=2026-10").status_code == 403
 
         engineer = _login_role(client, "engineer")
         allowed = client.get("/api/v1/engineering/branches").json()["items"]

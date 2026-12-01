@@ -1,6 +1,6 @@
 import { changeTemporaryPassword, fillLogin } from "./support/login";
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
@@ -13,14 +13,22 @@ const stackOptions = {
   frontendPort: Number(process.env.RECEIPT_E2E_FRONTEND_PORT ?? 5197),
 };
 
-test("Квитанция заполняется из PDF, PNG, Excel и CSV и сравнивается за расчётный месяц", async ({ page }) => {
+const tessdata = process.env.RECEIPT_TESSDATA;
+const ocrProbe = spawnSync(process.env.RECEIPT_TESSERACT ?? "tesseract",
+  ["--list-langs", ...(tessdata ? ["--tessdata-dir", tessdata] : [])], { encoding: "utf-8" });
+const hasOcr = ocrProbe.status === 0 && /\brus\b/.test(ocrProbe.stdout) && /\beng\b/.test(ocrProbe.stdout);
+
+for (const withOcr of [false, true]) test(withOcr
+  ? "Квитанция распознаётся из PNG, повёрнутого JPEG и скана PDF"
+  : "Квитанция заполняется из текстового PDF, Excel и CSV и сохраняется", async ({ page }) => {
+  test.skip(withOcr && !hasOcr, "Нужен локальный Tesseract с языками rus и eng.");
   const stack = new E2EStack(stackOptions);
   const sample = (ext: string) => join(REPO_ROOT, "output", "pdf", `receipt-v1-900304-2025-12.${ext}`);
   try {
     await stack.start();
     const jpeg = join(stack.dataDir, "receipt-rotated.jpg");
     const scannedPdf = join(stack.dataDir, "receipt-scanned.pdf");
-    execFileSync(PYTHON_EXE, [
+    if (withOcr) execFileSync(PYTHON_EXE, [
       "-c",
       "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); "
         + "i.rotate(90, expand=True).save(sys.argv[2]); i.save(sys.argv[3], resolution=220)",
@@ -28,7 +36,6 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
     ]);
     await page.goto(`${stack.origin}/login`);
     await fillLogin(page, "Сотрудник отделения");
-    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     const panel = page.locator("details").filter({ has: page.getByText("Квитанция за месяц", { exact: true }) }).first();
     const month = panel.getByLabel("Месяц квитанции");
@@ -44,7 +51,8 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
 
     await panel.getByRole("button", { name: "Загрузить квитанцию" }).click();
     const document = panel.getByLabel("Файл квитанции (PDF, PNG или JPEG)");
-    for (const [file, method] of [[sample("pdf"), "pdf_text"], [sample("png"), "ocr"], [jpeg, "ocr"], [scannedPdf, "ocr"]] as const) {
+    const documents = withOcr ? [[sample("png"), "ocr"], [jpeg, "ocr"], [scannedPdf, "ocr"]] : [[sample("pdf"), "pdf_text"]];
+    for (const [file, method] of documents) {
       const preview = page.waitForResponse((response) => response.url().endsWith("/receipts/preview"));
       await document.setInputFiles(file);
       expect((await (await preview).json()).method).toBe(method);
@@ -68,7 +76,7 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
     expect(writes).toBe(0);
 
     await panel.getByRole("button", { name: "Загрузить квитанцию" }).click();
-    await document.setInputFiles(sample("png"));
+    await document.setInputFiles(sample(withOcr ? "png" : "pdf"));
     await expect(quantity).toHaveValue("1279.509");
     await quantity.fill("1280.509");
     const saved = page.waitForResponse((response) => response.request().method() === "PUT"
@@ -151,7 +159,6 @@ test("Первый расход нового ОПС сравнивается с 
     await fillLogin(page, employeeLogin, temporary);
     await changeTemporaryPassword(page, temporary, randomUUID());
     await page.getByRole("link", { name: "Обзор", exact: true }).click();
-    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await page.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }).fill("9999");
@@ -175,7 +182,6 @@ test("Первый расход нового ОПС сравнивается с 
     expect(visitorsResponse.status(), await visitorsResponse.text()).toBe(201);
     await expect(page.getByRole("cell", { name: "300", exact: true })).toBeVisible();
     await page.goto(stack.origin);
-    await expect(page.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
     await page.getByText("Квитанция за месяц", { exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });

@@ -1,5 +1,6 @@
+import csv
 from dataclasses import replace
-from io import BytesIO
+from io import BytesIO, StringIO
 from uuid import uuid4
 
 import pytest
@@ -31,7 +32,7 @@ def workflow_app(test_settings):
         branch_ids=assigned,
         region_ids=(),
     )
-    snapshot = replace(snapshot, users=snapshot.users + (engineer,))
+    snapshot = replace(snapshot, users=(*snapshot.users, engineer))
     uow = JsonUnitOfWork(test_settings.state_file)
     uow.write_initial_snapshot(snapshot)
     app = create_app(test_settings)
@@ -260,7 +261,7 @@ def test_assignment_and_filters_for_multiple_branches(workflow_app):
 
 
 def test_engineer_meter_read_is_scoped_and_does_not_grant_writes(workflow_app):
-    app, uow, owner, engineer = workflow_app
+    app, uow, _owner, engineer = workflow_app
     with TestClient(app) as client:
         login(client, engineer)
         own = client.get("/api/v1/meters", params={"branch_id": str(engineer.branch_ids[0])})
@@ -292,3 +293,206 @@ def test_engineer_meter_read_is_scoped_and_does_not_grant_writes(workflow_app):
         )
         assert denied.status_code == 403
         assert client.get("/api/v1/analytics/dashboard?month=2026-10").status_code == 403
+
+
+def direct_work(client, uow, engineer, **overrides):
+    maintenance = next(t for t in uow.read_snapshot().maintenance_types if t.active)
+    body = {
+        "branch_id": str(engineer.branch_ids[0]),
+        "maintenance_type_id": str(maintenance.id),
+        "title": "Плановый ремонт",
+        "assigned_user_id": str(engineer.id),
+        "contractor_id": None,
+        "due_at": "2026-12-10T12:00:00Z",
+        "status": "planned",
+        "recurrence_days": None,
+        "custom_values": [],
+        **overrides,
+    }
+    key = str(uuid4())
+    response = client.post("/api/v1/tasks", headers={"Idempotency-Key": key}, json=body)
+    assert response.status_code == 201, response.text
+    assert (
+        client.post("/api/v1/tasks", headers={"Idempotency-Key": key}, json=body).json()
+        == response.json()
+    )
+    task = response.json()
+    assert task["workflow_request_id"]
+    assert (
+        client.get("/api/v1/tasks/" + task["id"]).json()["workflow_request_id"]
+        == task["workflow_request_id"]
+    )
+    return client.get("/api/v1/service-requests/" + task["workflow_request_id"]).json()
+
+
+def succeed(client, item, action, **fields):
+    response = command(client, item, action, **fields)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_direct_assignment_cost_approval_receipt_and_analytics(workflow_app, test_settings):
+    from decimal import Decimal
+
+    from app.domain.service_costs import WORK_SERVICES_ID
+
+    app, uow, owner, engineer = workflow_app
+    with TestClient(app) as client:
+        login(client, owner)
+        item = direct_work(client, uow, engineer)
+        assert client.get("/api/v1/service-requests").json()["total"] == 0
+        assert (
+            client.get("/api/v1/service-requests", params={"work_only": True}).json()["total"] == 1
+        )
+        params = {"month": "2026-10", "branch_id": item["branch_id"]}
+        before = client.get("/api/v1/analytics/dashboard", params=params).json()
+        assert command(client, item, "propose_cost", amount_rub="1500").status_code == 403
+        login(client, engineer)
+        item = succeed(client, item, "propose_cost", amount_rub="1800", note="Работа и материалы")
+        assert command(client, item, "approve_cost").status_code == 403
+        assert command(client, item, "propose_cost", amount_rub="-1").status_code == 422
+        assert command(client, item, "propose_cost", amount_rub="1.999").status_code == 422
+        login(client, owner)
+        assert command(client, item, "reject_cost").status_code == 422
+        item = succeed(client, item, "reject_cost", note="Слишком дорого")
+        assert item["data"]["quote_status"] == "rejected"
+        assert (
+            command(
+                client, item, "record_payment", document_number="R-1", paid_on="2026-10-15"
+            ).status_code
+            == 409
+        )
+        login(client, engineer)
+        item = succeed(client, item, "propose_cost", amount_rub="1500.50")
+        login(client, owner)
+        item = succeed(client, item, "approve_cost")
+        assert (
+            command(
+                client, item, "record_payment", document_number="R-1", paid_on="2026-10-15"
+            ).status_code
+            == 409
+        )
+        unbilled = client.get("/api/v1/analytics/dashboard", params=params).json()
+        assert unbilled["known_total_rub"] == before["known_total_rub"]
+        login(client, engineer)
+        summary = client.get("/api/v1/service-requests/summary").json()
+        assert summary["branch_count"] == 2 and summary["active_works"] == 1
+        item = succeed(client, item, "start")
+        item = succeed(client, item, "submit", result="Ремонт выполнен")
+        login(client, owner)
+        item = succeed(client, item, "finish")
+        assert (
+            command(
+                client, item, "record_payment", document_number="R-1", paid_on="2099-01-01"
+            ).status_code
+            == 422
+        )
+        login(client, engineer)
+        assert (
+            command(
+                client, item, "record_payment", document_number="R-1", paid_on="2026-10-15"
+            ).status_code
+            == 403
+        )
+        login(client, owner)
+        url = f"/api/v1/service-requests/{item['id']}/actions"
+        headers = {"If-Match": f'"{item["version"]}"', "Idempotency-Key": str(uuid4())}
+        payload = {
+            "action": "record_payment",
+            "document_number": "R-1",
+            "paid_on": "2026-10-15",
+            "amount_rub": "1",
+        }
+        paid = client.post(url, headers=headers, json=payload)
+        assert paid.status_code == 200, paid.text
+        assert client.post(url, headers=headers, json=payload).json() == paid.json()
+        item = paid.json()
+        assert item["data"]["expense"]["amount_rub"] == "1500.50"
+        assert (
+            command(
+                client, item, "record_payment", document_number="R-2", paid_on="2026-10-15"
+            ).status_code
+            == 409
+        )
+        assert command(client, item, "propose_cost", amount_rub="100").status_code == 409
+        after = client.get("/api/v1/analytics/dashboard", params=params)
+        assert after.status_code == 200, after.text
+        assert Decimal(after.json()["known_total_rub"]) - Decimal(
+            before["known_total_rub"]
+        ) == Decimal("1500.50")
+        expenses = client.get(
+            "/api/v1/analytics/dashboard", params={**params, "resource_id": str(WORK_SERVICES_ID)}
+        )
+        assert expenses.status_code == 200, expenses.text
+        assert expenses.json()["known_total_rub"] == "1500.50"
+        exported = client.get(
+            "/api/v1/exports/consumption",
+            params={**params, "format": "csv", "resource_id": str(WORK_SERVICES_ID)},
+        )
+        assert exported.status_code == 200, exported.text
+        export_rows = list(csv.reader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert len(export_rows) == 2 and Decimal(export_rows[1][5]) == Decimal("1500.50")
+        reserved_url = f"/api/v1/catalogs/resource-types/{WORK_SERVICES_ID}"
+        assert (
+            client.patch(
+                reserved_url, headers={"If-Match": '"1"'}, json={"active": False}
+            ).status_code
+            == 403
+        )
+        assert client.delete(reserved_url, headers={"If-Match": '"1"'}).status_code == 403
+        other_month = client.get(
+            "/api/v1/analytics/dashboard",
+            params={**params, "month": "2026-09", "resource_id": str(WORK_SERVICES_ID)},
+        )
+        assert other_month.json()["known_total_rub"] == "0.00"
+        other_branch = client.get(
+            "/api/v1/analytics/dashboard",
+            params={
+                **params,
+                "branch_id": str(engineer.branch_ids[1]),
+                "resource_id": str(WORK_SERVICES_ID),
+            },
+        )
+        assert other_branch.json()["known_total_rub"] == "0.00"
+        reloaded = JsonUnitOfWork(test_settings.state_file).read_snapshot()
+        stored = next(r for r in reloaded.service_requests if str(r.id) == item["id"])
+        assert stored.data["expense"]["amount_rub"] == "1500.50"
+
+
+def test_direct_assignment_scope_and_recurrence(workflow_app):
+    app, uow, owner, engineer = workflow_app
+    with TestClient(app) as client:
+        login(client, owner)
+        foreign = next(
+            b
+            for b in uow.read_snapshot().branches
+            if b.id not in engineer.branch_ids
+            and b.network_id == owner.network_id
+            and b.archived_at is None
+        )
+        mt = next(t for t in uow.read_snapshot().maintenance_types if t.active)
+        denied = client.post(
+            "/api/v1/tasks",
+            headers={"Idempotency-Key": str(uuid4())},
+            json={
+                "branch_id": str(foreign.id),
+                "maintenance_type_id": str(mt.id),
+                "title": "Чужое ОПС",
+                "assigned_user_id": str(engineer.id),
+                "due_at": "2026-12-10T12:00:00Z",
+                "status": "planned",
+                "recurrence_days": None,
+                "custom_values": [],
+            },
+        )
+        assert denied.status_code == 422
+        item = direct_work(client, uow, engineer, recurrence_days=30)
+        login(client, engineer)
+        item = succeed(client, item, "start")
+        item = succeed(client, item, "submit", result="Проверено")
+        login(client, owner)
+        item = succeed(client, item, "finish")
+        works = client.get("/api/v1/service-requests", params={"work_only": True}).json()["items"]
+        assert len(works) == 2
+        assert sum(r["data"]["work_status"] == "assigned" for r in works) == 1
+        assert command(client, item, "finish").status_code == 409

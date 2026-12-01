@@ -270,9 +270,11 @@ class TechnicalHistory:
             point.actual, point.source = D(archived), "dataset"
             if archive.get("cost_rub") is not None:
                 point.cost_rub = D(archive["cost_rub"])
-        if point.actual is not None and point.cost_rub is None and tariff:
-            if not (tariff.kind == "fixed" and tariff.unit_price is None):
-                point.cost_rub = bill(point.actual, tariff)
+        if (
+            point.actual is not None and point.cost_rub is None and tariff
+            and not (tariff.kind == "fixed" and tariff.unit_price is None)
+        ):
+            point.cost_rub = bill(point.actual, tariff)
         archived_prediction = archive.get("forecast") if point.source == "dataset" else None
         cached = Observation(
             point,

@@ -330,6 +330,8 @@ it.each([undefined, "2025-11"])("uses available benefit readings and preserves e
   expect(benefitRequest.mock.calls.every(([argument]) => new URL(argument.request.url).searchParams.get("month") === (requestedMonth ?? "2025-12"))).toBe(true);
   fireEvent.change(screen.getByLabelText("Месяц"), { target: { value: "2025-10" } });
   await waitFor(() => expect(router.state.location.search).toContain("month=2025-10"));
+  await router.navigate("/?month=2025-09");
+  await waitFor(() => expect(screen.getByLabelText("Месяц")).toHaveValue("2025-09"));
 });
 
 beforeAll(() => {
@@ -501,7 +503,7 @@ describe("FE-04 OverviewPage and AnalyticsPage", () => {
     expect(screen.getByText(/Известно по части рекомендаций: 3000\.00 ₽/)).toBeInTheDocument();
     expect(screen.queryByText(/^0 ₽$/)).not.toBeInTheDocument();
 
-    const resourcesCard = screen.getByRole("heading", { name: "Расходы по ресурсам" }).closest("article")!;
+    const resourcesCard = screen.getByRole("heading", { name: "Расходы по категориям" }).closest("article")!;
     const partialResource = within(resourcesCard).getByText("Вода").closest("details")!;
     const partialSummary = partialResource.querySelector("summary")!;
     expect(partialSummary).toHaveTextContent(/12\s300\s₽/);

@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, UploadFile, File
+from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.dependencies import (
@@ -21,6 +21,7 @@ from app.schemas.service_requests import (
     RequestCreateDTO,
     ServiceRequestDTO,
     ServiceRequestListDTO,
+    ServiceSummaryDTO,
 )
 from app.services.auth import AuthenticatedContext
 from app.services.service_requests import ServiceRequestsService, eligible_engineers, workflow_scope
@@ -56,6 +57,50 @@ def list_requests(
 ):
     return ServiceRequestsService(uow).list(
         auth, branch_id, q, work_only, limit, offset, view, month, unread_only, equipment_id
+    )
+
+
+@router.get("/summary", response_model=ServiceSummaryDTO, operation_id="serviceWorkSummary")
+def summary(auth: ReadAuth):
+    from app.services.service_requests import request_dto
+
+    scope = workflow_scope(auth, auth.snapshot)
+    active_branch_ids = {
+        branch.id
+        for branch in auth.snapshot.branches
+        if branch.archived_at is None and scope.allows_branch_id(branch.id)
+    }
+    records = [
+        r
+        for r in auth.snapshot.service_requests
+        if r.archived_at is None and r.branch_id in active_branch_ids
+    ]
+    work = [
+        r
+        for r in records
+        if r.data.get("task_id")
+        and r.data.get("work_status") != "completed"
+        and (
+            scope.role_code.value != "engineer"
+            or r.data.get("assigned_user_id") == str(scope.user_id)
+        )
+    ]
+    work.sort(key=lambda r: str(r.data.get("due_at", "")))
+    return ServiceSummaryDTO(
+        branch_count=len(active_branch_ids),
+        pending_requests=sum(
+            r.data.get("status") in ("submitted", "clarification") for r in records
+        ),
+        active_works=len(work),
+        awaiting_cost=sum(
+            r.data.get("quote_status") == "proposed"
+            and (
+                scope.role_code.value != "engineer"
+                or r.data.get("assigned_user_id") == str(scope.user_id)
+            )
+            for r in records
+        ),
+        next_work=request_dto(work[0]) if work else None,
     )
 
 

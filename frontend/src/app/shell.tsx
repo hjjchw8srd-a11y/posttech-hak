@@ -2,6 +2,7 @@ import { ClipboardList, Activity, BarChart3, Building2, FileDown, LayoutDashboar
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
+import { EngineerSummary } from "../features/serviceRequests/EngineerSummary";
 import { NotificationsPanel } from "../features/auth/NotificationsPanel";
 import { useAuth } from "../features/auth/authContext";
 import {
@@ -141,7 +142,7 @@ export function AppShell() {
           aria-label="Основная навигация"
           className={isMobileNavOpen ? "app-sidebar app-sidebar-open" : "app-sidebar"}
         >
-          <ul className="app-nav-list">
+          <ul className={user.role_code === "engineer" ? "app-nav-list engineer-nav-list" : "app-nav-list"}>
             {navItems.map((item) => {
               const Icon = SECTION_ICONS[item.key];
               return (
@@ -164,6 +165,7 @@ export function AppShell() {
               );
             })}
           </ul>
+          {user.role_code === "engineer" && <EngineerSummary onNavigate={closeMobileNav} />}
         </nav>
 
         <main id="main-content" className="app-main" tabIndex={-1}>

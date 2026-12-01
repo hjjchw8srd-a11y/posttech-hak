@@ -1,7 +1,7 @@
 import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useAuth } from "../auth/authContext";
 import { invalidateAnalyticsQueries } from "../../shared/api/queries";
@@ -20,6 +20,8 @@ import { formatRuDate, formatRuDateTime } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { Pagination } from "../../shared/ui/Pagination";
 import { SearchableSelect } from "../../shared/ui/SearchableSelect";
+import { WorkflowStatus } from "../serviceRequests/WorkflowStatus";
+import { WORK_LABELS } from "../serviceRequests/workflowApi";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { fetchAllBranches, fetchCustomFieldDefinitions } from "../branches/branchesApi";
 import {
@@ -63,6 +65,7 @@ const NOTIFICATIONS_QUERY = { limit: 20, offset: 0 } as const;
 
 export function MaintenancePage() {
   const client = useApiClient();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -72,7 +75,7 @@ export function MaintenancePage() {
   const branchParam = searchParams.get("branch_id") ?? "";
   const statusParam = searchParams.get("status") ?? "";
   const viewMode = searchParams.get("view") === "calendar" ? "calendar" : "list";
-  const monthParam = searchParams.get("month") ?? "2026-11";
+  const monthParam = searchParams.get("month") ?? new Date().toISOString().slice(0, 7);
   const fromParam = searchParams.get("from") ?? "";
   const toParam = searchParams.get("to") ?? "";
 
@@ -121,13 +124,13 @@ export function MaintenancePage() {
     }
   }, [monthParam]);
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const isCreateOpen = searchParams.get("view") === "create";
   const [newBranchId, setNewBranchId] = useState(branchParam);
   const [newTypeId, setNewTypeId] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newAssignedUserId, setNewAssignedUserId] = useState("");
   const [newContractorId, setNewContractorId] = useState("");
-  const [newDueAt, setNewDueAt] = useState("2026-11-28T10:00");
+  const [newDueAt, setNewDueAt] = useState(() => new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   const [newRecurrenceDays, setNewRecurrenceDays] = useState("");
   const [newCustomDraft, setNewCustomDraft] = useState<CustomFieldDraftMap>({});
   const [newCustomErrors, setNewCustomErrors] = useState<Record<string, string>>({});
@@ -135,13 +138,14 @@ export function MaintenancePage() {
   const createTaskAttemptRef = useRef(createMutationAttempt());
 
   const [selectedTask, setSelectedTask] = useState<TaskSchema | null>(null);
+  const selectedTaskId = selectedTask?.id ?? "";
   const taskHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (selectedTask) {
+    if (selectedTaskId) {
       taskHeadingRef.current?.focus({ preventScroll: true });
       taskHeadingRef.current?.scrollIntoView?.({ block: "center" });
     }
-  }, [selectedTask]);
+  }, [selectedTaskId]);
   const [editTitle, setEditTitle] = useState("");
   const [editStatus, setEditStatus] = useState<TaskPatchSchema["status"]>("planned");
   const [editDueAt, setEditDueAt] = useState("");
@@ -218,7 +222,6 @@ export function MaintenancePage() {
     enabled: Boolean(user) && !effectiveRangeState.error,
   });
 
-  const selectedTaskId = selectedTask?.id ?? "";
   const taskLogsQuery = useQuery({
     queryKey: scopedQueryKey(scope, "task-logs", { taskId: selectedTaskId }),
     queryFn: ({ signal }) => fetchTaskLogs(client, selectedTaskId, signal),
@@ -270,6 +273,8 @@ export function MaintenancePage() {
     [searchParams, setSearchParams],
   );
 
+  const setIsCreateOpen = (open: boolean) => updateParams({ view: open ? "create" : "list" });
+
   const invalidateTasks = useCallback(async () => {
     await invalidateAnalyticsQueries(queryClient, scope);
     await queryClient.invalidateQueries({
@@ -280,11 +285,11 @@ export function MaintenancePage() {
   const createTaskMutation = useMutation({
     mutationFn: (payload: TaskCreateSchema) =>
       createTask(client, payload, createTaskAttemptRef.current.key),
-    onSuccess: async () => {
+    onSuccess: async (_task, payload) => {
       createTaskAttemptRef.current.reset();
       setCreateError(null);
       setNewCustomErrors({});
-      setIsCreateOpen(false);
+      updateParams({ view: "list", branch_id: payload.branch_id, status: null, from: null, to: null, page: null });
       setNewTitle("");
       setNewRecurrenceDays("");
       setNewCustomDraft({});
@@ -426,8 +431,11 @@ export function MaintenancePage() {
         setCreateError("Периодичность повторения — целое положительное число дней.");
         return;
       }
-      const dueIso =
-        newDueAt.length === 16 ? `${newDueAt}:00Z` : newDueAt.endsWith("Z") ? newDueAt : newDueAt;
+      if (!newDueAt || !Number.isFinite(new Date(newDueAt).getTime())) {
+        setCreateError("Укажите корректный срок выполнения.");
+        return;
+      }
+      const dueIso = new Date(newDueAt).toISOString();
       setCreateError(null);
       createTaskMutation.mutate({
         branch_id: targetBranch,
@@ -499,42 +507,34 @@ export function MaintenancePage() {
 
   const canCreateOrEditTask = canWriteTasks(user.role_code);
   const canEditTaskCustom = canWriteTaskCustomValues(user.role_code);
-  const assignableUsers = assignableUsersQuery.data ?? [];
+  const createBranch = branchesById.get(newBranchId || branchParam || branches[0]?.id || "");
+  const assignableUsers = (assignableUsersQuery.data ?? []).filter(candidate => candidate.active && createBranch
+    && (candidate.role_code === "network_owner" ? candidate.network_id === user.network_id
+      : candidate.role_code === "engineer" ? candidate.network_id === user.network_id && candidate.branch_ids.includes(createBranch.id)
+      : candidate.primary_branch_id === createBranch.id));
 
   return (
     <div>
       <div className="feature-header">
         <div>
-          <h1 className="page-title">Эксплуатация</h1>{user.role_code === "network_owner" && <Link className="text-action" to="/work-orders">Работы по заявкам →</Link>}
+          <h1 className="page-title">Эксплуатация</h1>
           <p className="page-subtitle">
             Плановые и аварийные работы, календарь обслуживания и журнал выполнения.
           </p>
         </div>
 
-        {canCreateOrEditTask ? (
-          <button
-            type="button"
-            className="action-button"
-            onClick={() => {
-              setNewBranchId(branchParam || branches[0]?.id || "");
-              setNewTypeId(maintenanceTypes[0]?.id || "");
-              setNewAssignedUserId(user.id);
-              setCreateError(null);
-              setIsCreateOpen((open) => !open);
-            }}
-          >
-            {isCreateOpen ? "Скрыть форму создания" : "Создать работу"}
-          </button>
-        ) : null}
       </div>
+      {canCreateOrEditTask && <div className="maintenance-view-tabs">
+        <button className={`maintenance-view-card ${!isCreateOpen ? "is-active" : ""}`} aria-label="Список работ" aria-pressed={!isCreateOpen}
+          onClick={() => { setIsCreateOpen(false); setSelectedTask(null); }}><strong>Список работ</strong><span>Плановые работы и работы по заявкам</span></button>
+        <button className={`maintenance-view-card ${isCreateOpen ? "is-active" : ""}`} aria-label="Создать работу" aria-pressed={isCreateOpen}
+          onClick={() => { setNewBranchId(branchParam || branches[0]?.id || ""); setNewTypeId(maintenanceTypes[0]?.id || ""); setNewAssignedUserId(user.id); setCreateError(null); setSelectedTask(null); setIsCreateOpen(true); }}><strong>Создать работу</strong><span>ОПС, исполнитель и срок выполнения</span></button>
+      </div>}
 
-      {unreadNotifications.length > 0 ? (
+      {!isCreateOpen && unreadNotifications.length > 0 ? (
         <section className="surface-card" aria-label="Срочные напоминания ТО">
-          <div className="feature-header">
-            <h2 className="card-title">
-              Напоминания по срокам работ ({unreadNotifications.length})
-            </h2>
-          </div>
+          <details className="maintenance-reminders" open={unreadNotifications.length <= 3}>
+          <summary className="details-summary">Напоминания по срокам работ ({unreadNotifications.length})</summary>
           <div className="demo-user-list">
             {unreadNotifications.map((notif) => (
               <div key={notif.id} className="notification-item notification-item-unread">
@@ -557,6 +557,7 @@ export function MaintenancePage() {
               </div>
             ))}
           </div>
+          </details>
         </section>
       ) : null}
 
@@ -573,7 +574,7 @@ export function MaintenancePage() {
                 </label>
                 <SearchableSelect id="task-branch" value={newBranchId || branchParam || branches[0]?.id || ""}
  options={branches.map(branch => ({ value: branch.id, label: `${branch.postal_code} · ${branch.address}` }))}
- onChange={setNewBranchId} />
+ onChange={value => { setNewBranchId(value); setNewAssignedUserId(user.id); }} />
               </div>
 
               <div className="field-group">
@@ -633,6 +634,7 @@ export function MaintenancePage() {
                       </option>
                     ))}
                 </SelectField>
+                <small className="field-hint">Для согласования стоимости назначьте инженера, закреплённого за выбранным ОПС.</small>
               </div>
 
               <div className="field-group">
@@ -729,6 +731,7 @@ export function MaintenancePage() {
         </section>
       ) : null}
 
+      <div hidden={isCreateOpen}>
       <section className="surface-card" aria-label="Фильтры и режим отображения работ">
         <div className="tab-row">
           <button
@@ -738,7 +741,7 @@ export function MaintenancePage() {
               updateParams({ view: "list" });
             }}
           >
-            Список работ
+            Таблица
           </button>
           <button
             type="button"
@@ -904,6 +907,7 @@ export function MaintenancePage() {
                         type="button"
                         className="secondary-button"
                         onClick={() => {
+                          if (task.workflow_request_id && user.role_code === "network_owner") { navigate(`/maintenance/work/${task.workflow_request_id}`); return; }
                           setSelectedTask(task);
                           setEditTitle(task.title);
                           setEditStatus(
@@ -953,24 +957,17 @@ export function MaintenancePage() {
                       <td>{contractor ? contractor.name : "Собственные силы"}</td>
                       <td>{formatRuDateTime(task.due_at)}</td>
                       <td>
-                        <StatusBadge
-                          tone={
-                            task.status === "completed"
-                              ? "success"
-                              : task.status === "cancelled"
-                                ? "neutral"
-                                : "info"
-                          }
-                        >
-                          {TASK_STATUS_LABELS[task.status]}
-                        </StatusBadge>
+                        <WorkflowStatus status={task.workflow_status ?? task.status}>
+                          {task.workflow_status ? WORK_LABELS[task.workflow_status as keyof typeof WORK_LABELS] : TASK_STATUS_LABELS[task.status]}
+                        </WorkflowStatus>
                       </td>
                       <td>
                         <button
                           type="button"
                           className="secondary-button"
                           onClick={() => {
-                            setSelectedTask(task);
+                            if (task.workflow_request_id && user.role_code === "network_owner") { navigate(`/maintenance/work/${task.workflow_request_id}`); return; }
+                          setSelectedTask(task);
                             setEditTitle(task.title);
                             setEditStatus(
                               task.status === "completed" ? "in_progress" : task.status,
@@ -1261,6 +1258,7 @@ export function MaintenancePage() {
           </section>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

@@ -8,8 +8,8 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.composition import compose_application
@@ -139,8 +139,13 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         if request.method in UNSAFE_HTTP_METHODS:
             origin = request.headers.get("Origin")
             normalized_origin = origin.rstrip("/") if origin else None
-            machine_ingress = request.method == "POST" and request.url.path == INGRESS_PATH and origin is None
-            if not machine_ingress and normalized_origin not in request.app.state.settings.allowed_origins:
+            machine_ingress = (
+                request.method == "POST" and request.url.path == INGRESS_PATH and origin is None
+            )
+            if (
+                not machine_ingress
+                and normalized_origin not in request.app.state.settings.allowed_origins
+            ):
                 return build_error_response(
                     status_code=403,
                     code="ORIGIN_FORBIDDEN",

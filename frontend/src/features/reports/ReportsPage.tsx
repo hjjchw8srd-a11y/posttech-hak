@@ -7,7 +7,6 @@ import { ApiClientError } from "../../shared/api/client";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
-import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { DEFAULT_ANALYTICS_MONTH, isValidIsoMonth } from "../analytics/analyticsApi";
 import "../analytics/analytics-layout.css";
 import { useAuth } from "../auth/authContext";
@@ -431,7 +430,6 @@ export function ReportsPage() {
             Формирование файлов CSV и XLSX на сервере по текущим фильтрам и вашей области доступа (лимит 10 000 строк).
           </p>
         </div>
-        <StatusBadge tone="info">Без клиентских mocks</StatusBadge>
       </div>
 
       {branchesQuery.isPending || regionsQuery.isPending || resourceTypesQuery.isPending ? (

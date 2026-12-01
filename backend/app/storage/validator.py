@@ -5,7 +5,6 @@ from typing import Any
 from uuid import UUID
 
 from app.domain.common import (
-    thaw_value,
     ConflictError,
     CustomFieldEntityType,
     CustomFieldValueType,
@@ -15,6 +14,7 @@ from app.domain.common import (
     SnapshotQuotaExceededError,
     StorageBusyError,
     ValidationDomainError,
+    thaw_value,
 )
 from app.storage.codec import (
     COLLECTION_NAMES,
@@ -278,8 +278,10 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         )
         if branch.heated_area_m2 is not None:
             require_strict_decimal(
-                branch.heated_area_m2, "INVALID_DIMENSIONS",
-                "Отапливаемая площадь должна быть > 0.", allow_zero=False,
+                branch.heated_area_m2,
+                "INVALID_DIMENSIONS",
+                "Отапливаемая площадь должна быть > 0.",
+                allow_zero=False,
             )
             if branch.heated_area_m2 > branch.area_m2:
                 raise ValidationDomainError(
@@ -511,6 +513,7 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
                 )
 
     from pydantic import ValidationError
+
     from app.schemas.service_requests import RequestData
 
     ensure_unique_ids(snapshot.service_requests, "service_requests")
@@ -527,14 +530,35 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             e.id == item.equipment_id and e.branch_id == item.branch_id for e in snapshot.equipment
         ):
             raise ValidationDomainError("FK_VIOLATION", "Оборудование заявки из другого отделения.")
+        if data.expense is not None:
+            if (
+                data.quote_status != "approved"
+                or data.work_status != "completed"
+                or data.expense.amount_rub != data.quote_amount_rub
+            ):
+                raise ValidationDomainError(
+                    "INVALID_SERVICE_EXPENSE",
+                    "Расход должен соответствовать согласованной стоимости и принятой работе.",
+                )
+            if (
+                data.expense.confirmed_by not in user_ids
+                or data.expense.issuer_id != data.assigned_user_id
+            ):
+                raise ValidationDomainError("FK_VIOLATION", "Некорректный участник квитанции.")
         if data.task_id:
             task = tasks_by_id.get(data.task_id)
-            if task is None or task.branch_id != item.branch_id or task.assigned_user_id != data.assigned_user_id:
+            if (
+                task is None
+                or task.branch_id != item.branch_id
+                or task.assigned_user_id != data.assigned_user_id
+            ):
                 raise ValidationDomainError("FK_VIOLATION", "Некорректная связанная работа.")
             linked_tasks.append(data.task_id)
         if (data.status == "accepted") != (data.task_id is not None):
             raise ValidationDomainError("INVALID_REQUEST_STATE", "Неверный статус заявки.")
-    ensure_unique_key(linked_tasks, "DUPLICATE_REQUEST_TASK", "Работа уже связана с другой заявкой.")
+    ensure_unique_key(
+        linked_tasks, "DUPLICATE_REQUEST_TASK", "Работа уже связана с другой заявкой."
+    )
 
     from app.schemas.engineering import InspectionInput, PlanState, TechnicalProfile
 
@@ -542,8 +566,13 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
     request_by_id = {row.id: row for row in snapshot.service_requests}
     equipment_by_id = {row.id: row for row in snapshot.equipment}
     ensure_unique_key(
-        [e.branch_id for e in snapshot.engineering_records if e.kind == "profile" and not e.archived_at],
-        "DUPLICATE_TECHNICAL_PROFILE", "У ОПС уже есть технический профиль.",
+        [
+            e.branch_id
+            for e in snapshot.engineering_records
+            if e.kind == "profile" and not e.archived_at
+        ],
+        "DUPLICATE_TECHNICAL_PROFILE",
+        "У ОПС уже есть технический профиль.",
     )
     for entry in snapshot.engineering_records:
         if entry.branch_id not in branch_ids or entry.author_id not in user_ids:
@@ -554,7 +583,8 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
             parsed = models[entry.kind].model_validate(thaw_value(entry.data))
         except ValidationError as exc:
             raise ValidationDomainError(
-                "INVALID_ENGINEERING_RECORD", "Некорректные данные записи инженера.",
+                "INVALID_ENGINEERING_RECORD",
+                "Некорректные данные записи инженера.",
             ) from exc
         if isinstance(parsed, InspectionInput) and parsed.equipment_id is not None:
             equipment = equipment_by_id.get(parsed.equipment_id)
@@ -562,13 +592,15 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
                 raise ValidationDomainError("FK_VIOLATION", "Некорректный узел осмотра.")
         if isinstance(parsed, PlanState):
             ensure_unique_key(
-                [link.index for link in parsed.links], "DUPLICATE_PLAN_ITEM",
+                [link.index for link in parsed.links],
+                "DUPLICATE_PLAN_ITEM",
                 "К позиции плана уже привязана заявка.",
             )
             for link in parsed.links:
                 request = request_by_id.get(link.request_id)
                 if (
-                    request is None or request.branch_id != entry.branch_id
+                    request is None
+                    or request.branch_id != entry.branch_id
                     or request.data.get("engineering_plan_id") != str(entry.id)
                     or request.data.get("engineering_plan_index") != link.index
                     or not 0 <= link.index < len(parsed.plan.estimate.measures)

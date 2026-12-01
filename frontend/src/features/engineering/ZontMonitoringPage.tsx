@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Activity, ArrowRight, Cable, PanelsTopLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   CartesianGrid, Legend, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -55,6 +55,8 @@ export function ZontMonitoringPage() {
   const [kind, setKind] = useState("");
   const [anomalous, setAnomalous] = useState(false);
   const [demoBranch, setDemoBranch] = useState("");
+  const equipmentRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const scope = { userId: user!.id, scopeRevision: user!.version };
   const key = (name: string) => scopedQueryKey(scope, name);
   const overview = useQuery({ queryKey: key("zont-monitoring"),
@@ -84,18 +86,53 @@ export function ZontMonitoringPage() {
     && (!anomalous || d.active_problems > 0));
   const incidentItems = (notices.data?.items ?? []).filter(i => !selected || i.device_id === selected);
   const activeCount = incidentItems.filter(i => !i.recovered_at).length;
+  const hasDeviceFilter = Boolean(selected || query || status || kind || anomalous);
+
+  function showAllDevices() {
+    setQuery("");
+    setStatus("");
+    setKind("");
+    setAnomalous(false);
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("device");
+      next.delete("incident");
+      return next;
+    });
+    requestAnimationFrame(() => {
+      equipmentRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+      searchRef.current?.focus({ preventScroll: true });
+    });
+  }
 
   if (overview.isPending) return <LoadingState title="Загружаем мониторинг оборудования" />;
   if (overview.isError) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
   const data = overview.data;
   return <section className="page-section engineering-page zont-page">
-    <header className="eng-heading">
-      <div><p className="zont-eyebrow"><Activity size={16} aria-hidden="true" /> Телеметрия и рабочие заявки</p>
+    <div className="zont-integration-label"><Cable size={16} aria-hidden="true" /> Интеграции <span>/</span> ZONT</div>
+    <div className="zont-app-window">
+    <div className="zont-window-bar">
+      <span className="zont-window-caption"><PanelsTopLeft size={16} aria-hidden="true" /> Окно интеграции</span>
+      <span className="zont-window-source">{data.demo_enabled ? "Источник: демонстрационный поставщик" : "Источник: ZONT API"}</span>
+      <span className="zont-read-only"><ShieldCheck size={14} aria-hidden="true" /> Только чтение</span>
+    </div>
+    <div className="zont-app-body">
+    <header className="eng-heading zont-app-heading">
+      <div className="zont-brand-heading"><div className="zont-wordmark" aria-label="ZONT">ZONT<span>CONNECTED EQUIPMENT</span></div>
+      <div className="zont-heading-copy"><p className="zont-eyebrow">Интеграционный модуль · оборудование ОПС</p>
         <h1 className="page-title">Мониторинг оборудования</h1>
-        <p className="page-subtitle">Состояние устройств в вашей области обслуживания</p></div>
+        <p className="page-subtitle">Телеметрия ZONT в рабочем пространстве инженера</p></div></div>
       <StatusBadge tone={data.demo_enabled ? "warning" : "info"}>{data.demo_enabled ? "Демонстрационный режим" : "ZONT · только чтение"}</StatusBadge>
     </header>
-    <div className="zont-statistics" aria-label="Общая статистика">{([
+    <nav className="zont-app-navigation" aria-label="Разделы интеграции ZONT">
+      <a href="#zont-overview">Обзор</a><a href="#zont-equipment">Устройства <span>{data.statistics.devices ?? 0}</span></a>
+      <a href="#zont-anomalies">Аномалии <span>{data.statistics.anomalies ?? 0}</span></a><a href="#zont-runs">Синхронизация</a>
+    </nav>
+    <div className="zont-data-flow" aria-label="Поток данных интеграции">
+      <span><Cable size={17} aria-hidden="true" /><strong>ZONT</strong> · {data.demo_enabled ? "демотелеметрия" : "телеметрия API"}</span>
+      <ArrowRight size={16} aria-hidden="true" /><span>Анализ состояния ОПС</span><ArrowRight size={16} aria-hidden="true" /><span>Уведомления и заявки</span>
+    </div>
+    <div id="zont-overview" className="zont-statistics" aria-label="Общая статистика">{([
       ["branches", "Доступные ОПС"], ["devices", "Устройства"], ["normal", "В норме"],
       ["anomalies", "Аномалии"], ["critical", "Критические устройства"], ["offline", "Без свежих данных"],
     ] as const).map(([id, label]) => <div className="surface-card zont-stat" key={id}><span>{label}</span><strong>{data.statistics[id] ?? 0}</strong></div>)}</div>
@@ -120,11 +157,11 @@ export function ZontMonitoringPage() {
       {command.isPending && <p role="status" className="meta-note">Получаем показания и проверяем оборудование…</p>}
       {command.isError && <ErrorState error={command.error} />}
     </section>
-    <div className="zont-workspace">
+    <div id="zont-equipment" className="zont-workspace" ref={equipmentRef}>
       <section className="surface-card eng-card">
         <h2 className="card-title">Доступное оборудование</h2>
         <div className="zont-filters">
-          <input className="field-input" type="search" aria-label="Поиск оборудования" placeholder="Номер ОПС или название" value={query} onChange={e => setQuery(e.target.value)} />
+          <input ref={searchRef} className="field-input" type="search" aria-label="Поиск оборудования" placeholder="Номер ОПС или название" value={query} onChange={e => setQuery(e.target.value)} />
           <SelectField aria-label="Статус оборудования" value={status} onChange={e => setStatus(e.target.value)}><option value="">Все статусы</option>{Object.entries(STATUS).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</SelectField>
           <SelectField aria-label="Тип оборудования" value={kind} onChange={e => setKind(e.target.value)}><option value="">Все типы оборудования</option>{[...new Set(data.devices.map(d => d.equipment_type))].map(type => <option key={type}>{type}</option>)}</SelectField>
           <label className="zont-checkbox"><input type="checkbox" checked={anomalous} onChange={e => setAnomalous(e.target.checked)} /> С аномалиями</label>
@@ -138,8 +175,8 @@ export function ZontMonitoringPage() {
       </section>
       {picked ? <DeviceDetail device={picked} /> : <section className="surface-card eng-card zont-choose"><Activity size={28} aria-hidden="true" /><h2 className="card-title">Выберите оборудование</h2><p className="page-subtitle">Показания, график и рекомендации появятся здесь.</p>{selected && <p role="status">Выбранное устройство недоступно.</p>}</section>}
     </div>
-    <section className="surface-card eng-card">
-      <div className="eng-section-heading"><h2 className="card-title">Центр аномалий · {activeCount} активных</h2>{selected && <button className="secondary-button" onClick={() => setParams({})}>Показать все устройства</button>}</div>
+    <section id="zont-anomalies" className="surface-card eng-card">
+      <div className="eng-section-heading zont-anomaly-heading"><h2 className="card-title">Центр аномалий · {activeCount} активных</h2>{hasDeviceFilter && <button type="button" className="secondary-button zont-show-all" onClick={showAllDevices}><PanelsTopLeft size={16} aria-hidden="true" />Показать все устройства</button>}</div>
       {notices.isError && <ErrorState error={notices.error} onRetry={() => void notices.refetch()} />}
       {read.isError && <ErrorState error={read.error} />}
       {!incidentItems.length && <p className="page-subtitle">Обнаруженных проблем нет.</p>}
@@ -161,10 +198,13 @@ export function ZontMonitoringPage() {
       })}</div>
     </section>
     {user?.role_code === "network_owner" && <ZontConnection onChange={refresh} />}
-    <section className="surface-card eng-card"><h2 className="card-title">История запусков</h2>
+    <section id="zont-runs" className="surface-card eng-card"><h2 className="card-title">История запусков</h2>
       {!data.runs.length && <p className="page-subtitle">Запусков ещё не было.</p>}
       {data.runs.map(run => <div className="eng-monitor-row" key={run.id}><div><strong>{run.kind === "analysis" ? "Анализ показаний" : "Синхронизация"}</strong><small>{date(run.started_at)} · Устройств: {run.device_count}</small>{run.message && <small>{run.message}</small>}</div><StatusBadge tone={run.status === "success" ? "success" : run.status === "running" ? "info" : "danger"}>{run.status === "success" ? "Завершён" : run.status === "running" ? "Выполняется" : "Ошибка"}</StatusBadge></div>)}
     </section>
+    <footer className="zont-app-footer"><span>ZONT · интеграция с Энергоконтролем</span><span>{data.demo_enabled ? "Синтетические данные для демонстрации" : "Данные подключённого аккаунта ZONT"}</span></footer>
+    </div>
+    </div>
   </section>;
 }
 

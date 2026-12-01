@@ -1,4 +1,4 @@
-import { ClipboardList, Activity, BarChart3, Building2, ChevronDown, FileDown, LayoutDashboard, Settings2, Stethoscope, Trophy, Wrench } from "lucide-react";
+import { ClipboardList, Activity, BarChart3, Building2, Cable, ChevronDown, FileDown, LayoutDashboard, Settings2, Stethoscope, Trophy, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -19,7 +19,7 @@ const SECTION_ICONS = {
   readings: Activity,
   maintenance: Wrench,
   engineering: Stethoscope,
-  monitoring: Activity,
+  monitoring: Cable,
   requests: ClipboardList,
   analytics: BarChart3,
   rating: Trophy,

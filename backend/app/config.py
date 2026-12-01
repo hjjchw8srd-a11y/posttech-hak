@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     receipt_tessdata: Path | None = None
     ops_metadata_runtime: bool = False
     ops_metadata_dsn: SecretStr | None = None
+    auth_database_dsn: SecretStr | None = None
     media_dir: Path | None = None
     test_data_dir: Path | None = None
     session_cookie_name: str = "postcode_session"

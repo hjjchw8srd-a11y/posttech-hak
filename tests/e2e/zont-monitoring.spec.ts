@@ -21,6 +21,8 @@ test("ZONT: телеметрия, аномалии, заявка, восстан
     await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible({ timeout: 60000 });
     await page.goto(`${stack.origin}/monitoring`);
     await expect(page.getByRole("heading", { name: "Мониторинг оборудования", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Разделы интеграции ZONT")).toBeVisible();
+    await expect(page.getByLabel("ZONT", { exact: true })).toBeVisible();
     await expect(page.getByText("Демонстрационный режим", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Нормальная работа", exact: true }).click();
     await expect(page.locator(".zont-device")).toHaveCount(2);
@@ -60,6 +62,16 @@ test("ZONT: телеметрия, аномалии, заявка, восстан
     }
     await page.reload();
     await expect(page.locator(".zont-device")).toHaveCount(2);
+    await page.getByRole("searchbox", { name: "Поиск оборудования" }).fill("отопление");
+    await expect(page.locator(".zont-device")).toHaveCount(1);
+    await page.getByRole("checkbox", { name: "С аномалиями", exact: true }).check();
+    await page.getByRole("button", { name: "Показать все устройства", exact: true }).click();
+    await expect(page.getByRole("searchbox", { name: "Поиск оборудования" })).toHaveValue("");
+    await expect(page.getByRole("searchbox", { name: "Поиск оборудования" })).toBeFocused();
+    await expect(page.getByRole("checkbox", { name: "С аномалиями", exact: true })).not.toBeChecked();
+    await expect(page.locator(".zont-device")).toHaveCount(2);
+    expect(new URL(page.url()).searchParams.has("device")).toBe(false);
+    await expect(page.getByRole("heading", { name: "Доступное оборудование", exact: true })).toBeInViewport();
     expect(errors).toEqual([]);
   } finally {
     await stack.stop();

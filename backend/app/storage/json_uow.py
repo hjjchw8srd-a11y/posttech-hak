@@ -76,6 +76,7 @@ from app.repositories import (
 )
 from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
 from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
+from app.storage.postgres_credentials import PostgresCredentialStore, require_credentials_database
 from app.storage.validator import validate_snapshot, validate_snapshot_for_write
 
 if TYPE_CHECKING:
@@ -592,6 +593,7 @@ class JsonUnitOfWork(UnitOfWork):
         crash_before_replace_hook: Callable[[Path], None] | None = None,
         dataset_base: DatasetBase | None = None,
         ops_metadata: OpsMetadataRuntime | None = None,
+        credentials: PostgresCredentialStore | None = None,
     ) -> None:
         self._state_file = state_file
         self._clock = clock or SystemClock()
@@ -600,16 +602,21 @@ class JsonUnitOfWork(UnitOfWork):
         self._crash_before_replace_hook = crash_before_replace_hook
         self._dataset_base = dataset_base
         self._ops_metadata = ops_metadata
+        self._credentials = credentials
         self._cached: tuple[bytes, ReadSnapshot] | None = None
         self._cache_lock = Lock()
 
     def _load(self) -> ReadSnapshot:
         if self._ops_metadata is not None:
             payload = self._ops_metadata.read()
-        elif self._dataset_base is None or not self._state_file.exists():
+        elif not self._state_file.exists():
             return load_and_validate_snapshot(self._state_file, self._dataset_base)
         else:
             payload = self._state_file.read_bytes()
+        if self._credentials is not None:
+            payload = self._credentials.hydrate(payload)
+        else:
+            require_credentials_database(payload)
         with self._cache_lock:
             cached = self._cached
             if cached is not None and payload == cached[0]:
@@ -664,6 +671,8 @@ class JsonUnitOfWork(UnitOfWork):
                 self._assert_expected_versions(latest, expected_versions)
 
             def commit_payload(payload: bytes, candidate: ReadSnapshot) -> None:
+                if self._credentials is not None:
+                    payload = self._credentials.externalize(payload)
                 if self._ops_metadata is not None:
                     self._ops_metadata.write(payload)
                     return
@@ -710,6 +719,8 @@ class JsonUnitOfWork(UnitOfWork):
                     "Хранилище уже инициализировано и не может быть перезаписано.",
                 )
             payload = validate_snapshot_for_write(snapshot)
+            if self._credentials is not None:
+                payload = self._credentials.externalize(payload)
             write_snapshot_payload_atomically(
                 self._state_file,
                 payload,
@@ -717,6 +728,34 @@ class JsonUnitOfWork(UnitOfWork):
                 crash_before_replace_hook=self._crash_before_replace_hook,
             )
             return snapshot
+
+    def migrate_credentials(self) -> None:
+        if self._credentials is None:
+            return
+        self._credentials.initialize()
+        with acquire_file_lock(self._state_file, exclusive=True,
+                               timeout_seconds=self._lock_timeout_seconds):
+            if self._ops_metadata is not None:
+                import json
+
+                original = self._ops_metadata.read()
+                migrated = self._credentials.externalize(original)
+                if migrated != original:
+                    payload = json.loads(migrated)
+                    payload["revision"] += 1
+                    self._ops_metadata.write(json.dumps(payload, ensure_ascii=False).encode())
+            files = [backup_path_for(self._state_file), self._state_file]
+            for file in files:
+                if not file.is_file():
+                    continue
+                original = file.read_bytes()
+                migrated = self._credentials.externalize(original)
+                if migrated == original:
+                    continue
+                temporary = file.with_name(f"{file.name}.{uuid4().hex}.tmp")
+                write_bytes_durably(temporary, migrated)
+                os.replace(temporary, file)
+                fsync_directory_if_posix(file.parent)
 
     @staticmethod
     def _assert_expected_versions(

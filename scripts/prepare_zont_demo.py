@@ -3,13 +3,14 @@ from dataclasses import replace
 from pathlib import Path
 from secrets import token_urlsafe
 
+from app.api.composition import storage_for
+from app.config import Settings
 from app.domain.clock import SystemClock
 from app.domain.common import RoleCode
 from app.seed.cli import execute_seed
 from app.seed.demo_users import DEMO_ENGINEER_ID, ensure_demo_engineer
 from app.services.auth import internal_user_scope
 from app.services.passwords import hash_password
-from app.storage.json_uow import JsonUnitOfWork
 
 
 def prepare_demo():
@@ -22,7 +23,10 @@ def prepare_demo():
         raise RuntimeError("Каталог уже содержит посторонний снимок. Демонстрация его не изменяет.")
     execute_seed(state_file=state)
     marker.touch()
-    uow = JsonUnitOfWork(state)
+    settings = Settings(test_data_dir=directory, ops_metadata_runtime=False)
+    uow = storage_for(settings, SystemClock())
+    if settings.auth_database_dsn:
+        uow.migrate_credentials()
     if not uow.read_snapshot().is_demo:
         raise RuntimeError("Для демонстрации требуется синтетический снимок.")
     if credentials.is_file():

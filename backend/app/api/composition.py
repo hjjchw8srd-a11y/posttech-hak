@@ -28,6 +28,7 @@ from app.storage.codec import decode_snapshot_bytes
 from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
+from app.storage.postgres_credentials import PostgresCredentialStore
 
 API_V1_ROUTERS = (
     zont_router,
@@ -75,6 +76,10 @@ def storage_for(settings: Settings, clock: Clock) -> JsonUnitOfWork:
         clock=clock,
         dataset_base=DatasetBase(dataset_index) if dataset_index else None,
         ops_metadata=runtime,
+        credentials=PostgresCredentialStore(
+            settings.auth_database_dsn.get_secret_value(), settings.state_file
+        )
+        if settings.auth_database_dsn else None,
     )
 
 
@@ -85,9 +90,11 @@ def compose_application(application: FastAPI, settings: Settings) -> None:
     if getattr(application.state, "clock", None) is None:
         application.state.clock = SystemClock()
     uow = storage_for(settings, application.state.clock)
+    if settings.auth_database_dsn:
+        uow.migrate_credentials()
     if settings.ops_metadata_runtime:
         uow.read_snapshot()
-    if uow.dataset_base is not None or settings.ops_metadata_runtime:
+    if uow.dataset_base is not None or settings.ops_metadata_runtime or settings.auth_database_dsn:
         application.state.uow = uow
     if settings.state_file is not None and settings.state_file.is_file():
         seed_uow = getattr(application.state, "uow", None) or JsonUnitOfWork(settings.state_file)

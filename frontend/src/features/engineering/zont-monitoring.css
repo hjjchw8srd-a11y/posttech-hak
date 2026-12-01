@@ -1,4 +1,36 @@
 .zont-page { display: grid; gap: 20px; }
+.zont-integration-label { display: flex; align-items: center; gap: 10px; color: #526577; font-size: 13px; }
+.zont-integration-label > span { color: #98a5b0; }
+.zont-app-window { min-width: 0; border: 1px solid #c7d0d9; border-radius: 18px; background: #eef1f4; overflow: clip; box-shadow: 0 12px 36px #1d2a3b0d; }
+.zont-window-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 14px 24px; background: #232d39; color: #e8edf2; font-size: 12px; }
+.zont-window-caption, .zont-read-only { display: inline-flex; align-items: center; gap: 8px; }
+.zont-window-caption { font-weight: 600; }
+.zont-window-source { margin-left: auto; color: #c5cfd8; }
+.zont-read-only { color: #e4c9a9; }
+.zont-app-body { display: grid; gap: 22px; min-width: 0; padding: 26px; }
+.zont-app-heading { gap: 20px; flex-wrap: wrap; padding: 5px 0 0; }
+.zont-brand-heading { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.zont-wordmark { display: grid; gap: 7px; color: #cf520e; font-size: 43px; font-weight: 850; letter-spacing: -2px; line-height: 1; flex-shrink: 0; }
+.zont-wordmark > span { color: #697481; letter-spacing: 1px; font-size: 7px; font-weight: 650; }
+.zont-heading-copy { border-left: 1px solid #ccd4dc; padding-left: 24px; }
+.zont-heading-copy .page-title { font-size: clamp(22px, 2.2vw, 29px); }
+.zont-heading-copy .zont-eyebrow { color: #8d4a20; font-size: 12px; }
+.zont-heading-copy .page-subtitle { margin-bottom: 0; }
+.zont-app-navigation { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid #d2dae2; }
+.zont-app-navigation a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; min-height: 44px; border-radius: 8px; color: #314357; font-weight: 600; text-decoration: none; font-size: 13px; }
+.zont-app-navigation a:hover { background: #fff; color: #a4420c; }
+.zont-app-navigation a:focus-visible { outline: 2px solid #b74c10; outline-offset: 2px; }
+.zont-app-navigation a > span { background: #fff; border: 1px solid #d6dde4; border-radius: 5px; padding: 2px 6px; font-size: 11px; }
+.zont-data-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: #526577; font-size: 12px; margin-top: -6px; }
+.zont-data-flow > span { display: inline-flex; align-items: center; gap: 7px; }
+.zont-data-flow strong { color: #ae460d; letter-spacing: .5px; }
+.zont-page .eng-section-heading { gap: 12px; flex-wrap: wrap; }
+.zont-page .surface-card { min-width: 0; }
+.zont-page .zont-anomaly-heading { align-items: center; margin-bottom: 18px; }
+.zont-anomaly-heading h2 { flex: 1 1 220px; }
+.zont-page .zont-show-all { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 44px; white-space: normal; }
+.zont-app-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: #697481; border-top: 1px solid #d2dae2; padding-top: 18px; font-size: 11px; }
+.zont-page [id^="zont-"] { scroll-margin-top: 24px; }
 .zont-eyebrow { display: flex; align-items: center; gap: 8px; color: #587183; font-size: 13px; margin: 0 0 8px; }
 .zont-statistics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .zont-stat { padding: 18px; display: grid; gap: 10px; }
@@ -28,3 +60,23 @@
 .zont-page .action-button { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 1150px) { .zont-statistics { grid-template-columns: repeat(3, minmax(0, 1fr)); } .zont-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .zont-page { gap: 14px; } .zont-statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .zont-stat { padding: 12px; } .zont-current { grid-template-columns: 1fr; } .zont-incident { padding: 12px; } }
+@media (max-width: 768px) {
+  .zont-app-body { padding: 18px; gap: 18px; }
+  .zont-window-bar { padding: 12px 18px; gap: 10px 16px; }
+  .zont-window-source { margin-left: 0; }
+  .zont-brand-heading { align-items: flex-start; gap: 16px; }
+  .zont-wordmark { font-size: 34px; }
+  .zont-heading-copy { padding-left: 16px; }
+}
+@media (max-width: 480px) {
+  .zont-app-body { padding: 12px; }
+  .zont-app-window { border-radius: 12px; }
+  .zont-brand-heading { flex-direction: column; }
+  .zont-heading-copy { border-left: 0; padding-left: 0; }
+  .zont-window-source { flex-basis: 100%; order: 3; }
+  .zont-read-only { margin-left: auto; }
+  .zont-app-navigation { gap: 2px; }
+  .zont-app-navigation a { padding: 8px 10px; }
+  .zont-data-flow { gap: 9px; }
+  .zont-page .zont-show-all { width: 100%; }
+}

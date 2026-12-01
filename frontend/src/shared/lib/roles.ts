@@ -93,7 +93,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "monitoring",
     path: "/monitoring",
-    label: "Мониторинг оборудования",
+    label: "ZONT · оборудование",
     description: "Телеметрия ZONT, аномалии и связанные рабочие заявки.",
   },
   {

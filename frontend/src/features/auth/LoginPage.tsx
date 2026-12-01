@@ -4,7 +4,6 @@ import { Navigate, useLocation } from "react-router";
 import { ApiClientError } from "../../shared/api/client";
 import { sanitizeRedirectTarget } from "../../shared/lib/format";
 import { getRoleLabel } from "../../shared/lib/roles";
-import { DemoBanner } from "../../shared/ui/DemoBanner";
 import { PostBrand } from "../../shared/ui/PostBrand";
 import { LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -15,7 +14,7 @@ import { RECENT_ACCOUNTS_KEY, clearRecentAccounts, readRecentAccounts } from "./
 import "./login.css";
 
 export function LoginPage() {
-  const { status, user, login, isDemoMode, noticeMessage } = useAuth();
+  const { status, user, login, noticeMessage } = useAuth();
   const location = useLocation();
   const redirect = sanitizeRedirectTarget(location.state?.from);
   const [name, setName] = useState("");
@@ -62,45 +61,44 @@ export function LoginPage() {
       <LoginParticles />
       <header className="login-header">
         <PostBrand />
-        <DemoBanner isDemo={isDemoMode} />
       </header>
       <main id="main-content" className="login-layout" tabIndex={-1}>
-        <div className="login-content">
-          <h1 className="login-heading">
-            {changingPassword ? "Смените временный пароль" : "Вход в систему"}
-          </h1>
-          {signingIn ? (
-            <p className="login-hint">За доступом обратитесь к владельцу сети.</p>
-          ) : changingPassword ? (
-            <p className="login-hint">Новый пароль должен содержать не менее 15 символов.</p>
-          ) : null}
-          <div className="login-panel">
-            {status === "loading" ? (
-              <LoadingState title="Проверка сессии" description="Проверяем вход в систему…" />
+        <div className="login-panel">
+          <div className="login-intro">
+            <h1 className="login-heading">
+              {changingPassword ? "Смените временный пароль" : "Вход в систему"}
+            </h1>
+            {signingIn ? (
+              <p className="login-hint">За доступом обратитесь к владельцу сети.</p>
             ) : changingPassword ? (
-              <PasswordForm temporary />
-            ) : (
-              <form className="login-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
-                <label className="field-group">
-                  <span>Логин</span>
-                  <input className="field-input" name="username" autoComplete="username"
-                    autoCapitalize="none" spellCheck={false} required maxLength={128}
-                    value={name} onChange={(event) => setName(event.target.value)} />
-                </label>
-                <label className="field-group">
-                  <span>Пароль</span>
-                  <input ref={passwordInput} className="field-input" name="password" type="password"
-                    autoComplete="current-password" required maxLength={128}
-                    value={password} onChange={(event) => setPassword(event.target.value)} />
-                </label>
-                {noticeMessage ? <p className="login-notice" role="status">{noticeMessage}</p> : null}
-                {error ? <p className="alert-box alert-danger" role="alert">{error}</p> : null}
-                <button type="submit" className="action-button" disabled={busy || !name.trim() || !password}>
-                  {busy ? "Выполняется вход…" : "Войти в систему"}
-                </button>
-              </form>
-            )}
+              <p className="login-hint">Новый пароль должен содержать не менее 15 символов.</p>
+            ) : null}
           </div>
+          {status === "loading" ? (
+            <LoadingState title="Проверка сессии" description="Проверяем вход в систему…" />
+          ) : changingPassword ? (
+            <PasswordForm temporary />
+          ) : (
+            <form className="login-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
+              <label className="field-group">
+                <span>Логин</span>
+                <input className="field-input" name="username" autoComplete="username"
+                  autoCapitalize="none" spellCheck={false} required maxLength={128}
+                  value={name} onChange={(event) => setName(event.target.value)} />
+              </label>
+              <label className="field-group">
+                <span>Пароль</span>
+                <input ref={passwordInput} className="field-input" name="password" type="password"
+                  autoComplete="current-password" required maxLength={128}
+                  value={password} onChange={(event) => setPassword(event.target.value)} />
+              </label>
+              {noticeMessage ? <p className="login-notice" role="status">{noticeMessage}</p> : null}
+              {error ? <p className="alert-box alert-danger" role="alert">{error}</p> : null}
+              <button type="submit" className="action-button" disabled={busy || !name.trim() || !password}>
+                {busy ? "Выполняется вход…" : "Войти в систему"}
+              </button>
+            </form>
+          )}
         </div>
         {signingIn && recentAccounts.length > 0 ? (
           <section className="login-recent" aria-labelledby="recent-accounts-title">

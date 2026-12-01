@@ -31,6 +31,9 @@ test("engineer inspects an OPS, prepares a quote, completes work and handles a b
     await page.waitForLoadState("networkidle");
     const workspace = page.url();
     await expect(page.getByRole("heading", { name: "Приоритет осмотра" })).toBeVisible();
+    await page.getByRole("button", { name: "Улучшение ОПС", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Рекомендации по перерасходу" })).toBeVisible();
+    await page.getByRole("button", { name: "Диагностика", exact: true }).click();
     await page.getByRole("button", { name: "Записать осмотр" }).click();
     await page.getByLabel("Наблюдения", { exact: true }).fill("Проверили освещённость зала");
     await page.getByLabel(/Фото осмотра/).setInputFiles({
@@ -43,7 +46,7 @@ test("engineer inspects an OPS, prepares a quote, completes work and handles a b
     expect(imagePath).toBeTruthy();
     expect((await page.request.get(`${stack.origin}${imagePath}`)).headers()["content-type"]).toBe("image/jpeg");
 
-    await page.getByRole("button", { name: "Улучшения", exact: true }).click();
+    await page.getByRole("button", { name: "Каталог и расчёт", exact: true }).click();
     await expect(page.getByText("50 позиций", { exact: true })).toBeVisible();
     await page.getByRole("searchbox", { name: "Поиск по каталогу" }).fill("LED-панель");
     await page.getByRole("button", { name: /Добавить LED-панель/ }).click();

@@ -133,16 +133,6 @@ body {
   text-overflow: ellipsis;
 }
 
-.demo-banner {
-  background: var(--color-info-bg);
-  color: var(--color-primary-dark);
-  padding: 8px 24px;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--color-border);
-}
-
 .app-workspace {
   flex: 1;
   display: flex;
@@ -593,8 +583,7 @@ body {
 }
 
 @media (max-width: 640px) {
-  .app-topbar,
-  .demo-banner {
+  .app-topbar {
     padding-left: 16px;
     padding-right: 16px;
   }

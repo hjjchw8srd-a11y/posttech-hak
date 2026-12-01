@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef } from "react";
 
 import { createIdempotencyKey } from "../../shared/api/client";
@@ -6,10 +6,10 @@ import { SelectField } from "../../shared/ui/SelectField";
 import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
-  type Catalog, type CatalogItem, type Diagnosis, type Estimate, type EstimateInput, type Measure,
-  type Plan, type PlanInput, type Recommendations, type Resource,
-  currentMonth, num, PHASE_NAMES, quoteTone, RESOURCE_NAMES, RESOURCE_UNITS, RESOURCES,
-  rub, STATUS_LABELS, useEngineeringClient,
+  type CatalogItem, type Diagnosis, type Estimate, type EstimateInput, type Measure,
+  type Plan, type PlanInput, type Resource,
+  createPlanDraft, num, PHASE_NAMES, quoteTone, RESOURCE_NAMES, RESOURCE_UNITS, RESOURCES,
+  rub, STATUS_LABELS, useEngineeringClient, useImprovementCatalog, useImprovementRecommendations,
 } from "./engineeringApi";
 
 const ACTIONS = { maintain: "Обслужить", replace: "Заменить", install: "Установить", observe: "Наблюдать" };
@@ -20,19 +20,6 @@ type Props = {
   proposal?: { id?: string; title: string }; onPlanSaved: () => void;
 };
 
-function initDraft(month: string, proposal: Props["proposal"]): PlanInput {
-  return {
-    title: "План работ ОПС", assessment_month: month,
-    estimate: {
-      start_month: currentMonth(), horizon_months: 120, discount_rate: "0.08",
-      measures: proposal ? [{
-        equipment_id: proposal.id, action: "maintain", target: proposal.title.slice(0, 100),
-        reason: proposal.title, quantity: 1,
-      }] : [],
-    },
-  };
-}
-
 export function MeasuresPanel({ branchId, month, data, draft, setDraft, editing, proposal, onPlanSaved }: Props) {
   const { client, key } = useEngineeringClient();
   const cache = useQueryClient();
@@ -42,23 +29,11 @@ export function MeasuresPanel({ branchId, month, data, draft, setDraft, editing,
   const [focused, setFocused] = useState(0);
   const [calculation, setCalculation] = useState<{ value: Estimate; signature: string }>();
   const attempt = useRef({ signature: "", id: "" });
-  const state = draft ?? initDraft(month, proposal);
+  const state = draft ?? createPlanDraft(month, proposal);
   const { estimate } = state;
   const path = `/engineering/branches/${branchId}`;
-  const catalog = useQuery({
-    queryKey: key("improvement-catalog"),
-    queryFn: ({ signal }) => client.request<Catalog>({ method: "GET", path: "/engineering/catalog", signal }),
-    staleTime: 300000,
-  });
-  const suggestions = useQuery({
-    queryKey: key("improvement-recommendations", { branchId, month, budget: estimate.budget_limit_rub }),
-    queryFn: ({ signal }) => client.request<Recommendations>({
-      method: "GET", path: `${path}/recommendations`, query: {
-        month, budget_rub: estimate.budget_limit_rub == null ? undefined : Number(estimate.budget_limit_rub),
-      }, signal,
-    }),
-    enabled: model,
-  });
+  const catalog = useImprovementCatalog();
+  const suggestions = useImprovementRecommendations(branchId, month, model, estimate.budget_limit_rub);
   const calculate = useMutation({
     mutationFn: async () => ({ value: await client.request<Estimate>({
       method: "POST", path: `${path}/estimate`, query: { month: state.assessment_month }, body: estimate,

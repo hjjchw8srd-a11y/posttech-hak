@@ -26,6 +26,14 @@ test("ZONT: телеметрия, аномалии, заявка, восстан
     await expect(page.getByText("Демонстрационный режим", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Нормальная работа", exact: true }).click();
     await expect(page.locator(".zont-device")).toHaveCount(2);
+    const postalCode = (await page.locator(".zont-device").first().innerText()).match(/ОПС (\d{6})/u)?.[1];
+    expect(postalCode).toBeTruthy();
+    const branchFilter = page.getByRole("combobox", { name: "Отделение", exact: true });
+    await branchFilter.fill(postalCode!);
+    await expect(page.getByRole("option", { name: new RegExp(`ОПС ${postalCode}`) })).toBeVisible();
+    await branchFilter.press("Enter");
+    await expect(branchFilter).toHaveValue(new RegExp(`ОПС ${postalCode}`));
+    await expect(page.locator(".zont-device")).toHaveCount(2);
     await page.locator(".zont-device").first().click();
     await expect(page.getByText("Накопительный счётчик газа", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Симулировать повышенный расход", exact: true }).click();

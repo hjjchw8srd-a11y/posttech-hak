@@ -33,6 +33,13 @@ try {
   await page.locator(".zont-device").first().click();
   stage = "history";
   await page.locator(".recharts-surface").first().waitFor({ timeout: 30000 });
+  stage = "equipment branch";
+  const equipmentBranch = page.getByRole("combobox", { name: "Отделение", exact: true });
+  await equipmentBranch.fill("900133");
+  await page.getByRole("option", { name: /^ОПС 900133/ }).click();
+  result.equipmentOps = await equipmentBranch.inputValue();
+  if (await page.locator(".zont-device").count() !== 2) throw new Error("filtered device count");
+  stage = "demo branch";
   await page.getByLabel("Найти ОПС для ZONT", { exact: true }).fill("Санкт-Петербург");
   await page.getByText(/Найдено ОПС: 5\./).waitFor();
   const branch = page.getByRole("combobox", { name: "Демонстрационное ОПС", exact: true });

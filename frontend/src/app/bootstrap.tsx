@@ -76,9 +76,6 @@ export function BootstrapApp() {
           <p className="app-header-subtitle">Управление эксплуатацией сети</p>
         </div>
       </header>
-      <div className="demo-banner" role="note">
-        ДЕМО-РЕЖИМ · Демонстрационные данные · Не является официальным сервисом Почты России
-      </div>
       <main className="main-container">
         <h1 className="page-title">Подготовка рабочего пространства</h1>
         <p className="page-subtitle">

@@ -1,10 +1,23 @@
 import type { components } from "../../shared/api/schema";
+import regionNames from "./regionNames.json";
 
 export type MapNode = components["schemas"]["MapNode"];
 export type MapData = components["schemas"]["MapResponse"];
 export const STATUS_LABELS = { normal: "Норма", warning: "Замечания", critical: "Критическое состояние", unknown: "Недостаточно данных для оценки" };
 export const STATUS_COLORS = { normal: "#26835c", warning: "#efd119", critical: "#d64e4e", unknown: "#8495a8" };
 export const KIND_LABELS = { region: "Регионы", settlement: "Населённые пункты", branch: "Отделения", network: "Сети" };
+
+function normalizeRegionName(name: string) {
+  return name.trim().toLocaleLowerCase("ru").replace(/^г\.\s*/u, "").replaceAll("ё", "е");
+}
+
+const regionIsoByName = new Map(
+  Object.entries(regionNames).map(([iso, name]) => [normalizeRegionName(name), iso]),
+);
+
+export function regionIsoForName(name: string) {
+  return regionIsoByName.get(normalizeRegionName(name));
+}
 
 export function longitude(value: number) { return value < 0 ? value + 360 : value; }
 

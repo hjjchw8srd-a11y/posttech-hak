@@ -1,19 +1,24 @@
 .login-page {
-  --login-cream: #f8f4eb;
-  --login-panel: #fffdf8;
-  --login-ink: #172f51;
-  --login-muted: #52657d;
-  --login-blue: #165cbb;
-  --login-line: #c5d2e0;
+  --color-primary: #164c94;
+  --color-primary-dark: #14365e;
+  --color-bg: #f6f2e9;
+  --color-surface: #fffdf8;
+  --color-field: #fffefa;
+  --color-text: #172f51;
+  --color-muted: #52657d;
+  --color-border: #d7dce2;
+  --color-field-border: #bfcbd9;
+  --color-info-bg: #e5eef9;
+  --color-sky: #d3e4f7;
+  --login-width: 448px;
   --login-gutter: clamp(20px, 6vw, 100px);
   isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--login-cream);
-  color: var(--login-ink);
-  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .login-particles {
@@ -24,8 +29,9 @@
   height: 100%;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 79% 48%, #cbdff7 0%, #e8f0fa 34%, transparent 65%),
-    var(--login-cream);
+    radial-gradient(ellipse at 11% 27%, var(--color-sky) 0%, transparent 42%),
+    radial-gradient(ellipse at 90% 74%, var(--color-sky) 0%, transparent 47%),
+    var(--color-bg);
 }
 
 .login-header,
@@ -38,62 +44,42 @@
 .login-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 28px;
   padding-block: 22px;
-  border-bottom: 1px solid #28436b22;
-}
-
-.login-header .post-brand-divider {
-  background: #28436b33;
-}
-
-.login-header .post-brand-name {
-  color: var(--login-ink);
-}
-
-.login-header .post-brand-caption {
-  color: var(--login-muted);
-}
-
-.login-header .demo-banner {
-  max-width: 47ch;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--login-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: right;
-  text-wrap: balance;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .login-layout {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(20px, 5vw, 72px);
-  padding-block: clamp(48px, 9vh, 108px);
+  grid-template-columns: minmax(0, 1fr);
+  place-content: safe center;
+  justify-items: center;
+  gap: 20px;
+  padding-block: clamp(32px, 6vh, 64px);
 }
 
-.login-content {
-  min-width: 0;
+.login-layout:has(.login-recent) {
+  gap: 14px;
+  padding-block: clamp(12px, 3vh, 28px);
+}
+
+.login-intro {
+  margin-bottom: 25px;
+  text-align: center;
 }
 
 .login-heading {
   margin: 0;
-  font: 400 clamp(42px, 5.3vw, 82px) / 1.04 Georgia, "Times New Roman", serif;
-  letter-spacing: -0.052em;
+  font: 400 clamp(34px, 5vw, 49px) / 1.08 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.055em;
   text-wrap: balance;
 }
 
 .login-hint {
-  max-width: 42ch;
-  margin: 15px 0 0;
-  color: var(--login-muted);
+  margin: 13px 0 0;
+  color: var(--color-muted);
   font-size: 15px;
   line-height: 1.6;
 }
@@ -102,16 +88,16 @@
 .login-recent {
   min-width: 0;
   width: 100%;
-  border: 1px solid #dfe4ea;
-  box-shadow: 0 22px 54px -42px #20396780;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 22px 50px -35px #172f5160;
 }
 
 .login-panel {
-  max-width: 438px;
-  margin-top: 27px;
-  padding: clamp(20px, 3vw, 32px);
+  max-width: var(--login-width);
+  padding: clamp(20px, 4vw, 32px);
   border-radius: 22px;
-  background: var(--login-panel);
+  background: var(--color-surface);
+  text-align: left;
 }
 
 .login-form,
@@ -136,35 +122,35 @@
   width: 100%;
   min-height: 50px;
   padding: 10px 14px;
-  border: 1px solid var(--login-line);
+  border: 1px solid var(--color-field-border);
   border-radius: 10px;
-  background: #fff;
-  color: var(--login-ink);
+  background: var(--color-field);
+  color: var(--color-text);
   font: 400 16px / 1.4 "Segoe UI", Arial, sans-serif;
 }
 
-.login-page :is(button, input):focus-visible {
-  outline: 2px solid var(--login-blue);
+.login-page button:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
   outline-offset: 3px;
 }
 
 .login-panel .action-button {
   min-height: 50px;
   border-radius: 10px;
-  border-color: var(--login-blue);
-  background: var(--login-blue);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
   font-weight: 650;
 }
 
 .login-panel .action-button:hover:not(:disabled) {
-  border-color: #124e9e;
-  background: #124e9e;
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
 }
 
 .login-panel .action-button:disabled {
   border-color: transparent;
-  background: #e4ecf7;
-  color: var(--login-muted);
+  background: var(--color-info-bg);
+  color: var(--color-muted);
   opacity: 1;
 }
 
@@ -185,16 +171,14 @@
 }
 
 .login-notice {
-  color: var(--login-muted);
+  color: var(--color-muted);
 }
 
 .login-recent {
-  justify-self: end;
-  align-self: end;
-  max-width: 370px;
-  padding: 11px 15px 13px;
+  max-width: var(--login-width);
+  padding: 8px 14px 10px;
   border-radius: 17px;
-  background: #fffdf8ef;
+  background: var(--color-surface);
 }
 
 .login-recent .recent-accounts-heading {
@@ -218,7 +202,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #15569f;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 600;
 }
@@ -226,13 +210,16 @@
 .login-recent .recent-accounts-list {
   display: grid;
   gap: 0;
+  max-block-size: clamp(56px, calc(100svh - 660px), 250px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .login-recent .recent-accounts-list > li {
-  border-top: 1px solid #dfe4ea;
+  border-top: 1px solid var(--color-border);
 }
 
 .login-recent .recent-account {
@@ -241,18 +228,22 @@
   justify-content: space-between;
   gap: 5px 11px;
   width: 100%;
-  min-height: 49px;
+  min-height: 44px;
   padding: 7px 5px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--login-ink);
+  color: var(--color-text);
   text-align: left;
   font-weight: 400;
 }
 
+.login-recent .recent-account:focus-visible {
+  outline-offset: -2px;
+}
+
 .login-recent :is(.recent-account, .recent-accounts-clear):hover:not(:disabled) {
-  background: #eaf3ff;
+  background: var(--color-info-bg);
 }
 
 .login-recent .recent-account-identity {
@@ -267,7 +258,7 @@
 }
 
 .login-recent .recent-account-identity .meta-note {
-  color: var(--login-muted);
+  color: var(--color-muted);
   font-size: 12px;
   font-weight: 400;
 }
@@ -277,8 +268,8 @@
   max-width: 100%;
   padding: 2px 6px;
   border-radius: 5px;
-  background: #e7effa;
-  color: #234e84;
+  background: var(--color-info-bg);
+  color: var(--color-primary-dark);
   font-size: 10px;
   line-height: 1.45;
 }
@@ -288,14 +279,7 @@
     --login-gutter: clamp(16px, 5vw, 32px);
   }
 
-  .login-particles {
-    background:
-      radial-gradient(ellipse at 70% 83%, #cfe2f9 0%, #edf3fa 34%, transparent 74%),
-      var(--login-cream);
-  }
-
   .login-header {
-    justify-content: flex-start;
     padding-block: 18px 15px;
   }
 
@@ -306,29 +290,32 @@
   .login-header .post-brand-logo {
     width: clamp(106px, 34vw, 158px);
   }
+}
 
-  .login-header .demo-banner {
-    max-width: none;
-    text-align: left;
-    text-wrap: wrap;
+@media (max-height: 680px) {
+  .login-layout:has(.login-recent) .login-panel {
+    padding: 16px 20px;
   }
 
-  .login-layout {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    justify-items: center;
-    gap: 20px;
-    padding-block: clamp(39px, 7vh, 68px) 48px;
+  .login-layout:has(.login-recent) .login-intro {
+    margin-bottom: 14px;
   }
 
-  .login-content,
-  .login-recent {
-    width: min(100%, 438px);
+  .login-layout:has(.login-recent) .login-heading {
+    font-size: clamp(29px, 5vw, 40px);
   }
 
-  .login-recent {
-    justify-self: center;
-    max-width: none;
+  .login-layout:has(.login-recent) .login-hint {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .login-layout:has(.login-recent) .login-form {
+    gap: 10px;
+  }
+
+  .login-layout:has(.login-recent) .login-form :is(.field-input, .action-button) {
+    min-height: 44px;
   }
 }
 

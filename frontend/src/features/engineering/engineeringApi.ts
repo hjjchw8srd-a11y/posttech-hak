@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { useAuth } from "../auth/authContext";
 import { useApiClient } from "../../shared/lib/apiContext";
 import type { components } from "../../shared/api/schema";
@@ -75,6 +77,19 @@ export function currentMonth(date = new Date(), timeZone = "Europe/Moscow") {
   return `${values.find(value => value.type === "year")?.value}-${values.find(value => value.type === "month")?.value}`;
 }
 
+export function createPlanDraft(month: string, proposal?: { id?: string; title: string }): PlanInput {
+  return {
+    title: "План работ ОПС", assessment_month: month,
+    estimate: {
+      start_month: currentMonth(), horizon_months: 120, discount_rate: "0.08",
+      measures: proposal ? [{
+        equipment_id: proposal.id, action: "maintain", target: proposal.title.slice(0, 100),
+        reason: proposal.title, quantity: 1,
+      }] : [],
+    },
+  };
+}
+
 export function telemetryLink(incident: Incident) {
   if (incident.detail) return `/monitoring?device=${incident.device_id}&incident=${incident.id}`;
   const search = new URLSearchParams({
@@ -91,4 +106,28 @@ export function useEngineeringClient() {
     user, client, isDemoMode,
     key: (section: string, filters?: Record<string, unknown>) => scopedQueryKey(scope, section, filters),
   };
+}
+
+export function useImprovementRecommendations(
+  branchId: string, month: string, enabled: boolean, budget?: EstimateInput["budget_limit_rub"],
+) {
+  const { client, key } = useEngineeringClient();
+  return useQuery({
+    queryKey: key("improvement-recommendations", { branchId, month, budget }),
+    queryFn: ({ signal }) => client.request<Recommendations>({
+      method: "GET", path: `/engineering/branches/${branchId}/recommendations`, signal,
+      query: { month, budget_rub: budget == null ? undefined : Number(budget) },
+    }),
+    enabled,
+  });
+}
+
+export function useImprovementCatalog(enabled = true) {
+  const { client, key } = useEngineeringClient();
+  return useQuery({
+    queryKey: key("improvement-catalog"),
+    queryFn: ({ signal }) => client.request<Catalog>({ method: "GET", path: "/engineering/catalog", signal }),
+    staleTime: 300000,
+    enabled,
+  });
 }

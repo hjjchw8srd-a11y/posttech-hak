@@ -71,8 +71,7 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 
 export function OverviewPage() {
   const { user } = useAuth();
-  const [expanded, setExpanded] = useState(false);
-  return <><NetworkMapOverview />{user?.role_code !== "engineer" ? <details className="map-supporting" onToggle={event => setExpanded(event.currentTarget.open)}><summary>Подробная сводка, аналитика и квитанции</summary>{expanded ? <LegacyOverviewPage /> : null}</details> : null}</>;
+  return <><NetworkMapOverview />{user?.role_code !== "engineer" ? <LegacyOverviewPage /> : null}</>;
 }
 
 export function LegacyOverviewPage() {
@@ -580,14 +579,13 @@ export function LegacyOverviewPage() {
           : null
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes} initialMonth={monthParam} /> : null}
-      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
-        <summary>Краткий рейтинг отделений</summary>
+      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <section id="overview-leaderboard" className="overview-supporting" aria-label="Общий рейтинг отделений">
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}
           settlements={settlements} resourceTypes={resourceTypes} filters={effectiveLeaderboardFilters}
           onFiltersChange={handleLeaderboardFiltersChange}
         /></div>
-      </details> : null}
+      </section> : null}
     </div>
   );
 }

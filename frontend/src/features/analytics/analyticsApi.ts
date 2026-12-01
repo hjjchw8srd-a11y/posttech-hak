@@ -15,6 +15,9 @@ export type AttentionSchema = components["schemas"]["Attention"];
 export type DashboardSchema = components["schemas"]["Dashboard"];
 export type DataQuality = DashboardSchema["quality"];
 export type BenefitSchema = components["schemas"]["Benefit"];
+export function fetchBenefitPeriod(client: ApiClient, branchId: string, signal?: AbortSignal) {
+  return client.request<components["schemas"]["BenefitPeriodDTO"]>({ method: "GET", path: "/analytics/benefit-period", query: { branch_id: branchId }, signal });
+}
 type BenefitQuery = paths["/analytics/benefit"]["get"]["parameters"]["query"];
 
 export function fetchBenefit(client: ApiClient, query: BenefitQuery, signal?: AbortSignal) {

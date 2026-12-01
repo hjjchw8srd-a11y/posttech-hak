@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -7,12 +7,15 @@ from uuid import UUID
 
 from app.domain.access import resolve_scoped_branch_ids
 from app.domain.calculations import (
+    adjacent_months,
     build_consumption_report,
     format_decimal_up_to_6,
     format_money_str,
+    month_period_bounds_utc,
 )
-from app.domain.common import AnalyticKind, CustomFieldEntityType, ReadSnapshot
-from app.schemas.analytics import BenefitDTO
+from app.domain.clock import resolve_timezone
+from app.domain.common import AnalyticKind, CustomFieldEntityType, ReadSnapshot, RoleCode
+from app.schemas.analytics import BenefitDTO, BenefitPeriodDTO
 from app.services.auth import AuthenticatedContext
 from app.services.recommendations import recommendation_copy
 
@@ -62,7 +65,8 @@ def calculate_benefit(
 ) -> BenefitDTO:
     _, hypothesis, action = recommendation_copy(resource)
     peers = [
-        peer for peer in observations
+        peer
+        for peer in observations
         if target.quantity is not None
         and peer.identifier != target.identifier
         and peer.cohort == target.cohort
@@ -72,7 +76,10 @@ def calculate_benefit(
         and peer.eligible_leader
     ]
     peers = [
-        peer for peer in peers if peer.area > ZERO and target.area > ZERO
+        peer
+        for peer in peers
+        if peer.area > ZERO
+        and target.area > ZERO
         and min(peer.area, target.area) >= MIN_SIZE_RATIO * max(peer.area, target.area)
     ]
     if resource == AnalyticKind.WATER:
@@ -89,8 +96,10 @@ def calculate_benefit(
             if (
                 peer_load
                 and peer_load > ZERO
-                and (denominator != "heated_area"
-                     or min(peer_load, load) >= MIN_SIZE_RATIO * max(peer_load, load))
+                and (
+                    denominator != "heated_area"
+                    or min(peer_load, load) >= MIN_SIZE_RATIO * max(peer_load, load)
+                )
             ):
                 comparable.append((peer.quantity / peer_load * load, peer))
 
@@ -119,16 +128,27 @@ def calculate_benefit(
             saving = amount * Decimal(fraction_pct) / 100
 
     return BenefitDTO(
-        branch_label=target.label, resource=resource, resource_name=resource_name, unit=unit,
-        month=month, mode=mode, is_demo=is_demo,
-        quantity=_decimal(target.quantity), expected=_decimal(expected), excess=_decimal(excess),
+        branch_label=target.label,
+        resource=resource,
+        resource_name=resource_name,
+        unit=unit,
+        month=month,
+        mode=mode,
+        is_demo=is_demo,
+        quantity=_decimal(target.quantity),
+        expected=_decimal(expected),
+        excess=_decimal(excess),
         amount_rub=format_money_str(amount) if amount is not None else None,
         saving_rub=format_money_str(saving) if saving is not None else None,
-        fraction_pct=fraction_pct, tariff=_decimal(target.tariff),
+        fraction_pct=fraction_pct,
+        tariff=_decimal(target.tariff),
         tariff_status=target.tariff_status,
-        peer_count=len(comparable), leader_label=leader_label,
-        denominator=DENOMINATOR_LABELS[denominator], reason=reason,
-        hypothesis=hypothesis if excess else None, action=action if excess else None,
+        peer_count=len(comparable),
+        leader_label=leader_label,
+        denominator=DENOMINATOR_LABELS[denominator],
+        reason=reason,
+        hypothesis=hypothesis if excess else None,
+        action=action if excess else None,
         evidence=evidence if excess else None,
     )
 
@@ -139,26 +159,51 @@ def _decimal(value: Decimal | None) -> str | None:
 
 def _heated_areas(snapshot: ReadSnapshot) -> dict[UUID, Decimal]:
     definitions = {
-        item.id for item in snapshot.custom_field_definitions
-        if item.key == "heated_area_m2" and item.entity_type == CustomFieldEntityType.BRANCH
-        and item.archived_at is None and item.active and item.value_type.value == "number"
+        item.id
+        for item in snapshot.custom_field_definitions
+        if item.key == "heated_area_m2"
+        and item.entity_type == CustomFieldEntityType.BRANCH
+        and item.archived_at is None
+        and item.active
+        and item.value_type.value == "number"
     }
     return {
-        item.entity_id: Decimal(item.value) for item in snapshot.custom_field_values
-        if item.definition_id in definitions and item.archived_at is None
-        and isinstance(item.value, str) and Decimal(item.value) > ZERO
+        item.entity_id: Decimal(item.value)
+        for item in snapshot.custom_field_values
+        if item.definition_id in definitions
+        and item.archived_at is None
+        and isinstance(item.value, str)
+        and Decimal(item.value) > ZERO
     }
 
 
 def actual_branch_benefits(
-    auth: AuthenticatedContext, branch_id: UUID, month: str, fraction_pct: int, now: datetime,
+    auth: AuthenticatedContext,
+    branch_id: UUID,
+    month: str,
+    fraction_pct: int,
+    now: datetime,
 ) -> list[BenefitDTO]:
     snapshot = auth.snapshot
     resolve_scoped_branch_ids(
-        auth.scope, snapshot, branch_id=branch_id, include_archived=False,
+        auth.scope,
+        snapshot,
+        branch_id=branch_id,
+        include_archived=False,
     )
-    report = build_consumption_report(snapshot, auth.scope, month=month)
     branches = {branch.id: branch for branch in snapshot.branches}
+    target_branch = branches[branch_id]
+    peer_scope = auth.scope
+    if auth.scope.role_code == RoleCode.EMPLOYEE and target_branch.network_id is not None:
+        peer_scope = replace(
+            auth.scope,
+            allowed_branch_ids=frozenset(
+                branch.id
+                for branch in snapshot.branches
+                if branch.network_id == target_branch.network_id and branch.archived_at is None
+            ),
+        )
+    report = build_consumption_report(snapshot, peer_scope, month=month)
     settlements = {item.id: item.region_id for item in snapshot.settlements}
     climates = {item.id: item.climate_zone.strip() for item in snapshot.regions}
     heated_areas = _heated_areas(snapshot)
@@ -178,18 +223,23 @@ def actual_branch_benefits(
             tariff_status = "changed"
         heated_area = heated_areas.get(branch.id)
         observation = BenefitObservation(
-            str(branch.id), branch.postal_code,
+            str(branch.id),
+            branch.postal_code,
             cohort if climate and branch.weekly_open_hours > ZERO else (),
             branch.area_m2,
             row.quantity if not row.is_estimated and now >= row.period_to else None,
             heated_area=heated_area if heated_area and heated_area <= branch.area_m2 else None,
             visitors=Decimal(row.visitors) if row.visitors else None,
-            tariff=row.single_tariff_price, tariff_status=tariff_status,
+            tariff=row.single_tariff_price,
+            tariff_status=tariff_status,
         )
         observations.setdefault(row.resource_type_id, []).append(observation)
 
-    tasks = {task.id: task for task in snapshot.maintenance_tasks
-             if task.branch_id == branch_id and task.archived_at is None}
+    tasks = {
+        task.id: task
+        for task in snapshot.maintenance_tasks
+        if task.branch_id == branch_id and task.archived_at is None
+    }
     result = []
     for row in report.rows:
         if row.branch_id != branch_id or row.resource_type_id not in observations:
@@ -197,8 +247,10 @@ def actual_branch_benefits(
         group = observations[row.resource_type_id]
         target = next(obs for obs in group if obs.identifier == str(branch_id))
         relevant = [
-            entry for entry in snapshot.maintenance_logs
-            if entry.archived_at is None and entry.task_id in tasks
+            entry
+            for entry in snapshot.maintenance_logs
+            if entry.archived_at is None
+            and entry.task_id in tasks
             and row.period_from <= entry.performed_at < min(now, row.period_to)
             and any(term in entry.note.lower() for term in MAINTENANCE_TERMS[row.analytic_kind])
         ]
@@ -206,9 +258,59 @@ def actual_branch_benefits(
         evidence = None
         if latest is not None:
             evidence = f"{latest.performed_at.date():%d.%m.%Y} — {latest.note[:250]}"
-        result.append(calculate_benefit(
-            target, group, resource=row.analytic_kind, resource_name=row.resource_name,
-            unit=row.unit.value, month=month, mode="actual", fraction_pct=fraction_pct,
-            evidence=evidence, source_reason="month_open" if now < row.period_to else None,
-        ))
+        item = calculate_benefit(
+            target,
+            group,
+            resource=row.analytic_kind,
+            resource_name=row.resource_name,
+            unit=row.unit.value,
+            month=month,
+            mode="actual",
+            fraction_pct=fraction_pct,
+            evidence=evidence,
+            source_reason="month_open" if now < row.period_to else None,
+        )
+        if auth.scope.role_code == RoleCode.EMPLOYEE and item.leader_label != item.branch_label:
+            item = item.model_copy(update={"leader_label": None})
+        result.append(item)
     return result
+
+
+def latest_benefit_period(
+    auth: AuthenticatedContext, branch_id: UUID, now: datetime
+) -> BenefitPeriodDTO:
+    snapshot = auth.snapshot
+    resolve_scoped_branch_ids(auth.scope, snapshot, branch_id=branch_id, include_archived=False)
+    branch = next(branch for branch in snapshot.branches if branch.id == branch_id)
+    timezone = resolve_timezone(branch.timezone)
+    current_month = now.astimezone(timezone).strftime("%Y-%m")
+    candidates = {
+        receipt.month
+        for receipt in snapshot.monthly_receipts
+        if receipt.branch_id == branch_id and receipt.archived_at is None
+    }
+    meters = {
+        meter.id
+        for meter in snapshot.meters
+        if meter.branch_id == branch_id and meter.archived_at is None
+    }
+    for reading in snapshot.meter_readings:
+        if (
+            reading.meter_id in meters
+            and reading.archived_at is None
+            and reading.measured_at <= now
+        ):
+            month = reading.measured_at.astimezone(timezone).strftime("%Y-%m")
+            candidates.update((month, adjacent_months(month)[0]))
+    for month in sorted(candidates, reverse=True):
+        if month_period_bounds_utc(month, branch.timezone)[1] > now:
+            continue
+        report = build_consumption_report(snapshot, auth.scope, month=month, branch_id=branch_id)
+        if any(
+            row.analytic_kind in MAINTENANCE_TERMS
+            and row.quantity is not None
+            and not row.is_estimated
+            for row in report.rows
+        ):
+            return BenefitPeriodDTO(month=month, has_actual=True)
+    return BenefitPeriodDTO(month=adjacent_months(current_month)[0], has_actual=False)

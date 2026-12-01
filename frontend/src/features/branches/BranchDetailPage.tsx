@@ -1483,7 +1483,7 @@ export function BranchDetailPage() {
       {activeTab === "analytics" ? (
         <>
           <BenefitCalculator branchId={branchId} />
-          <Link to={`/analytics?branch_id=${branchId}`} className="table-link">
+          <Link to={`/analytics?${new URLSearchParams(searchParams.has("month") ? { branch_id: branchId, month: searchParams.get("month")! } : { branch_id: branchId })}`} className="table-link">
             Открыть аналитику отделения
           </Link>
         </>

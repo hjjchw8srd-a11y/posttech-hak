@@ -19,10 +19,28 @@ from app.domain.common import (
 )
 from app.domain.improvement_finance import month_at
 from app.schemas.network_map import CoordinateImport, MapCoordinate, MapNode, MapResponse
-from app.services.leaderboard import LeaderboardService
-from app.services.recommendations import compute_peer_baselines
+from app.services.recommendations import ANOMALY_THRESHOLD_PCT, MIN_PEERS, compute_peer_baselines
 
 STATUSES = ("normal", "warning", "critical", "unknown")
+CRITICAL_DEVIATION_PCT = Decimal("50")
+
+
+def consumption_severity(row, baseline):
+    if (
+        row.is_estimated
+        or row.quantity is None
+        or baseline is None
+        or baseline.expected is None
+        or baseline.expected <= 0
+        or baseline.deviation_pct is None
+        or baseline.peer_count < MIN_PEERS
+        or baseline.reason is not None
+        or baseline.wider_area_band
+    ):
+        return "unknown"
+    if baseline.deviation_pct >= CRITICAL_DEVIATION_PCT:
+        return "critical"
+    return "warning" if baseline.deviation_pct > ANOMALY_THRESHOLD_PCT else "normal"
 
 
 @lru_cache(maxsize=1)
@@ -150,7 +168,26 @@ class NetworkMapService:
             else {}
         )
         report = build_consumption_report(snapshot, scope, month=month)
-        baselines = compute_peer_baselines(list(report.rows), snapshot)
+        peer_scope = scope
+        if scope.role_code == RoleCode.EMPLOYEE:
+            own_branch = next(
+                (branch for branch in branches if branch.id == scope.primary_branch_id), None
+            )
+            if own_branch and own_branch.network_id is not None:
+                peer_scope = replace(
+                    scope,
+                    allowed_branch_ids=frozenset(
+                        branch.id
+                        for branch in snapshot.branches
+                        if branch.network_id == own_branch.network_id and branch.archived_at is None
+                    ),
+                )
+        peer_report = (
+            report
+            if peer_scope == scope
+            else build_consumption_report(snapshot, peer_scope, month=month)
+        )
+        baselines = compute_peer_baselines(list(peer_report.rows), snapshot)
         consumption = {r.branch_id: r for r in report.rows if r.analytic_kind.value == "heat"}
         by_branch = defaultdict(list)
         for row in report.rows:
@@ -199,14 +236,36 @@ class NetworkMapService:
             row = consumption.get(branch.id)
             baseline = baselines.get((branch.id, row.resource_type_id)) if row else None
             observations = by_branch[branch.id]
+            heat_scored = row is not None and consumption_severity(row, baseline) != "unknown"
+            if heat_scored:
+                ranking_reason = None
+            elif row is None or row.quantity is None:
+                ranking_reason = "Нет фактических данных по теплу за выбранный месяц"
+            elif row.is_estimated:
+                ranking_reason = "Расход тепла оценочный — не участвует в рейтинге"
+            else:
+                ranking_reason = "Недостаточно сопоставимых ОПС для оценки тепла"
+            actual_count = sum(
+                r.quantity is not None and not r.is_estimated for r, _ in observations
+            )
+            assessed_count = sum(consumption_severity(r, b) != "unknown" for r, b in observations)
             anomalies = [
-                r.resource_name for r, baseline in observations if baseline and baseline.is_anomaly
+                r.resource_name
+                for r, reference in observations
+                if consumption_severity(r, reference) == "warning"
+            ]
+            severe = [
+                f"{r.resource_name} (+{reference.deviation_pct:.1f}% к ориентиру)"
+                for r, reference in observations
+                if consumption_severity(r, reference) == "critical"
             ]
             problems = []
             if branch.id in overdue:
                 problems.append("Просрочена назначенная работа")
             if any(r.data.get("priority") == "emergency" for r in requests):
                 problems.append("Активная аварийная заявка")
+            if severe:
+                problems.append("Критический перерасход: " + ", ".join(severe))
             state = "critical" if problems else "unknown"
             if state != "critical":
                 if anomalies:
@@ -216,8 +275,7 @@ class NetworkMapService:
                     state = "warning"
                     problems.append("Есть активная заявка")
                 elif observations and all(
-                    b and b.expected is not None and r.quantity is not None and not r.is_estimated
-                    for r, b in observations
+                    consumption_severity(r, b) == "normal" for r, b in observations
                 ):
                     state = "normal"
             node = MapNode(
@@ -239,6 +297,13 @@ class NetworkMapService:
                 active_requests=len(requests),
                 request_ids=[r.id for r in requests],
                 problems=problems,
+                score=str(100 * row.quantity / baseline.expected) if heat_scored else None,
+                scored_count=int(heat_scored),
+                ranking_reason=ranking_reason,
+                assessment_note=(
+                    f"Фактические данные: {actual_count} из {len(observations)} ресурсов. "
+                    f"Сопоставимая оценка: {assessed_count} из {len(observations)} ресурсов."
+                ),
             )
             fact = row.quantity if row and not row.is_estimated else None
             expected = baseline.expected if baseline else None
@@ -259,6 +324,8 @@ class NetworkMapService:
         direction="leaders",
         mode="geography",
         q="",
+        force_branches=False,
+        include_ranking=True,
     ):
         month = month or self.default_month(auth, now)
         scope, source = self.branches(auth, month, now)
@@ -297,7 +364,7 @@ class NetworkMapService:
             "network"
             if mode == "networks"
             else "branch"
-            if settlement_id or scope.role_code != RoleCode.NETWORK_OWNER
+            if force_branches or settlement_id or scope.role_code != RoleCode.NETWORK_OWNER
             else "settlement"
             if region_id
             else "region"
@@ -307,31 +374,18 @@ class NetworkMapService:
             if kind == "branch"
             else self.aggregate(filtered, kind)
         )
-        if kind == "branch" and nodes and scope.role_code == RoleCode.NETWORK_OWNER:
-            reference = branch_id or nodes[0].id
-            ranking = LeaderboardService(self.uow).build_from_snapshot(
-                auth.snapshot,
-                scope,
-                user=auth.user,
-                level="country",
-                month=month,
-                resource_id="heat",
-                metric="intensity_area",
-                cohort_branch_id=reference,
-                region_id=None,
-                settlement_id=None,
-                direction=direction,
-                q=None,
-                limit=10000,
-                offset=0,
-                now=now,
+        if (
+            include_ranking
+            and kind == "branch"
+            and nodes
+            and scope.role_code == RoleCode.NETWORK_OWNER
+        ):
+            ranked = sorted(
+                (node for node in nodes if node.score is not None),
+                key=lambda node: (Decimal(node.score), node.name, str(node.id)),
             )
-            ranks = {r.branch_id: r for r in ranking.rows}
-            for node in nodes:
-                if node.id in ranks:
-                    node.rank, node.score = ranks[node.id].rank, ranks[node.id].score
-                else:
-                    node.ranking_reason = "Нет места в сопоставимой группе"
+            for position, node in enumerate(ranked, 1):
+                node.rank = position
         if q:
             query = q.casefold().replace("ё", "е")
             nodes = [
@@ -340,8 +394,11 @@ class NetworkMapService:
         nodes.sort(
             key=lambda n: (
                 n.rank is None,
-                -(Decimal(n.score or 0)) if direction == "attention" else Decimal(n.score or 0),
+                (-(Decimal(n.score or 0)) if direction == "attention" else Decimal(n.score or 0))
+                if include_ranking
+                else Decimal(0),
                 n.name,
+                str(n.id),
             )
         )
         visible = [n for n, _, _ in filtered]
@@ -361,8 +418,24 @@ class NetworkMapService:
             ranking_note=(
                 "Территории и сети: 100 × сумма факта / сумма ориентиров, "
                 "минимум 5 оценённых ОПС (heat_leaderboard). "
-                "Отделения: действующий рейтинг тепла на м² в сопоставимой группе. "
-                "Фильтры карты ограничивают список, места отделений сохраняются в доступной сети."
+                "Отделения: 100 × фактический расход тепла / ориентир своей сопоставимой группы. "
+                "Меньше — лучше; 100% соответствует ориентиру. "
+                "Места рассчитываются заново в выбранной области после фильтров. "
+                "Отделения без достоверного ориентира не входят в топ. "
+                "Прежний рейтинг тепла на м² доступен ниже без изменения методики."
+            ),
+            status_note=(
+                f"Красный: перерасход любого ресурса от {CRITICAL_DEVIATION_PCT}% "
+                "к ориентиру сопоставимой группы, активная аварийная заявка "
+                "или просроченная работа. "
+                f"Жёлтый: перерасход свыше {ANOMALY_THRESHOLD_PCT}% "
+                f"и менее {CRITICAL_DEVIATION_PCT}% либо активная заявка. "
+                "Зелёный: сопоставимые фактические данные без этих отклонений. "
+                "Серый: недостаточно данных. Ориентир — медиана минимум пяти других "
+                "сопоставимых отделений с учётом типа, климата, отопления, "
+                "площади и режима работы; "
+                "для воды учитываются посетители. Оценочные значения не дают красный статус "
+                "по перерасходу. Пороги — правила мониторинга, а не норматив энергоэффективности."
             ),
             bounds=node_bounds(visible),
         )
@@ -464,3 +537,11 @@ class NetworkMapService:
             .casefold()
             .replace("ё", "е")
         ][:40]
+
+    def top(self, auth, month, now, **filters):
+        if auth.user.role_code != RoleCode.NETWORK_OWNER:
+            raise ForbiddenError("FORBIDDEN", "Рейтинг доступен владельцу сети.")
+        result = self.view(auth, month, now, force_branches=True, **filters)
+        return [node for node in result.nodes if node.rank is not None and node.score is not None][
+            :5
+        ]

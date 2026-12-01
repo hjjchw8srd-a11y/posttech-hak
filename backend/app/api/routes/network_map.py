@@ -70,3 +70,55 @@ def search(
     network_id: UUID | None = None,
 ):
     return maps.search(auth, month, clock.now(), q, status, active_only, network_id)
+
+
+@router.get("/top", response_model=list[MapNode], operation_id="getNetworkMapTop")
+def top(
+    auth: Auth,
+    clock: Annotated[Clock, Depends(get_clock)],
+    maps: Annotated[NetworkMapService, Depends(service)],
+    month: OptionalMonth = None,
+    region_id: UUID | None = None,
+    settlement_id: UUID | None = None,
+    network_id: UUID | None = None,
+    status: MapStatus | None = None,
+    active_only: bool = False,
+    direction: Literal["leaders", "attention"] = "leaders",
+):
+    return maps.top(
+        auth,
+        month,
+        clock.now(),
+        region_id=region_id,
+        settlement_id=settlement_id,
+        network_id=network_id,
+        status=status,
+        active_only=active_only,
+        direction=direction,
+    )
+
+
+@router.get("/branches", response_model=list[MapNode], operation_id="getNetworkMapBranches")
+def branches(
+    auth: Auth,
+    clock: Annotated[Clock, Depends(get_clock)],
+    maps: Annotated[NetworkMapService, Depends(service)],
+    month: OptionalMonth = None,
+    region_id: UUID | None = None,
+    settlement_id: UUID | None = None,
+    network_id: UUID | None = None,
+    status: MapStatus | None = None,
+    active_only: bool = False,
+):
+    return maps.view(
+        auth,
+        month,
+        clock.now(),
+        region_id=region_id,
+        settlement_id=settlement_id,
+        network_id=network_id,
+        status=status,
+        active_only=active_only,
+        force_branches=True,
+        include_ranking=False,
+    ).nodes

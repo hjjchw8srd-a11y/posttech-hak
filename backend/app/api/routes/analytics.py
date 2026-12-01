@@ -11,6 +11,7 @@ from app.domain.common import AnalyticKind, NotFoundError, ValidationDomainError
 from app.schemas.analytics import (
     AnomalyListDTO,
     BenefitListDTO,
+    BenefitPeriodDTO,
     ConsumptionListDTO,
     DashboardDTO,
     RecommendationListDTO,
@@ -18,7 +19,7 @@ from app.schemas.analytics import (
 from app.schemas.dataset import DatasetBranchDTO, DatasetResourceDTO
 from app.services.analytics import AnalyticsService
 from app.services.auth import AuthenticatedContext
-from app.services.benefit import actual_branch_benefits
+from app.services.benefit import actual_branch_benefits, latest_benefit_period
 from app.services.demo_benefit import demo_benefit
 from app.storage.json_uow import JsonUnitOfWork
 
@@ -100,6 +101,19 @@ def get_branch_dataset(
         passport=passport,
         items=items,
     )
+
+
+@router.get(
+    "/analytics/benefit-period", response_model=BenefitPeriodDTO, operation_id="getBenefitPeriod"
+)
+def get_benefit_period(
+    branch_id: UUID,
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.ANALYTICS_READ))
+    ],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> BenefitPeriodDTO:
+    return latest_benefit_period(auth, branch_id, clock.now())
 
 
 @router.get(

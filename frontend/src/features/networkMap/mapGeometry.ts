@@ -2,8 +2,8 @@ import type { components } from "../../shared/api/schema";
 
 export type MapNode = components["schemas"]["MapNode"];
 export type MapData = components["schemas"]["MapResponse"];
-export const STATUS_LABELS = { normal: "Норма", warning: "Замечания", critical: "Критическое состояние", unknown: "Нет данных" };
-export const STATUS_COLORS = { normal: "#26835c", warning: "#c28b12", critical: "#d64e4e", unknown: "#8495a8" };
+export const STATUS_LABELS = { normal: "Норма", warning: "Замечания", critical: "Критическое состояние", unknown: "Недостаточно данных для оценки" };
+export const STATUS_COLORS = { normal: "#26835c", warning: "#efd119", critical: "#d64e4e", unknown: "#8495a8" };
 export const KIND_LABELS = { region: "Регионы", settlement: "Населённые пункты", branch: "Отделения", network: "Сети" };
 
 export function longitude(value: number) { return value < 0 ? value + 360 : value; }
@@ -34,4 +34,28 @@ export function clusterNodes(nodes: MapNode[], project: (lat: number, lon: numbe
 
 export function clusterStatus(nodes: MapNode[]): MapNode["status"] {
   return nodes.some(n => n.status === "critical") ? "critical" : nodes.some(n => n.status === "warning") ? "warning" : nodes.some(n => n.status === "unknown") ? "unknown" : "normal";
+}
+
+export function statusShares(nodes: MapNode[]) {
+  const result = { normal: 0, warning: 0, critical: 0, unknown: 0 };
+  for (const node of nodes) {
+    const count = Object.values(node.counts).reduce((sum, value) => sum + value, 0);
+    if (count) for (const key of Object.keys(result) as (keyof typeof result)[]) result[key] += node.counts[key] ?? 0;
+    else result[node.status] += node.branch_count || 1;
+  }
+  return result;
+}
+
+export function spiderOffsets(count: number) {
+  const points: { x: number; y: number }[] = [];
+  let radius = 52;
+  while (points.length < count) {
+    const slots = Math.min(count - points.length, Math.floor(2 * Math.PI * radius / 36));
+    for (let index = 0; index < slots; index++) {
+      const angle = -Math.PI / 2 + 2 * Math.PI * index / slots;
+      points.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+    }
+    radius += 38;
+  }
+  return points;
 }

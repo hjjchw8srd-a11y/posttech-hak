@@ -1550,6 +1550,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/network-map/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Top */
+        get: operations["getNetworkMapTop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network-map/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Branches */
+        get: operations["getNetworkMapBranches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/benefit-period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Benefit Period */
+        get: operations["getBenefitPeriod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4906,6 +4957,11 @@ export interface components {
             scored_count: number;
             /** Ranking Reason */
             ranking_reason?: string | null;
+            /**
+             * Assessment Note
+             * @default
+             */
+            assessment_note: string;
         };
         /** MapResponse */
         MapResponse: {
@@ -4930,6 +4986,11 @@ export interface components {
             is_demo: boolean;
             /** Ranking Note */
             ranking_note: string;
+            /**
+             * Status Note
+             * @default
+             */
+            status_note: string;
             /** Bounds */
             bounds: number[][];
         };
@@ -4946,6 +5007,13 @@ export interface components {
              * @enum {string}
              */
             precision: "address" | "city_centroid";
+        };
+        /** BenefitPeriodDTO */
+        BenefitPeriodDTO: {
+            /** Month */
+            month: string;
+            /** Has Actual */
+            has_actual: boolean;
         };
     };
     responses: never;
@@ -22522,6 +22590,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapNode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getNetworkMapTop: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                region_id?: string | null;
+                settlement_id?: string | null;
+                network_id?: string | null;
+                status?: ("normal" | "warning" | "critical" | "unknown") | null;
+                active_only?: boolean;
+                direction?: "leaders" | "attention";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapNode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getNetworkMapBranches: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                region_id?: string | null;
+                settlement_id?: string | null;
+                network_id?: string | null;
+                status?: ("normal" | "warning" | "critical" | "unknown") | null;
+                active_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapNode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getBenefitPeriod: {
+        parameters: {
+            query: {
+                branch_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitPeriodDTO"];
                 };
             };
             /** @description Validation Error */

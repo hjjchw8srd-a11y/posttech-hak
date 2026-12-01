@@ -38,6 +38,7 @@ class MapNode(BaseModel):
     score: str | None = None
     scored_count: int = 0
     ranking_reason: str | None = None
+    assessment_note: str = ""
 
 
 class MapResponse(BaseModel):
@@ -51,6 +52,7 @@ class MapResponse(BaseModel):
     revision: int
     is_demo: bool
     ranking_note: str
+    status_note: str = ""
     bounds: list[list[float]]
 
 

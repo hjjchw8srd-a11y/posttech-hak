@@ -18,6 +18,7 @@ from app.api.routes.resources import router as resources_router
 from app.api.routes.service_requests import router as service_requests_router
 from app.api.routes.telemetry import router as telemetry_router
 from app.api.routes.users import router as users_router
+from app.api.routes.zont import router as zont_router
 from app.config import Settings
 from app.domain.clock import Clock, SystemClock
 from app.seed.demo_users import ensure_demo_engineer
@@ -29,6 +30,7 @@ from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 API_V1_ROUTERS = (
+    zont_router,
     network_map_router,
     auth_router,
     service_requests_router,

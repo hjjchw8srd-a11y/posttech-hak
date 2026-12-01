@@ -603,6 +603,10 @@ class ServiceRequestsService:
                 self.attach_task(tx, snapshot, scope, next_task, scope.user_id, now)
 
     def cost_action(self, tx, snapshot, scope, record, data, payload, now):
+        if data.monitoring_simulated:
+            raise ValidationDomainError(
+                "DEMO_EXPENSE_FORBIDDEN", "Демонстрационные работы не создают расходов."
+            )
         if data.status != "accepted" or not data.task_id:
             self.invalid()
         if data.expense is not None:

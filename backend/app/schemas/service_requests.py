@@ -47,6 +47,7 @@ class ServiceReceipt(WorkflowModel):
 
 
 class RequestData(WorkflowModel):
+    monitoring_simulated: bool = False
     origin: Literal["request", "direct"] = "request"
     quote_status: Literal["none", "proposed", "approved", "rejected"] = "none"
     quote_amount_rub: MoneyText | None = None

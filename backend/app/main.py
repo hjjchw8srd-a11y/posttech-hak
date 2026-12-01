@@ -12,9 +12,10 @@ from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.composition import compose_application
+from app.api.composition import compose_application, storage_for
 from app.api.routes.telemetry import INGRESS_PATH, store_for
 from app.config import Settings, build_settings
+from app.services.zont_monitoring import MonitoringService
 
 UNSAFE_HTTP_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 LOGGER = logging.getLogger(__name__)
@@ -24,11 +25,24 @@ TELEMETRY_TICK_SECONDS = 10
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     store = store_for(application.state.settings)
+    settings = application.state.settings
+
+    def tick():
+        store.tick(application.state.clock.now())
+        if settings.zont_scheduler_enabled and settings.state_file.is_file():
+            if not hasattr(application.state, "zont_monitoring"):
+                application.state.zont_monitoring = MonitoringService(
+                    settings,
+                    getattr(application.state, "uow", None)
+                    or storage_for(settings, application.state.clock), application.state.clock,
+                )
+            application.state.zont_monitoring.run(scheduled=True)
+            application.state.zont_monitoring.run(kind="analysis", scheduled=True)
 
     async def monitor():
         while True:
             try:
-                await run_in_threadpool(store.tick, application.state.clock.now())
+                await run_in_threadpool(tick)
             except Exception:
                 LOGGER.exception("Не удалось обновить состояние телеметрии")
             await asyncio.sleep(TELEMETRY_TICK_SECONDS)

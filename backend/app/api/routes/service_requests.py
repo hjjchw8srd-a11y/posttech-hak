@@ -1,3 +1,4 @@
+from contextlib import suppress
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -15,6 +16,7 @@ from app.api.routes.catalogs import require_if_match
 from app.config import Settings
 from app.domain.access import PermissionAction
 from app.domain.clock import Clock
+from app.domain.common import ConflictError
 from app.schemas.service_requests import (
     RequestAssigneeDTO,
     RequestCommandDTO,
@@ -155,6 +157,18 @@ def action(
     dto = ServiceRequestsService(uow).command(
         auth, id, payload, require_if_match(version), key, clock.now(), request.state.request_id
     )
+    if payload.action in {"submit", "finish"} and dto.data.telemetry_incident_id:
+        from app.services.zont_monitoring import MonitoringService
+
+        service = getattr(request.app.state, "zont_monitoring", None) or MonitoringService(
+            request.app.state.settings, uow, clock
+        )
+        with service.store.connection() as db:
+            incident = db.execute("SELECT device_id FROM incidents WHERE id=?",
+                                  (str(dto.data.telemetry_incident_id),)).fetchone()
+        if incident:
+            with suppress(ConflictError):
+                service.run(auth, kind="analysis", selected={incident["device_id"]})
     response.headers["ETag"] = f'"{dto.version}"'
     return dto
 

@@ -35,7 +35,11 @@ AppSettings = Annotated[Settings, Depends(get_app_settings)]
 
 
 def store_for(settings: Settings) -> BoilerTelemetryStore:
-    return BoilerTelemetryStore(settings.state_file.with_suffix(".telemetry.sqlite3"))
+    return BoilerTelemetryStore(
+        settings.state_file.with_suffix(".telemetry.sqlite3"),
+        include_simulated=settings.demo_mode and settings.zont_mode == "demo",
+        monitor_mode=settings.zont_mode,
+    )
 
 
 def equipment_scope(snapshot, scope, branch_id=None, equipment_id=None):
@@ -132,7 +136,7 @@ def demo(
     clock: ClockDep,
     _: WriteLimit,
 ):
-    if not settings.demo_mode:
+    if not settings.demo_mode or settings.zont_mode == "real":
         raise NotFoundError("NOT_FOUND", "Демонстрационное устройство недоступно.")
     now = clock.now()
     equipment_id = uuid5(branch_id, "simulated-boiler")
@@ -223,7 +227,11 @@ def notices(auth: ReadAuth, settings: AppSettings):
         equipment_scope(auth.snapshot, scope),
         existing_links(auth.snapshot),
     )
-    return TelemetryNotices(items=items, total=total)
+    branches = {b.id: b for b in auth.snapshot.branches}
+    return TelemetryNotices(items=[item.model_copy(update={
+        "postal_code": branches[item.branch_id].postal_code,
+        "address": branches[item.branch_id].address,
+    }) for item in items if item.branch_id in branches], total=total)
 
 
 @router.post(

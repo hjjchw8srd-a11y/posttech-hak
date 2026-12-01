@@ -24,7 +24,10 @@ def service(
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> NetworkMapService:
     if not hasattr(request.app.state, "network_map"):
-        request.app.state.network_map = NetworkMapService(uow, settings.data_dir)
+        request.app.state.network_map = NetworkMapService(
+            uow, settings.data_dir, settings.state_file.with_suffix(".telemetry.sqlite3"),
+            settings.demo_mode and settings.zont_mode == "demo", settings.zont_mode,
+        )
     return request.app.state.network_map
 
 

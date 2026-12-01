@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.schemas.improvements import ImprovementModel
+from app.schemas.zont import FindingDetail
 
 ExternalId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9._:-]{1,80}$")]
 ControllerCode = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9._:-]{1,40}$")]
@@ -69,6 +70,9 @@ class Incident(ImprovementModel):
     occurrences: int = 1
     downtime_seconds: int | None = None
     evidence: list[BoilerEvent] = Field(default_factory=list)
+    detail: FindingDetail | None = None
+    postal_code: str = ""
+    address: str = ""
 
 
 class MonitorDevice(ImprovementModel):

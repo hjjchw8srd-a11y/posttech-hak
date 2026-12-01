@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS acknowledgements (
     PRIMARY KEY(incident_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS incident_details (
+    incident_id TEXT PRIMARY KEY, detail TEXT NOT NULL
+);
 """
 
 
@@ -103,8 +106,10 @@ def downtime_in_window(incidents: list[Incident], start: float, stop: float) -> 
 
 
 class BoilerTelemetryStore:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, include_simulated=True, monitor_mode=None):
         self.path = path
+        self.include_simulated = include_simulated
+        self.monitor_mode = monitor_mode
 
     @contextmanager
     def connection(self, *, write=False, create=False) -> Iterator[sqlite3.Connection | None]:
@@ -191,6 +196,8 @@ class BoilerTelemetryStore:
             if devices is None:
                 raise ForbiddenError("INVALID_GATEWAY", "Шлюз не закреплён за этим устройством.")
             device = devices
+            if not self.device_allowed(device):
+                raise ForbiddenError("DEMO_DISABLED", "Демонстрационный шлюз отключён.")
             if consume:
                 consume(device["id"])
             if timestamp > arrival + 10 or timestamp < arrival - RAW_DAYS * DAY:
@@ -432,7 +439,8 @@ class BoilerTelemetryStore:
             if db is None:
                 return
             for device in db.execute(
-                "SELECT id,latest,registered,interval FROM devices"
+                """SELECT id,latest,registered,interval FROM devices
+                   WHERE external_id NOT LIKE 'zont:%' AND external_id NOT LIKE 'demo-zont:%'"""
             ).fetchall():
                 limit = (device["latest"] or device["registered"]) + 3 * device["interval"]
                 if current >= limit and not self.active_rule(db, device["id"], "connection"):
@@ -469,6 +477,12 @@ class BoilerTelemetryStore:
             (row["id"], str(user_id)),
         ).fetchone()
         identifier = UUID(row["id"])
+        has_details = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='incident_details'"
+        ).fetchone()
+        detail = db.execute(
+            "SELECT detail FROM incident_details WHERE incident_id=?", (row["id"],)
+        ).fetchone() if has_details else None
         return Incident(
             id=identifier,
             device_id=row["device_id"],
@@ -488,16 +502,29 @@ class BoilerTelemetryStore:
             occurrences=row["occurrences"],
             downtime_seconds=row["downtime"],
             evidence=[BoilerEvent.model_validate(event) for event in json.loads(row["evidence"])],
+            detail=json.loads(detail["detail"]) if detail else None,
         )
 
-    @staticmethod
-    def incident_rows(db, where="", params=()):
-        return db.execute(
+    def incident_rows(self, db, where="", params=()):
+        rows = db.execute(
             """SELECT i.*,d.branch_id,d.equipment_id,d.simulated
                FROM incidents i JOIN devices d ON d.id=i.device_id """
             + where,
             params,
         ).fetchall()
+        return [row for row in rows if self.device_allowed(row)]
+
+    def device_allowed(self, row):
+        columns = set(row.keys())
+        if row["simulated"] and not self.include_simulated:
+            return False
+        if (self.monitor_mode is not None and "rule" in columns
+                and row["rule"].startswith("monitor:")):
+            return bool(row["simulated"]) == (self.monitor_mode == "demo")
+        if (self.monitor_mode is not None and "external_id" in columns
+                and row["external_id"].startswith(("zont:", "demo-zont:"))):
+            return bool(row["simulated"]) == (self.monitor_mode == "demo")
+        return True
 
     def get_incident(self, identifier, user_id, equipment, requests):
         with self.connection() as db:
@@ -554,6 +581,8 @@ class BoilerTelemetryStore:
                     "SELECT * FROM devices WHERE branch_id=?", (str(branch_id),)
                 ).fetchall()
                 for device in rows:
+                    if not self.device_allowed(device):
+                        continue
                     identifier = UUID(device["equipment_id"])
                     if identifier not in equipment:
                         continue

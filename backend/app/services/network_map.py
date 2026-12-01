@@ -5,6 +5,7 @@ from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
+from uuid import UUID
 
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.access_scope import build_access_scope
@@ -21,6 +22,7 @@ from app.domain.improvement_finance import month_at
 from app.domain.service_costs import WORK_SERVICES_ID
 from app.schemas.network_map import CoordinateImport, MapCoordinate, MapNode, MapResponse
 from app.services.recommendations import ANOMALY_THRESHOLD_PCT, MIN_PEERS, compute_peer_baselines
+from app.storage.boiler_telemetry import BoilerTelemetryStore
 
 STATUSES = ("normal", "warning", "critical", "unknown")
 CRITICAL_DEVIATION_PCT = Decimal("50")
@@ -107,11 +109,14 @@ def node_bounds(rows):
 
 
 class NetworkMapService:
-    def __init__(self, uow, data_dir: Path):
+    def __init__(self, uow, data_dir: Path, telemetry_path=None, demo_enabled=True, mode="demo"):
         self.uow = uow
         self.coordinate_path = data_dir / "branch-coordinates.json"
         self.cache = {}
         self.lock = RLock()
+        self.telemetry_path = telemetry_path or data_dir / "demo-state.telemetry.sqlite3"
+        self.demo_enabled = demo_enabled
+        self.monitoring_mode = mode
 
     def default_month(self, auth, now):
         scope = map_scope(auth)
@@ -144,6 +149,7 @@ class NetworkMapService:
             month,
             int(now.timestamp()) // 30,
             stamp,
+            self.telemetry_path.stat().st_mtime_ns if self.telemetry_path.is_file() else 0,
         )
         with self.lock:
             if key in self.cache:
@@ -160,6 +166,21 @@ class NetworkMapService:
             b for b in snapshot.branches if b.archived_at is None and scope.allows_branch_id(b.id)
         ]
         ids = {b.id for b in branches}
+        live = defaultdict(list)
+        with BoilerTelemetryStore(self.telemetry_path).connection() as db:
+            if db is not None:
+                rows = BoilerTelemetryStore(self.telemetry_path).incident_rows(
+                    db, "WHERE i.recovered IS NULL"
+                )
+                for incident in rows:
+                    if UUID(incident["branch_id"]) not in ids:
+                        continue
+                    if incident["simulated"] and not self.demo_enabled:
+                        continue
+                    if (incident["rule"].startswith("monitor:")
+                            and bool(incident["simulated"]) != (self.monitoring_mode == "demo")):
+                        continue
+                    live[UUID(incident["branch_id"])].append(incident)
         settlements = {s.id: s for s in snapshot.settlements}
         regions = {r.id: r for r in snapshot.regions}
         networks = {n.id: n for n in snapshot.networks}
@@ -276,9 +297,15 @@ class NetworkMapService:
                 problems.append("Активная аварийная заявка")
             if severe:
                 problems.append("Критический перерасход: " + ", ".join(severe))
+            problems.extend("Оборудование: " + r["title"] for r in live[branch.id]
+                            if r["severity"] == "critical")
             state = "critical" if problems else "unknown"
             if state != "critical":
-                if anomalies:
+                if any(r["severity"] == "warning" for r in live[branch.id]):
+                    state = "warning"
+                    problems.extend("Оборудование: " + r["title"] for r in live[branch.id]
+                                    if r["severity"] == "warning")
+                elif anomalies:
                     state = "warning"
                     problems.append("Расход выше ориентира: " + ", ".join(anomalies))
                 elif requests:

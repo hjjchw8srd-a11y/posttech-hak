@@ -6,7 +6,6 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from app.domain.service_costs import WORK_SERVICES_CODE, WORK_SERVICES_ID
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.common import (
     AuditRecord,
@@ -23,6 +22,7 @@ from app.domain.common import (
     ValidationDomainError,
 )
 from app.domain.repository import Repository, UnitOfWork, UnitOfWorkTransaction
+from app.domain.service_costs import WORK_SERVICES_CODE, WORK_SERVICES_ID
 from app.schemas.catalogs import (
     BranchTypeCreateDTO,
     BranchTypeDTO,
@@ -336,7 +336,9 @@ class CatalogsService:
         spec = CATALOG_SPECS[catalog_key]
         request_hash = hash_request_payload(payload.model_dump(mode="json"))
         if catalog_key == "resource_types" and payload.code == WORK_SERVICES_CODE:
-            raise ConflictError("RESERVED_RESOURCE", "Категория расходов на работы создаётся автоматически.")
+            raise ConflictError(
+                "RESERVED_RESOURCE", "Категория расходов на работы создаётся автоматически."
+            )
 
         with self._uow.transaction() as tx:
             existing_idemp = tx.find_or_check_idempotency(
@@ -404,8 +406,13 @@ class CatalogsService:
     ) -> MutationOutcome[Any]:
         authorize_role_action(auth.scope, PermissionAction.CATALOG_WRITE)
         spec = CATALOG_SPECS[catalog_key]
-        if catalog_key == "resource_types" and (item_id == WORK_SERVICES_ID or getattr(payload, "code", None) == WORK_SERVICES_CODE):
-            raise ConflictError("RESERVED_RESOURCE", "Системная категория расходов на работы недоступна для изменения.")
+        if catalog_key == "resource_types" and (
+            item_id == WORK_SERVICES_ID or getattr(payload, "code", None) == WORK_SERVICES_CODE
+        ):
+            raise ConflictError(
+                "RESERVED_RESOURCE",
+                "Системная категория расходов на работы недоступна для изменения.",
+            )
 
         with self._uow.transaction() as tx:
             repo = spec.repo(tx)
@@ -417,14 +424,12 @@ class CatalogsService:
 
             snap = tx.snapshot()
             updates = {
-                field_name: getattr(payload, field_name)
-                for field_name in payload.model_fields_set
+                field_name: getattr(payload, field_name) for field_name in payload.model_fields_set
             }
             if spec.has_code and "code" in updates:
                 new_code = updates["code"]
                 if any(
-                    item.id != item_id and item.code == new_code
-                    for item in spec.collection(snap)
+                    item.id != item_id and item.code == new_code for item in spec.collection(snap)
                 ):
                     raise ConflictError(
                         "DUPLICATE_CODE",
@@ -476,7 +481,9 @@ class CatalogsService:
         authorize_role_action(auth.scope, PermissionAction.CATALOG_WRITE)
         spec = CATALOG_SPECS[catalog_key]
         if catalog_key == "resource_types" and item_id == WORK_SERVICES_ID:
-            raise ConflictError("RESERVED_RESOURCE", "Нельзя удалить категорию подтверждённых расходов на работы.")
+            raise ConflictError(
+                "RESERVED_RESOURCE", "Нельзя удалить категорию подтверждённых расходов на работы."
+            )
 
         with self._uow.transaction() as tx:
             repo = spec.repo(tx)

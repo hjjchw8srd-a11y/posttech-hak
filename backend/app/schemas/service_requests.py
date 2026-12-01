@@ -1,11 +1,12 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
-from app.schemas.resources import UtcDatetime
 from app.schemas.custom_fields import CustomValueDTO
+from app.schemas.resources import UtcDatetime
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
@@ -72,6 +73,12 @@ class RequestData(WorkflowModel):
     resume_at: AwareDatetime | None = None
     photos: tuple[RequestPhoto, ...] = Field(default=(), max_length=8)
     events: tuple[RequestEvent, ...] = ()
+    engineering_plan_id: UUID | None = None
+    engineering_plan_index: int | None = None
+    telemetry_incident_id: UUID | None = None
+    commissioned_on: date | None = None
+    actual_cost_rub: Decimal | None = None
+    installed_equipment_id: UUID | None = None
 
 
 class ServiceRequestDTO(WorkflowModel):
@@ -139,6 +146,8 @@ class RequestCommandDTO(WorkflowModel):
     measurements: ShortText | None = None
     minutes_spent: int | None = Field(default=None, ge=0, le=100000, strict=True)
     resume_at: UtcDatetime | None = None
+    commissioned_on: date | None = None
+    actual_cost_rub: Decimal | None = Field(default=None, ge=0, le=1_000_000_000)
 
 
 class RequestAssigneeDTO(WorkflowModel):

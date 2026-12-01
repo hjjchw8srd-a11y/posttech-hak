@@ -1,7 +1,7 @@
 import { SelectField } from "../../shared/ui/SelectField";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
@@ -10,9 +10,9 @@ import { useAuth } from "../auth/authContext";
 import { fetchAllBranches } from "../branches/branchesApi";
 import { MonthInput } from "./MonthInput";
 import {
-  DEFAULT_ANALYTICS_MONTH,
   UNIT_LABELS,
   fetchBenefit,
+  fetchBenefitPeriod,
   isValidIsoMonth,
   type BenefitSchema,
 } from "./analyticsApi";
@@ -65,7 +65,7 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
           <p>
             {item.leader_label === item.branch_label
               ? "У этого ОПС минимальный удельный расход в группе."
-              : `Ориентир — ОПС ${item.leader_label}.`}
+              : item.leader_label ? `Ориентир — ОПС ${item.leader_label}.` : "Ориентир — сопоставимое отделение своей сети."}
             {" "}Подходящих аналогов: {item.peer_count}.
             База сравнения — {item.denominator}.
             {item.peer_count === 1 && " Оценка основана на одном аналоге."}
@@ -98,7 +98,8 @@ function BenefitResult({ item }: { item: BenefitSchema }) {
 
 export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const demo = branchId === undefined;
-  const [month, setMonth] = useState(demo ? "2025-01" : DEFAULT_ANALYTICS_MONTH);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [demoMonth, setDemoMonth] = useState("2025-01");
   const [demoBranch, setDemoBranch] = useState("");
   const [resource, setResource] = useState<DemoResource>("heat");
   const [mode, setMode] = useState<"actual" | "forecast">("actual");
@@ -106,6 +107,24 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
   const client = useApiClient();
   const { user } = useAuth();
   const scope = { userId: user?.id ?? "anonymous", scopeRevision: user?.version ?? 0 };
+  const requestedMonth = demo ? null : searchParams.get("month");
+  const periodQuery = useQuery({
+    queryKey: scopedQueryKey(scope, "analytics-benefit-period", { branchId }),
+    queryFn: ({ signal }) => fetchBenefitPeriod(client, branchId!, signal),
+    enabled: Boolean(user && branchId && !requestedMonth),
+  });
+  const month = requestedMonth ?? (demo ? demoMonth : periodQuery.data?.month ?? "");
+  useEffect(() => {
+    if (demo || requestedMonth || !periodQuery.data?.month) return;
+    setSearchParams(current => {
+      if (current.has("month")) return current;
+      const next = new URLSearchParams(current); next.set("month", periodQuery.data.month); return next;
+    }, { replace: true });
+  }, [demo, requestedMonth, periodQuery.data?.month, setSearchParams]);
+  const setMonth = (value: string) => {
+    if (demo) setDemoMonth(value);
+    if (!demo) { const next = new URLSearchParams(searchParams); next.set("month", value); setSearchParams(next, { replace: true }); }
+  };
   const branchesQuery = useQuery({
     queryKey: scopedQueryKey(scope, "branches", { all: true }),
     queryFn: ({ signal }) => fetchAllBranches(client, signal),
@@ -179,8 +198,11 @@ export function BenefitCalculator({ branchId }: { branchId?: string }) {
         </p>
       )}
       {demo && branchesQuery.isError && <ErrorState error={branchesQuery.error} onRetry={() => void branchesQuery.refetch()} />}
+      {!demo && !month && periodQuery.isPending && <LoadingState title="Определяем последний месяц с показаниями" />}
+      {!demo && !month && periodQuery.isError && <ErrorState error={periodQuery.error} onRetry={() => void periodQuery.refetch()} />}
+      {!demo && !requestedMonth && periodQuery.data ? <p className="meta-note">{periodQuery.data.has_actual ? `Выбран последний закрытый месяц с фактическими данными: ${month}.` : "За закрытые месяцы фактических показаний пока нет. Можно выбрать период и внести данные."}</p> : null}
       {demo && branchesQuery.isSuccess && !datasetBranches.length && <p role="status">В вашей области доступа нет отделений демонстрационной сети.</p>}
-      {!valid && (!demo || selectedDemoBranch) && <p role="status">Укажите корректный месяц.</p>}
+      {!valid && month && (!demo || selectedDemoBranch) && <p role="status">Укажите корректный месяц.</p>}
       {valid && query.isLoading && <LoadingState title="Рассчитываем перерасход" />}
       {valid && query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {query.data?.items.length === 0 && <EmptyState title="Нет данных"

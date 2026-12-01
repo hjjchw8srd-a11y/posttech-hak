@@ -64,11 +64,15 @@ NOTIFICATION_SORT_WHITELIST = {
 
 
 def task_with_workflow(task: TaskRecord, snapshot: ReadSnapshot) -> TaskDTO:
-    linked = next((r for r in snapshot.service_requests if r.data.get("task_id") == str(task.id)), None)
-    return TaskDTO.from_record(task).model_copy(update={
-        "workflow_request_id": linked.id if linked else None,
-        "workflow_status": linked.data.get("work_status") if linked else None,
-    })
+    linked = next(
+        (r for r in snapshot.service_requests if r.data.get("task_id") == str(task.id)), None
+    )
+    return TaskDTO.from_record(task).model_copy(
+        update={
+            "workflow_request_id": linked.id if linked else None,
+            "workflow_status": linked.data.get("work_status") if linked else None,
+        }
+    )
 
 
 class MaintenanceService:
@@ -260,6 +264,7 @@ class MaintenanceService:
             assignee = next(user for user in snap.users if user.id == record.assigned_user_id)
             if assignee.role_code == RoleCode.ENGINEER and record.status != TaskStatus.CANCELLED:
                 from app.services.service_requests import ServiceRequestsService
+
                 ServiceRequestsService.attach_task(tx, snap, auth.scope, record, auth.user.id, now)
             dto = task_with_workflow(record, tx.snapshot())
             serialized = dto.model_dump(mode="json")
@@ -394,8 +399,13 @@ class MaintenanceService:
                     "Вхождение периодической работы на эту дату уже существует.",
                 )
 
-            if any(str(r.data.get("task_id")) == str(existing.id) for r in tx.snapshot().service_requests):
-                raise ConflictError("WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки.")
+            if any(
+                str(r.data.get("task_id")) == str(existing.id)
+                for r in tx.snapshot().service_requests
+            ):
+                raise ConflictError(
+                    "WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки."
+                )
             before_dict = TaskDTO.from_record(existing).model_dump(mode="json")
             candidate = replace(
                 existing,
@@ -475,8 +485,13 @@ class MaintenanceService:
                     "Нельзя архивировать выполненную работу или работу с записями журнала.",
                 )
 
-            if any(str(r.data.get("task_id")) == str(existing.id) for r in tx.snapshot().service_requests):
-                raise ConflictError("WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки.")
+            if any(
+                str(r.data.get("task_id")) == str(existing.id)
+                for r in tx.snapshot().service_requests
+            ):
+                raise ConflictError(
+                    "WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки."
+                )
             before_dict = TaskDTO.from_record(existing).model_dump(mode="json")
             archived = tx.maintenance_tasks.archive(
                 task_id, auth.scope, expected_version=expected_version, archived_at=now
@@ -540,8 +555,13 @@ class MaintenanceService:
             if existing.version != expected_version:
                 raise StaleVersionError("STALE_VERSION", "Версия работы устарела.")
 
-            if any(str(r.data.get("task_id")) == str(existing.id) for r in tx.snapshot().service_requests):
-                raise ConflictError("WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки.")
+            if any(
+                str(r.data.get("task_id")) == str(existing.id)
+                for r in tx.snapshot().service_requests
+            ):
+                raise ConflictError(
+                    "WORKFLOW_REQUIRED", "Управляйте работой из карточки связанной заявки."
+                )
             before_dict = TaskDTO.from_record(existing).model_dump(mode="json")
             completed_candidate = replace(
                 existing,
@@ -916,7 +936,10 @@ class MaintenanceService:
     ) -> bool:
         if not cls._is_task_readable_in_scope(task, scoped_branch_ids):
             return False
-        return not (scope.role_code in (RoleCode.EMPLOYEE, RoleCode.ENGINEER) and task.assigned_user_id != scope.user_id)
+        return not (
+            scope.role_code in (RoleCode.EMPLOYEE, RoleCode.ENGINEER)
+            and task.assigned_user_id != scope.user_id
+        )
 
     @staticmethod
     def _compute_occurrence_date(due_at: datetime, timezone_name: str) -> date:

@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 export const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const BACKEND_DIR = join(REPO_ROOT, "backend");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
-const PYTHON_EXE = join(BACKEND_DIR, ".venv", "Scripts", "python.exe");
+const PYTHON_EXE = process.env.POSTCODE_PYTHON ?? join(BACKEND_DIR, ".venv", "Scripts", "python.exe");
 const VITE_BIN = join(FRONTEND_DIR, "node_modules", "vite", "bin", "vite.js");
 
 async function assertPortFree(port: number): Promise<void> {
@@ -88,8 +88,8 @@ export class E2EStack {
     this.mediaDir = join(this.dataDir, "media");
   }
 
-  private get backendPort() { return this.options.backendPort ?? 8000; }
-  private get frontendPort() { return this.options.frontendPort ?? 5173; }
+  private get backendPort() { return this.options.backendPort ?? Number(process.env.POSTCODE_E2E_BACKEND_PORT ?? 8000); }
+  private get frontendPort() { return this.options.frontendPort ?? Number(process.env.POSTCODE_E2E_FRONTEND_PORT ?? 5173); }
   get origin() { return `http://127.0.0.1:${this.frontendPort}`; }
   private get backendOrigin() { return `http://127.0.0.1:${this.backendPort}`; }
 
@@ -115,8 +115,9 @@ export class E2EStack {
     await assertPortFree(this.frontendPort);
 
     if (this.options.dataset) {
-      copyFileSync(join(REPO_ROOT, "data", "demo-state.json"), this.stateFile);
-      copyFileSync(join(REPO_ROOT, "data", "dataset-2.1.zip"), join(this.dataDir, "dataset-2.1.zip"));
+      const source = process.env.POSTCODE_E2E_DATA_DIR ?? join(REPO_ROOT, "data");
+      copyFileSync(join(source, "demo-state.json"), this.stateFile);
+      copyFileSync(join(source, "dataset-2.1.zip"), join(this.dataDir, "dataset-2.1.zip"));
     } else execFileSync(
       PYTHON_EXE,
       ["-m", "app.seed", "--seed", "20261125", "--as-of", "2026-11-25T09:00:00Z"],

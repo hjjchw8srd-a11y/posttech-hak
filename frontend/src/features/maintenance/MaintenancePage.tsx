@@ -138,13 +138,14 @@ export function MaintenancePage() {
   const createTaskAttemptRef = useRef(createMutationAttempt());
 
   const [selectedTask, setSelectedTask] = useState<TaskSchema | null>(null);
+  const selectedTaskId = selectedTask?.id ?? "";
   const taskHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (selectedTask) {
+    if (selectedTaskId) {
       taskHeadingRef.current?.focus({ preventScroll: true });
       taskHeadingRef.current?.scrollIntoView?.({ block: "center" });
     }
-  }, [selectedTask]);
+  }, [selectedTaskId]);
   const [editTitle, setEditTitle] = useState("");
   const [editStatus, setEditStatus] = useState<TaskPatchSchema["status"]>("planned");
   const [editDueAt, setEditDueAt] = useState("");
@@ -221,7 +222,6 @@ export function MaintenancePage() {
     enabled: Boolean(user) && !effectiveRangeState.error,
   });
 
-  const selectedTaskId = selectedTask?.id ?? "";
   const taskLogsQuery = useQuery({
     queryKey: scopedQueryKey(scope, "task-logs", { taskId: selectedTaskId }),
     queryFn: ({ signal }) => fetchTaskLogs(client, selectedTaskId, signal),

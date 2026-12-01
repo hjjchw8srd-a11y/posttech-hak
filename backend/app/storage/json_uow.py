@@ -22,6 +22,7 @@ from app.domain.common import (
     CustomFieldRecord,
     CustomFieldValueRecord,
     DomainError,
+    EngineeringRecord,
     EquipmentRecord,
     EquipmentTypeRecord,
     IdempotencyConflictError,
@@ -39,6 +40,7 @@ from app.domain.common import (
     RegionRecord,
     ResourceTypeRecord,
     RoleRecord,
+    ServiceRequestRecord,
     SessionRecord,
     SettlementRecord,
     SnapshotQuotaExceededError,
@@ -46,7 +48,6 @@ from app.domain.common import (
     StorageBusyError,
     StorageCorruptedError,
     TariffRecord,
-    ServiceRequestRecord,
     TaskRecord,
     UserRecord,
     VisitorRecord,
@@ -348,6 +349,9 @@ class JsonTransaction(UnitOfWorkTransaction):
         )
         self.service_requests = SnapshotCollectionRepository[ServiceRequestRecord](
             self._state, "service_requests", allow_branch_child
+        )
+        self.engineering_records = SnapshotCollectionRepository[EngineeringRecord](
+            self._state, "engineering_records", allow_branch_child
         )
         self._maintenance_tasks = SnapshotCollectionRepository[TaskRecord](
             self._state, "maintenance_tasks", allow_branch_child

@@ -656,10 +656,7 @@ describe("FE-03 MaintenancePage (calendar date-range API filters, custom values,
     expect(requestedRanges).toHaveLength(0);
 
     await user.click(screen.getByRole("button", { name: "Сбросить период" }));
-    expect(await screen.findByText(/Работа в последнюю секунду ноября/)).toBeInTheDocument();
-    expect(requestedRanges).toContainEqual({
-      from: "2026-11-01T00:00:00Z",
-      to: "2026-12-01T00:00:00Z",
-    });
+    const currentRange = getMonthIsoRange(new Date().toISOString().slice(0, 7));
+    await waitFor(() => expect(requestedRanges).toContainEqual({ from: currentRange.from, to: currentRange.to }));
   });
 });

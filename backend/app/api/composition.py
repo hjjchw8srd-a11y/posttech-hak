@@ -6,14 +6,17 @@ from app.api.routes.analytics import router as analytics_router
 from app.api.routes.branches import router as branches_router
 from app.api.routes.catalogs import router as catalogs_router
 from app.api.routes.custom_fields import router as custom_fields_router
+from app.api.routes.engineering import router as engineering_router
 from app.api.routes.exports import router as exports_router
 from app.api.routes.imports import router as imports_router
 from app.api.routes.leaderboard import router as leaderboard_router
 from app.api.routes.maintenance import router as maintenance_router
 from app.api.routes.media import router as media_router
+from app.api.routes.network_map import router as network_map_router
 from app.api.routes.receipts import router as receipts_router
 from app.api.routes.resources import router as resources_router
 from app.api.routes.service_requests import router as service_requests_router
+from app.api.routes.telemetry import router as telemetry_router
 from app.api.routes.users import router as users_router
 from app.config import Settings
 from app.domain.clock import SystemClock
@@ -26,8 +29,11 @@ from app.storage.json_uow import JsonUnitOfWork
 from app.storage.ops_metadata_runtime import OpsMetadataRuntime
 
 API_V1_ROUTERS = (
+    network_map_router,
     auth_router,
     service_requests_router,
+    engineering_router,
+    telemetry_router,
     users_router,
     branches_router,
     catalogs_router,

@@ -13,6 +13,7 @@ from app.domain.common import (
     ContractorRecord,
     CustomFieldRecord,
     CustomFieldValueRecord,
+    EngineeringRecord,
     EquipmentRecord,
     EquipmentTypeRecord,
     IdempotencyRecord,
@@ -31,11 +32,11 @@ from app.domain.common import (
     ResourceTypeRecord,
     RoleCode,
     RoleRecord,
+    ServiceRequestRecord,
     SessionRecord,
     SettlementRecord,
     StaleVersionError,
     TariffRecord,
-    ServiceRequestRecord,
     TaskRecord,
     UserRecord,
     ValidationDomainError,
@@ -82,6 +83,7 @@ class MutableSnapshotState:
     networks: list[NetworkRecord]
     monthly_receipts: list[MonthlyReceiptRecord]
     service_requests: list[ServiceRequestRecord]
+    engineering_records: list[EngineeringRecord]
     dirty: bool = field(default=False)
     closed: bool = field(default=False)
 
@@ -129,6 +131,7 @@ class MutableSnapshotState:
             media=list(snapshot.media),
             monthly_receipts=list(snapshot.monthly_receipts),
             service_requests=list(snapshot.service_requests),
+            engineering_records=list(snapshot.engineering_records),
         )
 
     def to_snapshot(self, revision_override: int | None = None) -> ReadSnapshot:
@@ -167,6 +170,7 @@ class MutableSnapshotState:
             media=tuple(self.media),
             monthly_receipts=tuple(self.monthly_receipts),
             service_requests=tuple(self.service_requests),
+            engineering_records=tuple(self.engineering_records),
         )
 
 

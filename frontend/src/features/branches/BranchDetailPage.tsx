@@ -602,6 +602,8 @@ export function BranchDetailPage() {
           </p>
         </div>
         <div className="button-row">
+          {(isEngineer || user.role_code === "network_owner") && <Link className="secondary-button"
+            to={`/engineering/${branchId}`}>Техническое состояние</Link>}
           <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
           {canDeleteBranch(user.role_code, user.id, branchData) ? <button type="button" className="danger-button"
             disabled={isDeleted || branchDeleteMutation.isPending}
@@ -1481,7 +1483,7 @@ export function BranchDetailPage() {
       {activeTab === "analytics" ? (
         <>
           <BenefitCalculator branchId={branchId} />
-          <Link to={`/analytics?branch_id=${branchId}`} className="table-link">
+          <Link to={`/analytics?${new URLSearchParams(searchParams.has("month") ? { branch_id: branchId, month: searchParams.get("month")! } : { branch_id: branchId })}`} className="table-link">
             Открыть аналитику отделения
           </Link>
         </>

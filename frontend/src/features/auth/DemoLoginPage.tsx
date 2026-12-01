@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 
 import { ApiClientError } from "../../shared/api/client";
 import { demoUsersQueryOptions } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { sanitizeRedirectTarget } from "../../shared/lib/format";
 import { getRoleLabel } from "../../shared/lib/roles";
 import { DemoBanner } from "../../shared/ui/DemoBanner";
 import { PostBrand } from "../../shared/ui/PostBrand";
@@ -15,6 +16,8 @@ import { useAuth } from "./authContext";
 export function DemoLoginPage() {
   const client = useApiClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget = sanitizeRedirectTarget((location.state as { from?: string } | null)?.from);
   const { status, user, isDemoMode, noticeMessage, login, clearNotice } = useAuth();
 
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function DemoLoginPage() {
       setIsSubmitting(true);
       try {
         await login(effectiveSelectedId);
-        navigate(engineerSelected ? "/branches" : "/", { replace: true });
+        navigate(engineerSelected ? "/" : redirectTarget, { replace: true });
       } catch (error) {
         if (error instanceof ApiClientError) {
           setSubmitError(error.message);
@@ -60,11 +63,11 @@ export function DemoLoginPage() {
         setIsSubmitting(false);
       }
     },
-    [effectiveSelectedId, engineerSelected, login, navigate, status],
+    [effectiveSelectedId, engineerSelected, login, navigate, redirectTarget, status],
   );
 
   if (status === "authenticated") {
-    return <Navigate to={user?.role_code === "engineer" ? "/branches" : "/"} replace />;
+    return <Navigate to={user?.role_code === "engineer" ? "/" : redirectTarget} replace />;
   }
 
   return (

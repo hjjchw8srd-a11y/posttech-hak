@@ -7,7 +7,6 @@ from uuid import UUID
 
 from app.domain.access import resolve_scoped_branch_ids
 from app.domain.access_scope import AccessScope
-from app.domain.service_costs import WORK_SERVICES_ID, service_expenses
 from app.domain.clock import resolve_timezone
 from app.domain.common import (
     AnalyticKind,
@@ -23,6 +22,7 @@ from app.domain.common import (
     TariffRecord,
     ValidationDomainError,
 )
+from app.domain.service_costs import WORK_SERVICES_ID, service_expenses
 
 MONTH_PATTERN = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
 MONEY_QUANTUM = Decimal("0.01")
@@ -686,12 +686,28 @@ def build_consumption_report(
                 rt = rt_by_id[WORK_SERVICES_ID]
                 p_from, p_to = month_period_bounds_utc(month, branch.timezone)
                 row = ResourceConsumptionRow(
-                    branch_id=branch.id, resource_type_id=rt.id, resource_code=rt.code,
-                    resource_name=rt.name, unit=rt.unit, analytic_kind=rt.analytic_kind,
-                    month=month, period_from=p_from, period_to=p_to, quantity=None,
-                    estimated_quantity=None, cost_rub=expense_total, estimated_cost_rub=None,
-                    intensity_area=None, intensity_visitors=None, visitors=None, is_estimated=False,
-                    single_tariff_price=None, tariff_segments=(), quality=QualityStatus.COMPLETE, reason=None)
+                    branch_id=branch.id,
+                    resource_type_id=rt.id,
+                    resource_code=rt.code,
+                    resource_name=rt.name,
+                    unit=rt.unit,
+                    analytic_kind=rt.analytic_kind,
+                    month=month,
+                    period_from=p_from,
+                    period_to=p_to,
+                    quantity=None,
+                    estimated_quantity=None,
+                    cost_rub=expense_total,
+                    estimated_cost_rub=None,
+                    intensity_area=None,
+                    intensity_visitors=None,
+                    visitors=None,
+                    is_estimated=False,
+                    single_tariff_price=None,
+                    tariff_segments=(),
+                    quality=QualityStatus.COMPLETE,
+                    reason=None,
+                )
                 branch_rows.append(row)
                 all_rows.append(row)
         if not branch_rows:

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { telemetryLink, type Incident, type TelemetryNotices } from "../engineering/engineeringApi";
 import { requestAction, requestList, type ServiceRequest } from "../serviceRequests/workflowApi";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,13 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
   const workNotices = useQuery({ queryKey: scopedQueryKey(scope, "workflow-notifications"),
     queryFn: ({ signal }) => requestList(client, { unread_only: true, limit: 20 }, signal),
     enabled: workflow, refetchInterval: 30000 });
+  const telemetryNotices = useQuery({ queryKey: scopedQueryKey(scope, "telemetry-notifications"),
+    queryFn: ({ signal }) => client.request<TelemetryNotices>({ method: "GET", path: "/telemetry/notifications", signal }),
+    enabled: workflow, refetchInterval: 10000 });
+  const readIncident = useMutation({
+    mutationFn: (id: string) => client.request<Incident>({ method: "POST", path: `/telemetry/incidents/${id}/read` }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "telemetry-notifications") }),
+  });
   const readKeys = useRef(new Map<string, string>());
   const readWork = useMutation({ mutationFn: (item: ServiceRequest) => {
     const signature = `${item.id}:${item.version}`;
@@ -47,7 +55,8 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
     void queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "workflow-notifications") });
     void queryClient.invalidateQueries({ queryKey: scopedQueryKey(scope, "service-requests").slice(0, 3) });
   } });
-  const unreadCount = items.filter((item) => item.read_at === null).length + (workNotices.data?.total ?? 0);
+  const unreadCount = items.filter((item) => item.read_at === null).length
+    + (workNotices.data?.total ?? 0) + (telemetryNotices.data?.total ?? 0);
 
   const markReadMutation = useMutation({
     mutationFn: async (notification: NotificationPayload) => {
@@ -172,7 +181,17 @@ export function NotificationsPanel({ user }: NotificationsPanelProps) {
               <button className="secondary-button" disabled={readWork.isPending} onClick={() => readWork.mutate(item)}>Прочитано</button>
             </div>;
           })}
-          {!query.isPending && !query.isError && items.length === 0 && !workNotices.data?.total ? (
+          {readIncident.isError && <ErrorState error={readIncident.error} />}
+          {telemetryNotices.data?.items.map(incident => (
+            <div className="notification-item notification-item-unread" key={incident.id}>
+              <StatusBadge tone={incident.severity === "critical" ? "danger" : "warning"}>Оборудование</StatusBadge>
+              <Link className="text-action" to={telemetryLink(incident)} onClick={() => setIsOpen(false)}>{incident.title}</Link>
+              <p>{incident.equipment}{incident.simulated && " · Демо"}</p>
+              <button type="button" className="secondary-button" disabled={readIncident.isPending}
+                onClick={() => readIncident.mutate(incident.id)}>Ознакомился</button>
+            </div>
+          ))}
+          {!query.isPending && !query.isError && items.length === 0 && !workNotices.data?.total && !telemetryNotices.data?.total ? (
             <p className="page-subtitle">Новых уведомлений по обслуживанию нет.</p>
           ) : null}
 

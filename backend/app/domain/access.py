@@ -38,6 +38,8 @@ class PermissionAction(StrEnum):
     RECEIPT_READ = "receipt:read"
     REQUEST_READ = "request:read"
     REQUEST_WRITE = "request:write"
+    ENGINEERING_READ = "engineering:read"
+    ENGINEERING_WRITE = "engineering:write"
     TASK_READ = "task:read"
     TASK_WRITE = "task:write"
     TASK_COMPLETE = "task:complete"
@@ -97,6 +99,8 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
     ),
     RoleCode.ENGINEER: frozenset(
         {
+            PermissionAction.ENGINEERING_READ,
+            PermissionAction.ENGINEERING_WRITE,
             PermissionAction.REQUEST_READ,
             PermissionAction.REQUEST_WRITE,
             PermissionAction.METER_READ,
@@ -118,6 +122,8 @@ ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionAction]] = {
     RoleCode.NETWORK_OWNER: ALL_AUTHENTICATED_READ
     | frozenset(
         {
+            PermissionAction.ENGINEERING_READ,
+            PermissionAction.ENGINEERING_WRITE,
             PermissionAction.REQUEST_READ,
             PermissionAction.REQUEST_WRITE,
             PermissionAction.BRANCH_WRITE,

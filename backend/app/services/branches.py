@@ -495,7 +495,8 @@ class BranchesService:
             before_dict = BranchDTO.from_record(existing).model_dump(mode="json")
             heated_area = (
                 payload.heated_area_m2
-                if "heated_area_m2" in fields_set else existing.heated_area_m2
+                if "heated_area_m2" in fields_set
+                else existing.heated_area_m2
             )
             if heated_area is not None and heated_area > new_area_m2:
                 raise ValidationDomainError(
@@ -512,7 +513,8 @@ class BranchesService:
                 heated_area_m2=heated_area,
                 placement_type=(
                     payload.placement_type
-                    if "placement_type" in fields_set else existing.placement_type
+                    if "placement_type" in fields_set
+                    else existing.placement_type
                 ),
                 floors=payload.floors if "floors" in fields_set else existing.floors,
                 weekly_open_hours=new_weekly_open_hours,
@@ -632,7 +634,9 @@ class BranchesService:
                 and item.data.get("work_status") != "completed"
                 for item in snap.service_requests
             ):
-                raise ConflictError("BRANCH_HAS_OPEN_REQUESTS", "Сначала закройте заявки отделения.")
+                raise ConflictError(
+                    "BRANCH_HAS_OPEN_REQUESTS", "Сначала закройте заявки отделения."
+                )
 
             before_dict = BranchDTO.from_record(existing).model_dump(mode="json")
             archived = tx.branches.archive(

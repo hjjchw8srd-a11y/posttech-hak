@@ -42,6 +42,7 @@ import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { useBranchDataset } from "./branchDataset";
 import { DatasetForecast } from "./DatasetForecast";
 import { ReceiptPanel } from "./ReceiptPanel";
+import { NetworkMapOverview } from "../networkMap/NetworkMapOverview";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
 
@@ -69,6 +70,11 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 }
 
 export function OverviewPage() {
+  const { user } = useAuth();
+  return <><NetworkMapOverview />{user?.role_code !== "engineer" ? <LegacyOverviewPage /> : null}</>;
+}
+
+export function LegacyOverviewPage() {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -335,7 +341,7 @@ export function OverviewPage() {
     <div className="overview-page">
       <div className="overview-heading">
         <div>
-          <h1 className="page-title">Обзор сети</h1>
+          <h2 className="page-title">Обзор сети</h2>
           <p className="page-subtitle">{formatUserScopeSummary(user)}{dashboard ? ` · Отделений в выборке: ${dashboard.branch_count}` : ""}</p>
         </div>
         <section className="overview-filters" aria-label="Фильтры обзора">
@@ -573,14 +579,13 @@ export function OverviewPage() {
           : null
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope} resources={resourceTypes.filter(item => item.code !== "work_services")} initialMonth={monthParam} /> : null}
-      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <details className="section-disclosure overview-supporting">
-        <summary>Краткий рейтинг отделений</summary>
+      {user.role_code === "network_owner" && !resolvingDefaultMonth ? <section id="overview-leaderboard" className="overview-supporting" aria-label="Общий рейтинг отделений">
         <div className="disclosure-content"><LeaderboardSection
           mode="compact" scope={scope} user={user} branches={branches} regions={regions}
           settlements={settlements} resourceTypes={resourceTypes.filter(item => item.code !== "work_services")} filters={effectiveLeaderboardFilters}
           onFiltersChange={handleLeaderboardFiltersChange}
         /></div>
-      </details> : null}
+      </section> : null}
     </div>
   );
 }

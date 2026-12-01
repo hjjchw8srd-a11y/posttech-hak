@@ -10,13 +10,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { AppProviders } from "../../app/providers";
 import { createAppRouter } from "../../app/router";
 import { AnalyticsPage } from "../../features/analytics/AnalyticsPage";
+import { BenefitCalculator } from "../../features/analytics/BenefitCalculator";
 import type {
   AnomalyListSchema,
   ConsumptionListSchema,
   DashboardSchema,
   RecommendationListSchema,
 } from "../../features/analytics/analyticsApi";
-import { OverviewPage } from "../../features/analytics/OverviewPage";
+import { LegacyOverviewPage as OverviewPage } from "../../features/analytics/OverviewPage";
 import type {
   BranchSchema,
   RegionSchema,
@@ -310,6 +311,28 @@ function renderAnalyticsApp(initialEntries: string[]) {
     </AppProviders>,
   );
 }
+
+it.each([undefined, "2025-11"])("uses available benefit readings and preserves explicit month %s", async (requestedMonth) => {
+  const periodRequest = vi.fn(() => HttpResponse.json({ month: "2025-12", has_actual: true }));
+  const benefitRequest = vi.fn(({ request }: { request: Request }) => {
+    const month = new URL(request.url).searchParams.get("month");
+    return HttpResponse.json({ items: [{ branch_label: "170001", resource: "electricity", resource_name: "Электроэнергия", unit: "kwh", month, mode: "actual", is_demo: false, quantity: "620", expected: "500", excess: "120", tariff: "1.2", tariff_status: "single", amount_rub: "144.00", saving_rub: "144.00", fraction_pct: 100, peer_count: 5, leader_label: null, denominator: "общая площадь", reason: null, evidence: null, hypothesis: null, action: null }] });
+  });
+  server.use(...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
+    http.get("/api/v1/analytics/benefit-period", periodRequest),
+    http.get("/api/v1/analytics/benefit", benefitRequest));
+  const router = createAppRouter({ pages: { overview: <BenefitCalculator branchId={BRANCH_1.id} /> }, memoryInitialEntries: [requestedMonth ? `/?month=${requestedMonth}` : "/"] });
+  render(<AppProviders apiClient={createApiClient({ retryDelaysMs: [0, 0] })} queryClient={createAppQueryClient()}><RouterProvider router={router} /></AppProviders>);
+  expect(await screen.findByText("620 кВт·ч")).toBeInTheDocument();
+  expect(screen.getByLabelText("Месяц")).toHaveValue(requestedMonth ?? "2025-12");
+  expect(screen.getByText(/Ориентир — сопоставимое отделение своей сети\./)).toBeInTheDocument();
+  expect(periodRequest).toHaveBeenCalledTimes(requestedMonth ? 0 : 1);
+  expect(benefitRequest.mock.calls.every(([argument]) => new URL(argument.request.url).searchParams.get("month") === (requestedMonth ?? "2025-12"))).toBe(true);
+  fireEvent.change(screen.getByLabelText("Месяц"), { target: { value: "2025-10" } });
+  await waitFor(() => expect(router.state.location.search).toContain("month=2025-10"));
+  await router.navigate("/?month=2025-09");
+  await waitFor(() => expect(screen.getByLabelText("Месяц")).toHaveValue("2025-09"));
+});
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });

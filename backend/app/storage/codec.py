@@ -17,6 +17,7 @@ from app.domain.common import (
     CustomFieldRecord,
     CustomFieldValueRecord,
     CustomFieldValueType,
+    EngineeringRecord,
     EquipmentRecord,
     EquipmentTypeRecord,
     HeatingKind,
@@ -42,11 +43,11 @@ from app.domain.common import (
     RoleCode,
     RoleRecord,
     ScheduleItem,
+    ServiceRequestRecord,
     SessionRecord,
     SettlementRecord,
     StorageCorruptedError,
     TariffRecord,
-    ServiceRequestRecord,
     TaskRecord,
     TaskStatus,
     UserRecord,
@@ -86,6 +87,7 @@ COLLECTION_NAMES = (
     "media",
     "monthly_receipts",
     "service_requests",
+    "engineering_records",
 )
 
 
@@ -348,7 +350,8 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                     "area_m2": format_decimal_str(item.area_m2),
                     **(
                         {"heated_area_m2": format_decimal_str(item.heated_area_m2)}
-                        if item.heated_area_m2 is not None else {}
+                        if item.heated_area_m2 is not None
+                        else {}
                     ),
                     **({"placement_type": item.placement_type} if item.placement_type else {}),
                     "floors": item.floors,
@@ -444,11 +447,25 @@ def snapshot_to_dict(snapshot: ReadSnapshot) -> dict[str, Any]:
                 for item in snapshot.visitor_statistics
             ],
             "service_requests": [
-                {**serialize_base(item), "branch_id": str(item.branch_id),
-                 "author_id": str(item.author_id), "title": item.title,
-                 "equipment_id": str(item.equipment_id) if item.equipment_id else None,
-                 "data": thaw_value(item.data)}
+                {
+                    **serialize_base(item),
+                    "branch_id": str(item.branch_id),
+                    "author_id": str(item.author_id),
+                    "title": item.title,
+                    "equipment_id": str(item.equipment_id) if item.equipment_id else None,
+                    "data": thaw_value(item.data),
+                }
                 for item in snapshot.service_requests
+            ],
+            "engineering_records": [
+                {
+                    **serialize_base(item),
+                    "branch_id": str(item.branch_id),
+                    "author_id": str(item.author_id),
+                    "kind": item.kind,
+                    "data": thaw_value(item.data),
+                }
+                for item in snapshot.engineering_records
             ],
             "maintenance_tasks": [
                 {
@@ -652,9 +669,11 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         )
     require_keys(
         collections,
-        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests"},
+        set(COLLECTION_NAMES) - {"monthly_receipts", "service_requests", "engineering_records"},
         "collections",
-        optional=frozenset({"networks", "monthly_receipts", "service_requests"}),
+        optional=frozenset(
+            {"networks", "monthly_receipts", "service_requests", "engineering_records"}
+        ),
     )
     for name in collections:
         if not isinstance(collections[name], list):
@@ -731,7 +750,12 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
         meter_readings=meter_readings,
         tariffs=tariffs,
         visitor_statistics=visitor_statistics,
-        service_requests=tuple(_decode_service_request(item) for item in collections.get("service_requests", ())),
+        service_requests=tuple(
+            _decode_service_request(item) for item in collections.get("service_requests", ())
+        ),
+        engineering_records=tuple(
+            _decode_engineering_record(item) for item in collections.get("engineering_records", ())
+        ),
         maintenance_tasks=maintenance_tasks,
         maintenance_logs=maintenance_logs,
         custom_field_definitions=custom_field_definitions,
@@ -752,8 +776,16 @@ def _decode_monthly_receipt(item: Any) -> MonthlyReceiptRecord:
     require_keys(
         item,
         {
-            "id", "version", "created_at", "updated_at", "archived_at",
-            "branch_id", "resource_type_id", "month", "quantity", "cost_rub",
+            "id",
+            "version",
+            "created_at",
+            "updated_at",
+            "archived_at",
+            "branch_id",
+            "resource_type_id",
+            "month",
+            "quantity",
+            "cost_rub",
         },
         collection,
     )
@@ -767,11 +799,13 @@ def _decode_monthly_receipt(item: Any) -> MonthlyReceiptRecord:
         resource_type_id=parse_uuid(item["resource_type_id"], f"{collection}.resource_type_id"),
         month=parse_str(item["month"], f"{collection}.month"),
         quantity=(
-            None if item["quantity"] is None
+            None
+            if item["quantity"] is None
             else parse_decimal(item["quantity"], f"{collection}.quantity")
         ),
         cost_rub=(
-            None if item["cost_rub"] is None
+            None
+            if item["cost_rub"] is None
             else parse_decimal(item["cost_rub"], f"{collection}.cost_rub")
         ),
     )
@@ -1000,9 +1034,15 @@ def _decode_branch(item: Any) -> BranchRecord:
             "photo_ids",
         },
         "branches",
-        optional=frozenset({
-            "network_id", "dataset_code", "heated_area_m2", "placement_type", "created_by_user_id",
-        }),
+        optional=frozenset(
+            {
+                "network_id",
+                "dataset_code",
+                "heated_area_m2",
+                "placement_type",
+                "created_by_user_id",
+            }
+        ),
     )
     raw_schedule = item["schedule"]
     raw_resp = item["responsible_user_ids"]
@@ -1042,7 +1082,8 @@ def _decode_branch(item: Any) -> BranchRecord:
         area_m2=parse_decimal(item["area_m2"], "branches.area_m2"),
         heated_area_m2=(
             parse_decimal(item["heated_area_m2"], "branches.heated_area_m2")
-            if "heated_area_m2" in item else None
+            if "heated_area_m2" in item
+            else None
         ),
         placement_type=parse_optional_str(item.get("placement_type"), "branches.placement_type"),
         floors=parse_int(item["floors"], "branches.floors", minimum=1),
@@ -1579,7 +1620,22 @@ def _decode_media(item: Any) -> MediaRecord:
 
 def _decode_service_request(item: Any) -> ServiceRequestRecord:
     base = parse_base_fields(item, "service_requests")
-    require_keys(item, {"id", "version", "created_at", "updated_at", "archived_at", "branch_id", "author_id", "title", "equipment_id", "data"}, "service_requests")
+    require_keys(
+        item,
+        {
+            "id",
+            "version",
+            "created_at",
+            "updated_at",
+            "archived_at",
+            "branch_id",
+            "author_id",
+            "title",
+            "equipment_id",
+            "data",
+        },
+        "service_requests",
+    )
     if not isinstance(item["data"], dict):
         raise StorageCorruptedError("STORAGE_CORRUPTED", "Некорректные данные заявки.")
     return ServiceRequestRecord(
@@ -1588,5 +1644,34 @@ def _decode_service_request(item: Any) -> ServiceRequestRecord:
         author_id=parse_uuid(item["author_id"], "service_requests.author_id"),
         title=parse_str(item["title"], "service_requests.title"),
         equipment_id=parse_optional_uuid(item.get("equipment_id"), "service_requests.equipment_id"),
+        data=freeze_mapping(item["data"]),
+    )
+
+
+def _decode_engineering_record(item: Any) -> EngineeringRecord:
+    key = "engineering_records"
+    base = parse_base_fields(item, key)
+    require_keys(
+        item,
+        {
+            "id",
+            "version",
+            "created_at",
+            "updated_at",
+            "archived_at",
+            "branch_id",
+            "author_id",
+            "kind",
+            "data",
+        },
+        key,
+    )
+    if not isinstance(item["data"], dict):
+        raise StorageCorruptedError("STORAGE_CORRUPTED", "Некорректная запись инженера.")
+    return EngineeringRecord(
+        *base,
+        branch_id=parse_uuid(item["branch_id"], f"{key}.branch_id"),
+        author_id=parse_uuid(item["author_id"], f"{key}.author_id"),
+        kind=parse_str(item["kind"], f"{key}.kind"),
         data=freeze_mapping(item["data"]),
     )

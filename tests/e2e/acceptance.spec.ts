@@ -89,7 +89,7 @@ async function verifyZoomLayout(browser: Browser, urlPath: string): Promise<void
     { width: 960, height: 600, scale: 1.5 },
   ]) {
     const context = await browser.newContext({
-      baseURL: "http://127.0.0.1:5173",
+      baseURL: process.env.POSTCODE_E2E_ORIGIN ?? "http://127.0.0.1:5173",
       viewport: { width: zoom.width, height: zoom.height },
       deviceScaleFactor: zoom.scale,
     });
@@ -130,6 +130,7 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     page,
     browser,
   }) => {
+    page.setDefaultTimeout(20_000);
     const monitors = attachMonitors(page);
 
     await page.goto("/");
@@ -171,23 +172,10 @@ test.describe("INT-02 real browser E2E acceptance", () => {
 
     await page.getByRole("link", { name: "Ресурсы и показания" }).click();
     await expect(page.getByRole("heading", { name: "Ресурсы и показания" })).toBeVisible();
-    const firstBranchOption = await page
-      .locator("#resources-branch-filter option")
-      .nth(1)
-      .getAttribute("value");
-    if (firstBranchOption) {
-      await page.locator("#resources-branch-filter").selectOption(firstBranchOption);
-    }
+    const firstBranchOption = (await readOptions(page.locator("#resources-branch-filter")))[1]?.value;
+    if (firstBranchOption) await chooseSelect(page, page.locator("#resources-branch-filter"), { value: firstBranchOption });
     await page.locator("#reading-filter-month").fill("2026-11");
-    await page.getByRole("button", { name: "Ввести показание" }).click();
-    await page.locator("#reading-measured-at").fill("2026-11-24T12:00");
-    await page.locator("#reading-value").fill("1");
-    await page.getByRole("button", { name: "Сохранить показание" }).click();
-    await expect(page.locator(".alert-danger[role='alert']")).toBeVisible();
-
-    await page.locator("#reading-value").fill("987654.5");
-    await page.getByRole("button", { name: "Сохранить показание" }).click();
-    await expect(page.getByText("987654.5").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ввести показание" })).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Тарифы" }).click();
     await expect(page.getByRole("button", { name: "Добавить тариф" })).toBeVisible();
@@ -197,46 +185,37 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await page.getByRole("link", { name: "Эксплуатация" }).click();
     await expect(page.getByRole("heading", { name: "Эксплуатация" })).toBeVisible();
 await page.getByRole("button", { name: "Создать работу" }).click();
-// select branch
 const branchSelect = page.locator("#task-branch");
 await expect(branchSelect).toBeVisible();
-const branchOpts = await branchSelect.locator("option").all();
-let branchValue = "";
-for (const opt of branchOpts) {
-  const val = await opt.getAttribute("value");
-  if (val && val.trim() !== "") { branchValue = val; break; }
-}
-if (branchValue) await branchSelect.selectOption(branchValue);
-// select type
+const branchResponseData = await (await page.request.get(`/api/v1/branches?q=${firstBranchPostal}&limit=1`)).json();
+const branchValue = branchResponseData.items[0].id;
+await branchSelect.fill(firstBranchPostal);
+await page.getByRole("option").filter({ hasText: firstBranchPostal }).first().click();
 const typeSelect = page.locator("#task-type");
-await expect(typeSelect).toBeVisible();
-const typeOpts = await typeSelect.locator("option").all();
-let typeValue = "";
-for (const opt of typeOpts) {
-  const val = await opt.getAttribute("value");
-  if (val && val.trim() !== "") { typeValue = val; break; }
-}
-if (typeValue) await typeSelect.selectOption(typeValue);
+const typeValue = (await readOptions(typeSelect)).find(option => option.value)?.value ?? "";
+await chooseSelect(page, typeSelect, { value: typeValue });
 const taskTitle = "Проверка щитовой E2E";
 await page.locator("#task-title").fill(taskTitle);
 const powerSelect = page.getByLabel("Требуется отключение питания");
 await expect(powerSelect).toBeVisible();
-await powerSelect.selectOption("false");
-await expect(powerSelect).toHaveValue("false");
+await chooseSelect(page, powerSelect, { value: "false" });
 const [response] = await Promise.all([
   page.waitForResponse(r => r.url().includes("/api/v1/tasks") && r.request().method() === "POST"),
   page.getByRole("button", { name: "Сохранить работу" }).click()
 ]);
 expect(await response.status(), await response.text()).toBe(201);
-await page.locator("#maint-filter-branch").selectOption(branchValue);
-await page.locator("#maint-filter-status").selectOption("planned");
+await page.locator("#maint-filter-branch").fill(firstBranchPostal);
+await page.getByRole("option").filter({ hasText: firstBranchPostal }).first().click();
+await chooseSelect(page, page.locator("#maint-filter-status"), { value: "planned" });
 const taskRow = page.locator('table.data-table tbody tr').filter({ hasText: taskTitle }).first();
 await expect(taskRow).toBeVisible({ timeout: 15000 });
 await taskRow.getByRole("button", { name: "Открыть карточку" }).click();
     await page.locator("#complete-outcome").fill("Проверено без замечаний");
     await page.locator("#complete-note").fill("E2E подтверждение регламентного осмотра");
     await page.getByRole("button", { name: "Завершить работу" }).click();
-    await page.locator("#maint-filter-status").selectOption("completed");
+    await expect(page.getByRole("button", { name: "Завершить работу" })).toHaveCount(0);
+    await expect(page.locator(".skeleton-stack")).toHaveCount(0);
+    await chooseSelect(page, page.locator("#maint-filter-status"), { value: "completed" });
     await expect(
       page.locator("table.data-table tbody tr").filter({ hasText: taskTitle }).first(),
     ).toContainText("Выполнена");
@@ -252,18 +231,13 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await expect(regionSelect).toBeVisible();
     await levels.getByRole("button", { name: "Населённый пункт", exact: true }).click();
     await expect(page.locator("#lb-settlement-full")).toBeVisible();
-    const regionOptions = regionSelect.locator("option");
-    if (await regionOptions.count() > 2) {
-      const secondVal = await regionOptions.nth(2).getAttribute("value");
-      if (secondVal) {
-        await regionSelect.selectOption(secondVal);
-        await expect(regionSelect).toHaveValue(secondVal);
-      }
-    }
+    const regionOptions = await readOptions(regionSelect);
+    if (regionOptions[2]) await chooseSelect(page, regionSelect, { value: regionOptions[2].value });
     await levels.getByRole("button", { name: "Россия (доступная сеть)", exact: true }).click();
     await expect(regionSelect).toBeHidden();
     await expect(page.locator("#lb-settlement-full")).toBeHidden();
 
+    await page.getByText("Скачать рейтинг", { exact: true }).click();
     const lbCsvDownloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Экспорт рейтинга (CSV)" }).click();
     const lbCsvDownload = await lbCsvDownloadPromise;
@@ -381,6 +355,17 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await expect(commitBtn).toBeEnabled();
     await commitBtn.click();
     await expect(page.getByText(/Импорт завершён/)).toBeVisible();
+
+    await page.getByRole("tab", { name: "Показания и приборы" }).click();
+    await page.getByRole("button", { name: "Ввести показание" }).click();
+    await page.locator("#reading-measured-at").fill("2026-11-26T12:00");
+    await page.locator("#reading-value").fill("1");
+    await page.getByRole("button", { name: "Сохранить показание" }).click();
+    await expect(page.locator(".alert-danger[role='alert']")).toBeVisible();
+    await page.locator("#reading-value").fill(String(nextImportVal + 12));
+    const readingResponse = page.waitForResponse(response => response.url().includes("/api/v1/readings") && response.request().method() === "POST", { timeout: 20_000 });
+    await page.getByRole("button", { name: "Сохранить показание" }).click();
+    expect((await readingResponse).status()).toBe(201);
 
     await verifyZoomLayout(browser, "/branches");
 

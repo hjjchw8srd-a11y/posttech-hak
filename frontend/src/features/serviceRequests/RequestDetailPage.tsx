@@ -53,6 +53,8 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
   const [materials, setMaterials] = useState(data.materials ?? "");
   const [measurements, setMeasurements] = useState(data.measurements ?? "");
   const [minutes, setMinutes] = useState(data.minutes_spent?.toString() ?? "");
+  const [commissioned, setCommissioned] = useState(data.commissioned_on ?? "");
+  const [actualCost, setActualCost] = useState(data.actual_cost_rub?.toString() ?? "");
   const [resumeAt, setResumeAt] = useState("");
   const [stage, setStage] = useState<"before" | "after">("before");
   const [feedback, setFeedback] = useState("");
@@ -80,6 +82,10 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
     void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "resource-types").slice(0, 3) });
     void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "tasks").slice(0, 3) });
     void invalidateAnalyticsQueries(cache, scope);
+    if (value.data.engineering_plan_id) {
+      void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "engineering-plans").slice(0, 3) });
+      void cache.invalidateQueries({ queryKey: scopedQueryKey(scope, "engineering-verified").slice(0, 3) });
+    }
     setNote("");
     setFeedback("Изменения сохранены");
   }
@@ -99,7 +105,8 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
   const selectedEquipment = equipment.data?.items.find(value => value.id === item.equipment_id);
   function perform(command: RequestCommand) { setFeedback(""); action.mutate(command); }
   function saveWork(kind: "save" | "submit") {
-    perform({ action: kind, result, materials, measurements, minutes_spent: minutes === "" ? null : Number(minutes) });
+    perform({ action: kind, result, materials, measurements, minutes_spent: minutes === "" ? null : Number(minutes),
+      ...(data.engineering_plan_id ? { commissioned_on: commissioned || null, actual_cost_rub: actualCost || null } : {}) });
   }
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -121,6 +128,7 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
         {data.task_id && data.origin !== "direct" && <Link to={work ? `/requests/${item.id}` : owner ? `/maintenance/work/${item.id}` : `/work-orders/${item.id}`} className="text-action">{work ? "Исходная заявка →" : "Связанная работа →"}</Link>}
       </div>
       <p className="workflow-description">{data.description}</p>
+      {data.engineering_plan_id && <Link className="text-action" to={`/engineering/${item.branch_id}?tab=plans`}>План улучшений ОПС</Link>}
       {data.urgency_reason && <p className="meta-note">Причина срочности — {data.urgency_reason}</p>}
       {item.equipment_id && <p className="meta-note">Оборудование — {selectedEquipment?.name ?? "Загружаем…"}</p>}
       {data.assigned_user_name && <p className="meta-note">Исполнитель — {data.assigned_user_name}</p>}
@@ -159,13 +167,21 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
         {executor && <button className="action-button" disabled={busy} onClick={() => perform({ action: "resume" })}>Возобновить работу</button>}</div>}
       {work && editableWork && <fieldset className="workflow-fieldset" disabled={busy}>
         <label className="field-group"><span className="field-label">Что выполнено</span><textarea className="field-input" rows={4} maxLength={2000} value={result} onChange={event => setResult(event.target.value)} /></label>
+        {data.engineering_plan_id && <div className="form-grid">
+          <label className="field-group"><span className="field-label">Фактическая дата выполнения</span>
+            <input className="field-input" type="date" value={commissioned} onChange={event => setCommissioned(event.target.value)} /></label>
+          <label className="field-group"><span className="field-label">Фактические расходы, ₽</span>
+            <input className="field-input" type="number" step="0.01" min={0} value={actualCost} onChange={event => setActualCost(event.target.value)} /></label>
+        </div>}
         <details className="details-block"><summary className="details-summary">Замеры, материалы и время</summary>
           <div className="form-grid"><label className="field-group"><span className="field-label">Материалы</span><textarea className="field-input" rows={2} maxLength={2000} value={materials} onChange={event => setMaterials(event.target.value)} /></label>
             <label className="field-group"><span className="field-label">Замеры и наблюдения</span><textarea className="field-input" rows={2} maxLength={2000} value={measurements} onChange={event => setMeasurements(event.target.value)} /></label>
             <label className="field-group"><span className="field-label">Затрачено минут</span><input className="field-input" type="number" min={0} max={100000} step={1} value={minutes} onChange={event => setMinutes(event.target.value)} /></label></div>
         </details>
         <div className="button-row workflow-actions"><button className="secondary-button" onClick={() => saveWork("save")}>Сохранить результат</button>
-          {data.work_status === "in_progress" && <button className="action-button" disabled={!result.trim()} onClick={() => saveWork("submit")}>Отправить на проверку</button>}</div>
+          {data.work_status === "in_progress" && <button className="action-button"
+            disabled={!result.trim() || Boolean(data.engineering_plan_id && (!commissioned || actualCost === "" || Number(actualCost) < 0))}
+            onClick={() => saveWork("submit")}>Отправить на проверку</button>}</div>
         {data.work_status === "in_progress" && <details className="details-block"><summary className="details-summary">Работу приходится отложить</summary>
           <label className="field-group"><span className="field-label">Причина ожидания</span><textarea className="field-input" maxLength={1800} rows={2} value={note} onChange={event => setNote(event.target.value)} /></label>
           <label className="field-group"><span className="field-label">Ожидаемая дата продолжения</span><input className="field-input" type="datetime-local" value={resumeAt} onChange={event => setResumeAt(event.target.value)} /></label>
@@ -175,6 +191,8 @@ function RequestCard({ item, work, onReload }: { item: ServiceRequest; work: boo
       {data.result && !editableWork && <section className="workflow-result"><h2 className="card-title">Результат работы</h2><p>{data.result}</p>
         {data.materials && <p>Материалы — {data.materials}</p>}{data.measurements && <p>Замеры — {data.measurements}</p>}
         {data.minutes_spent != null && <p>Затрачено {data.minutes_spent} мин.</p>}
+        {data.commissioned_on && <p>Дата выполнения {data.commissioned_on}</p>}
+        {data.actual_cost_rub != null && <p>Фактические расходы {Number(data.actual_cost_rub).toLocaleString("ru-RU")} ₽</p>}
       </section>}
       {work && owner && data.work_status === "review" && <fieldset className="workflow-fieldset" disabled={busy}>
         <label className="field-group"><span className="field-label">Замечание при возврате на доработку</span><textarea className="field-input" rows={2} maxLength={1800} value={note} onChange={event => setNote(event.target.value)} /></label>

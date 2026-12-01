@@ -173,11 +173,12 @@ function renderResourcesApp(initialEntries: string[] = ["/readings"], queryClien
     pages: { readings: <ResourcesPage /> },
     memoryInitialEntries: initialEntries,
   });
-  return render(
+  const view = render(
     <AppProviders apiClient={apiClient} queryClient={queryClient}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return { ...view, router };
 }
 
 describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", () => {
@@ -311,7 +312,7 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
 
     const user = userEvent.setup();
     const queryClient = createAppQueryClient();
-    renderResourcesApp(["/readings"], queryClient);
+    const { router } = renderResourcesApp(["/readings?month=2026-10"], queryClient);
 
     expect(await screen.findByText("12345.6789 кВт·ч")).toBeInTheDocument();
     const dashboardKey = [EMPLOYEE_USER.id, EMPLOYEE_USER.version, "analytics-dashboard", { month: "2026-11" }];
@@ -327,6 +328,8 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
 
     await user.click(screen.getByRole("tab", { name: "Тарифы" }));
     expect(await screen.findByText("6.45 RUB")).toBeInTheDocument();
+    expect(router.state.location.search).toContain("tab=tariffs");
+    expect(router.state.location.search).toContain("month=2026-10");
     expect(screen.queryByRole("button", { name: "Добавить тариф" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Изменить тариф" })).not.toBeInTheDocument();
 
@@ -335,6 +338,8 @@ describe("FE-03 ResourcesPage (meters, readings, tariffs, visitors, import)", ()
     await user.type(screen.getByLabelText("Количество посетителей *"), "4200");
     await user.click(screen.getByRole("button", { name: "Сохранить посещаемость" }));
     expect(await screen.findByText("4200")).toBeInTheDocument();
+    await router.navigate(-1);
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Тарифы" })).toHaveAttribute("aria-selected", "true"));
     expect(queryClient.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
   });
 

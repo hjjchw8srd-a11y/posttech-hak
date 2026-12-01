@@ -1,5 +1,5 @@
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
@@ -12,14 +12,20 @@ const stackOptions = {
   frontendPort: Number(process.env.RECEIPT_E2E_FRONTEND_PORT ?? 5197),
 };
 
-test("Квитанция заполняется из PDF, PNG, Excel и CSV и сравнивается за расчётный месяц", async ({ page }) => {
+const ocrProbe = spawnSync(process.env.RECEIPT_TESSERACT ?? "tesseract", ["--list-langs"], { encoding: "utf-8" });
+const hasOcr = ocrProbe.status === 0 && /\brus\b/.test(ocrProbe.stdout) && /\beng\b/.test(ocrProbe.stdout);
+
+for (const withOcr of [false, true]) test(withOcr
+  ? "Квитанция распознаётся из PNG, повёрнутого JPEG и скана PDF"
+  : "Квитанция заполняется из текстового PDF, Excel и CSV и сохраняется", async ({ page }) => {
+  test.skip(withOcr && !hasOcr, "Нужен локальный Tesseract с языками rus и eng.");
   const stack = new E2EStack(stackOptions);
   const sample = (ext: string) => join(REPO_ROOT, "output", "pdf", `receipt-v1-900304-2025-12.${ext}`);
   try {
     await stack.start();
     const jpeg = join(stack.dataDir, "receipt-rotated.jpg");
     const scannedPdf = join(stack.dataDir, "receipt-scanned.pdf");
-    execFileSync(join(REPO_ROOT, "backend", ".venv", "Scripts", "python.exe"), [
+    if (withOcr) execFileSync(process.env.POSTCODE_PYTHON ?? join(REPO_ROOT, "backend", ".venv", "Scripts", "python.exe"), [
       "-c",
       "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); "
         + "i.rotate(90, expand=True).save(sys.argv[2]); i.save(sys.argv[3], resolution=220)",
@@ -43,7 +49,8 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
 
     await panel.getByRole("button", { name: "Загрузить квитанцию" }).click();
     const document = panel.getByLabel("Файл квитанции (PDF, PNG или JPEG)");
-    for (const [file, method] of [[sample("pdf"), "pdf_text"], [sample("png"), "ocr"], [jpeg, "ocr"], [scannedPdf, "ocr"]] as const) {
+    const documents = withOcr ? [[sample("png"), "ocr"], [jpeg, "ocr"], [scannedPdf, "ocr"]] : [[sample("pdf"), "pdf_text"]];
+    for (const [file, method] of documents) {
       const preview = page.waitForResponse((response) => response.url().endsWith("/receipts/preview"));
       await document.setInputFiles(file);
       expect((await (await preview).json()).method).toBe(method);
@@ -67,7 +74,7 @@ test("Квитанция заполняется из PDF, PNG, Excel и CSV и �
     expect(writes).toBe(0);
 
     await panel.getByRole("button", { name: "Загрузить квитанцию" }).click();
-    await document.setInputFiles(sample("png"));
+    await document.setInputFiles(sample(withOcr ? "png" : "pdf"));
     await expect(quantity).toHaveValue("1279.509");
     await quantity.fill("1280.509");
     const saved = page.waitForResponse((response) => response.request().method() === "PUT"

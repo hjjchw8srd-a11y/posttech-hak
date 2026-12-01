@@ -1,4 +1,7 @@
+import asyncio
+import logging
 import uuid
+from contextlib import asynccontextmanager, suppress
 from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request, Response
@@ -6,12 +9,37 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.composition import compose_application
+from app.api.routes.telemetry import INGRESS_PATH, store_for
 from app.config import Settings, build_settings
 
 UNSAFE_HTTP_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+LOGGER = logging.getLogger(__name__)
+TELEMETRY_TICK_SECONDS = 10
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    store = store_for(application.state.settings)
+
+    async def monitor():
+        while True:
+            try:
+                await run_in_threadpool(store.tick, application.state.clock.now())
+            except Exception:
+                LOGGER.exception("Не удалось обновить состояние телеметрии")
+            await asyncio.sleep(TELEMETRY_TICK_SECONDS)
+
+    worker = asyncio.create_task(monitor())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        with suppress(asyncio.CancelledError):
+            await worker
 
 
 class ErrorDetail(BaseModel):
@@ -81,6 +109,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         title="Почта. Энергоконтроль",
         version="1.0.0",
         description="Локальный REST API для учёта ресурсов и энергоэффективности отделений.",
+        lifespan=lifespan,
     )
     application.state.settings = active_settings
 
@@ -94,6 +123,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             "If-Match",
             "Idempotency-Key",
             "X-Request-ID",
+            "Authorization",
         ],
         expose_headers=["ETag", "X-Request-ID", "Retry-After"],
     )
@@ -109,7 +139,13 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         if request.method in UNSAFE_HTTP_METHODS:
             origin = request.headers.get("Origin")
             normalized_origin = origin.rstrip("/") if origin else None
-            if normalized_origin not in request.app.state.settings.allowed_origins:
+            machine_ingress = (
+                request.method == "POST" and request.url.path == INGRESS_PATH and origin is None
+            )
+            if (
+                not machine_ingress
+                and normalized_origin not in request.app.state.settings.allowed_origins
+            ):
                 return build_error_response(
                     status_code=403,
                     code="ORIGIN_FORBIDDEN",

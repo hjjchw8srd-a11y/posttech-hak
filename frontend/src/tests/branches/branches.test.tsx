@@ -835,7 +835,7 @@ describe("FE-02 BranchesRegistryPage and BranchDetailPage", () => {
     expect(await screen.findByText(/1\s500,00\s₽/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Открыть аналитику отделения" })).toHaveAttribute(
       "href",
-      `/analytics?branch_id=${BRANCH_1.id}`,
+      `/analytics?branch_id=${BRANCH_1.id}&month=2026-10`,
     );
   });
 

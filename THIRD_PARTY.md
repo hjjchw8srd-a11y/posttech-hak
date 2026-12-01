@@ -57,6 +57,12 @@
 
 Проверка всех установленных транзитивных зависимостей в `frontend/node_modules` (380 уникальных записей лицензий) подтвердила использование только свободных лицензий (`MIT`, `ISC`, `BSD`, `Apache-2.0`, `0BSD`, `BlueOak-1.0.0`, `CC0-1.0`, `CC-BY-4.0`, `MPL-2.0`, `Python-2.0`, `Unlicense`).
 
+## Карта сети
+
+- Leaflet 1.9.4 — BSD-2-Clause; @types/leaflet 1.9.21 и @types/geojson — MIT. Библиотека поставляется локально через сборку, внешние тайлы и API-ключи не используются.
+- Границы регионов: [geoBoundaries gbOpen](https://www.geoboundaries.org/api/current/gbOpen/RUS/ADM1/), OpenStreetMap / Wambacher, `RUS-ADM1-28173009`, ODbL 1.0. Локальная производная база `frontend/public/geo/russia-regions.geojson` распространяется на условиях [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Сохранены атрибуция на карте, исходная метаинформация и параметры упрощения. Центры восьми населённых пунктов из OpenStreetMap также распространяются по ODbL; ссылки на объекты сохранены в `frontend/public/geo/legacy-city-sources.json`.
+- Источники и точность координат описаны в [NETWORK_MAP.md](docs/NETWORK_MAP.md). Компоненты авторской карты и географические данные имеют раздельные условия лицензирования.
+
 ## Типографика
 
 Используется системный стек шрифтов `Arial, sans-serif` в соответствии с `docs/DESIGN_SYSTEM.md`; сторонние шрифты в текущем пакете не распространяются.

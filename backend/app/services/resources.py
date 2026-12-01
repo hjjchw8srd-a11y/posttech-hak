@@ -159,7 +159,9 @@ class ResourcesService:
             if res_type is None:
                 raise NotFoundError("NOT_FOUND", "Тип ресурса не найден.")
             if res_type.code == "work_services":
-                raise ValidationDomainError("SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы.")
+                raise ValidationDomainError(
+                    "SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы."
+                )
             if res_type.archived_at is not None or not res_type.active:
                 raise ConflictError(
                     "CATALOG_INACTIVE",
@@ -258,9 +260,7 @@ class ResourcesService:
             snap = tx.snapshot()
             fields_set = payload.model_fields_set
             meter_readings = [
-                r
-                for r in snap.meter_readings
-                if r.archived_at is None and r.meter_id == meter_id
+                r for r in snap.meter_readings if r.archived_at is None and r.meter_id == meter_id
             ]
             has_readings = bool(meter_readings)
 
@@ -871,7 +871,9 @@ class ResourcesService:
             if res_type is None:
                 raise NotFoundError("NOT_FOUND", "Тип ресурса не найден.")
             if res_type.code == "work_services":
-                raise ValidationDomainError("SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы.")
+                raise ValidationDomainError(
+                    "SERVICE_EXPENSE_RESOURCE", "Услуги учитываются по квитанции в карточке работы."
+                )
             if res_type.archived_at is not None or not res_type.active:
                 raise ConflictError(
                     "CATALOG_INACTIVE",
@@ -955,9 +957,7 @@ class ResourcesService:
                 if "valid_from" in fields_set and payload.valid_from is not None
                 else existing.valid_from
             )
-            new_valid_to = (
-                payload.valid_to if "valid_to" in fields_set else existing.valid_to
-            )
+            new_valid_to = payload.valid_to if "valid_to" in fields_set else existing.valid_to
             new_price = (
                 payload.price_per_unit
                 if "price_per_unit" in fields_set and payload.price_per_unit is not None
@@ -1302,9 +1302,7 @@ class ResourcesService:
         if not trimmed:
             return None
         return {
-            rt.id
-            for rt in snapshot.resource_types
-            if str(rt.id) == trimmed or rt.code == trimmed
+            rt.id for rt in snapshot.resource_types if str(rt.id) == trimmed or rt.code == trimmed
         }
 
     @staticmethod

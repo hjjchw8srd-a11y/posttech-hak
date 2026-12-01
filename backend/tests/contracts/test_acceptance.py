@@ -622,6 +622,11 @@ def test_acceptance_demo_role_profiles_and_scoped_exports(test_settings: Setting
         assert client.get("/api/v1/exports/branches?format=csv").status_code == 403
         assert client.get("/api/v1/analytics/dashboard?month=2026-10").status_code == 403
 
+        engineer = _login_role(client, "engineer")
+        allowed = client.get("/api/v1/engineering/branches").json()["items"]
+        assert {item["id"] for item in allowed} == set(engineer["branch_ids"])
+        assert client.get("/api/v1/exports/branches?format=csv").status_code == 403
+
 
 def test_acceptance_leaderboard_three_levels_ties_exports_and_restart(
     test_settings: Settings,

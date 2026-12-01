@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 from app.domain.access import authorize_branch_access
 from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import resolve_timezone
-from app.domain.service_costs import ensure_work_services_resource
 from app.domain.common import (
     ConflictError,
     CustomFieldEntityType,
@@ -24,21 +23,22 @@ from app.domain.common import (
     thaw_value,
 )
 from app.domain.repository import UnitOfWork
-from app.services.auth import AuthenticatedContext
+from app.domain.service_costs import ensure_work_services_resource
 from app.schemas.service_requests import (
     RequestCommandDTO,
     RequestCreateDTO,
     RequestData,
     RequestEvent,
+    ServiceReceipt,
     ServiceRequestDTO,
     ServiceRequestListDTO,
-    ServiceReceipt,
 )
+from app.services.auth import AuthenticatedContext
+from app.services.catalogs import hash_request_payload, make_audit_record, make_idempotency_record
 from app.services.custom_fields import (
     apply_custom_values_in_tx,
     assert_required_custom_fields_present,
 )
-from app.services.catalogs import hash_request_payload, make_audit_record, make_idempotency_record
 
 
 def request_dto(record: ServiceRequestRecord) -> ServiceRequestDTO:
@@ -210,36 +210,7 @@ class ServiceRequestsService:
             replay = tx.find_or_check_idempotency(auth.user.id, route, str(key), digest)
             if replay:
                 return ServiceRequestDTO.model_validate(dict(replay.response))
-            if payload.equipment_id and not any(
-                e.id == payload.equipment_id and e.branch_id == branch.id and e.archived_at is None
-                for e in snapshot.equipment
-            ):
-                raise ValidationDomainError(
-                    "INVALID_EQUIPMENT", "Оборудование не относится к выбранному ОПС."
-                )
-            if payload.priority == "emergency" and not payload.urgency_reason:
-                raise ValidationDomainError(
-                    "URGENCY_REASON_REQUIRED", "Укажите причину аварийной срочности."
-                )
-            data = RequestData(
-                description=payload.description,
-                priority=payload.priority,
-                urgency_reason=payload.urgency_reason,
-            )
-            data = self.event(data, snapshot, scope, branch.id, auth.user.id, "Заявка создана", now)
-            record = ServiceRequestRecord(
-                uuid4(),
-                1,
-                now,
-                now,
-                None,
-                branch.id,
-                auth.user.id,
-                payload.title,
-                payload.equipment_id,
-                freeze_mapping(data.model_dump(mode="json")),
-            )
-            tx.service_requests.add(record, scope)
+            record = self.create_in_tx(tx, snapshot, scope, payload, now)
             return self.commit_response(tx, auth, record, None, route, digest, key, request_id, now)
 
     @staticmethod
@@ -279,6 +250,59 @@ class ServiceRequestsService:
         )
         tx.service_requests.add(record, scope)
         return record
+
+    @classmethod
+    def create_in_tx(
+        cls,
+        tx,
+        snapshot,
+        scope,
+        payload: RequestCreateDTO,
+        now,
+        *,
+        record_id=None,
+        plan_id=None,
+        plan_index=None,
+        incident_id=None,
+    ):
+        authorize_branch_access(scope, payload.branch_id)
+        if payload.equipment_id and not any(
+            e.id == payload.equipment_id
+            and e.branch_id == payload.branch_id
+            and e.archived_at is None
+            for e in snapshot.equipment
+        ):
+            raise ValidationDomainError(
+                "INVALID_EQUIPMENT", "Оборудование не относится к выбранному ОПС."
+            )
+        if payload.priority == "emergency" and not payload.urgency_reason:
+            raise ValidationDomainError(
+                "URGENCY_REASON_REQUIRED", "Укажите причину аварийной срочности."
+            )
+        data = RequestData(
+            description=payload.description,
+            priority=payload.priority,
+            urgency_reason=payload.urgency_reason,
+            engineering_plan_id=plan_id,
+            engineering_plan_index=plan_index,
+            telemetry_incident_id=incident_id,
+        )
+        data = cls.event(
+            data, snapshot, scope, payload.branch_id, scope.user_id, "Заявка создана", now
+        )
+        record = ServiceRequestRecord(
+            record_id or uuid4(),
+            1,
+            now,
+            now,
+            None,
+            payload.branch_id,
+            scope.user_id,
+            payload.title,
+            payload.equipment_id,
+            freeze_mapping(data.model_dump(mode="json")),
+        )
+        return tx.service_requests.add(record, scope)
 
     def command(
         self, auth, item_id, payload: RequestCommandDTO, expected_version, key, now, request_id
@@ -481,6 +505,17 @@ class ServiceRequestsService:
             value = getattr(payload, field)
             if value is not None:
                 setattr(data, field, value)
+        if data.engineering_plan_id and action in ("save", "submit"):
+            if payload.actual_cost_rub is not None:
+                data.actual_cost_rub = payload.actual_cost_rub
+            if payload.commissioned_on is not None:
+                branch = next(b for b in snapshot.branches if b.id == record.branch_id)
+                if (
+                    payload.commissioned_on
+                    > now.astimezone(resolve_timezone(branch.timezone)).date()
+                ):
+                    raise ValidationDomainError("FUTURE_WORK", "Дата выполнения ещё не наступила.")
+                data.commissioned_on = payload.commissioned_on
         transitions = {
             "start": "in_progress",
             "wait": "waiting",
@@ -500,6 +535,12 @@ class ServiceRequestsService:
             self.note_required(payload.note)
         if action == "submit":
             self.note_required(data.result)
+            if data.engineering_plan_id and (
+                data.commissioned_on is None or data.actual_cost_rub is None
+            ):
+                raise ValidationDomainError(
+                    "WORK_FACT_REQUIRED", "Укажите фактические расходы и дату."
+                )
         if action in transitions:
             data.work_status = transitions[action]
         task = tx.maintenance_tasks.get(data.task_id, scope)
@@ -511,6 +552,12 @@ class ServiceRequestsService:
                 replace(task, updated_at=now, status=status), scope, expected_version=task.version
             )
         if action == "finish":
+            if data.engineering_plan_id:
+                from app.services.engineering_plans import confirm_installation
+
+                data.installed_equipment_id = confirm_installation(
+                    tx, snapshot, scope, record, data, now
+                )
             tx.maintenance_logs.add(
                 MaintenanceLogRecord(
                     uuid4(),
@@ -627,7 +674,9 @@ class ServiceRequestsService:
     ):
         from hashlib import sha256
         from io import BytesIO
+
         from PIL import Image, ImageOps, UnidentifiedImageError
+
         from app.schemas.service_requests import RequestPhoto
 
         if len(content) > 5 * 1024 * 1024:

@@ -9,8 +9,8 @@ from PIL import Image
 
 from app.domain.common import RoleCode
 from app.main import create_app
-from app.services.auth import SlidingWindowRateLimiter
 from app.seed.generator import build_seed_snapshot
+from app.services.auth import SlidingWindowRateLimiter
 from app.storage.json_uow import JsonUnitOfWork
 
 
@@ -31,7 +31,7 @@ def workflow_app(test_settings):
         branch_ids=assigned,
         region_ids=(),
     )
-    snapshot = replace(snapshot, users=snapshot.users + (engineer,))
+    snapshot = replace(snapshot, users=(*snapshot.users, engineer))
     uow = JsonUnitOfWork(test_settings.state_file)
     uow.write_initial_snapshot(snapshot)
     app = create_app(test_settings)
@@ -260,7 +260,7 @@ def test_assignment_and_filters_for_multiple_branches(workflow_app):
 
 
 def test_engineer_meter_read_is_scoped_and_does_not_grant_writes(workflow_app):
-    app, uow, owner, engineer = workflow_app
+    app, uow, _owner, engineer = workflow_app
     with TestClient(app) as client:
         login(client, engineer)
         own = client.get("/api/v1/meters", params={"branch_id": str(engineer.branch_ids[0])})
@@ -332,6 +332,7 @@ def succeed(client, item, action, **fields):
 
 def test_direct_assignment_cost_approval_receipt_and_analytics(workflow_app, test_settings):
     from decimal import Decimal
+
     from app.domain.service_costs import WORK_SERVICES_ID
 
     app, uow, owner, engineer = workflow_app

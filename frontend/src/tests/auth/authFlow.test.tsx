@@ -211,7 +211,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     await user.click(await screen.findByRole("radio", { name: /Демо-владелец сети ОПС/i }));
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
-    expect(await screen.findByRole("heading", { name: "Обзор" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Основная навигация" });
     expect(within(nav).getByRole("link", { name: "Управление" })).toBeInTheDocument();
 
@@ -543,8 +543,9 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       queryClient
         .getQueryCache()
         .getAll()
-        .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id),
-    ).toHaveLength(2);
+        .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id)
+        .map(q => q.queryKey[2]),
+    ).toEqual(expect.arrayContaining(["notifications", "workflow-notifications", "telemetry-notifications"]));
 
     logoutBehavior = "fail-429";
     await user.click(screen.getByRole("button", { name: "Повторить выход" }));

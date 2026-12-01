@@ -151,3 +151,8 @@ class BenefitDTO(StrictDTO):
 
 class BenefitListDTO(StrictDTO):
     items: list[BenefitDTO]
+
+
+class BenefitPeriodDTO(StrictDTO):
+    month: str
+    has_actual: bool

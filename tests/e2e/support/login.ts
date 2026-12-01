@@ -20,5 +20,11 @@ export async function changeTemporaryPassword(page: Page, temporary: string, pas
   await page.getByLabel("Новый пароль", { exact: true }).fill(password);
   await page.getByLabel("Повторите новый пароль", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Сохранить пароль" }).click();
-  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
+}
+
+export async function logoutFromProfile(page: Page) {
+  await page.getByRole("button", { name: "Профиль", exact: true }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
 }

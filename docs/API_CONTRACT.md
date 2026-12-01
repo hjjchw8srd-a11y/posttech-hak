@@ -26,6 +26,8 @@ Preview сохраняет только internal draft, не business readings. 
 ## Аналитика и рейтинги
 GET /analytics/dashboard|consumption|anomalies|recommendations: month=YYYY-MM обязателен, branch_id/region_id/settlement_id/resource_id optional в scope. Dashboard включает costs breakdown/dynamics, branch_count, anomalies_count, potential_saving_rub, overdue_count, attention; unknown totals null + known_total/quality. /consumption — rows branch/resource/period/Q/cost/intensities/expected/deviation, pagination. Соседние periods явно в response; future period422. Anomalies/recommendations derived из snapshot, IDs deterministic strings, без mutable API.
 
+В строке потребления `comparison_reason` поясняет отсутствие `expected`, например из-за неполных показаний, отсутствия посещаемости или малой группы аналогов. Поле `reason` описывает качество исходных данных или уточняет метод сравнения для сотрудника. Для сотрудника строки содержат данные одного назначенного ОПС и обезличенный ориентир по сопоставимым отделениям своей сети.
+
 GET /leaderboard: level=country|region|city, month, resource_id, metric=intensity_area|intensity_visitors|reduction_pct|deviation_pct, cohort_branch_id обязательны; region_id/settlement_id по уровню; direction=leaders|attention defaultleaders, q,limit,offset. sort metric intrinsic, произвольный sort запрещён. Ответ и eligibility см. LEADERBOARD. GET /leaderboard/methodology → {version,description,min_group_size:5,min_peers:5,metrics:[]}. my_entry вычисляется сервером, query my_branch_id отсутствует.
 
 ## Экспорт

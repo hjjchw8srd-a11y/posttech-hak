@@ -1,9 +1,10 @@
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import jsonschema
 import pytest
@@ -221,6 +222,57 @@ def test_analytics_dashboard_consumption_anomalies_recommendations_api(
         )
         assert incompat.status_code == 422
         assert incompat.json()["error"]["code"] == "INCOMPATIBLE_GEOGRAPHY"
+
+
+def test_consumption_explains_unavailable_benchmarks(test_settings: Settings) -> None:
+    snapshot, manifest = build_seed_snapshot()
+    passport_id = UUID(manifest.scenario_ids["electricity_spike"])
+    water_id = UUID(manifest.scenario_ids["water_leak"])
+    small_cohort_id = UUID(manifest.scenario_ids["tariff_change"])
+    cases = (
+        (passport_id, "electricity", "missing_cohort_factors"),
+        (water_id, "water", "visitors_missing"),
+        (small_cohort_id, "electricity", "insufficient_peers"),
+    )
+    passport = next(branch for branch in snapshot.branches if branch.id == passport_id)
+    settlement = next(item for item in snapshot.settlements if item.id == passport.settlement_id)
+    region = next(item for item in snapshot.regions if item.id == settlement.region_id)
+    incomplete_region = replace(region, id=uuid4(), code="coverage-test", climate_zone="")
+    incomplete_settlement = replace(settlement, id=uuid4(), region_id=incomplete_region.id)
+    updated = {
+        passport_id: replace(passport, settlement_id=incomplete_settlement.id),
+        small_cohort_id: replace(
+            next(branch for branch in snapshot.branches if branch.id == small_cohort_id),
+            weekly_open_hours=Decimal("1.25"),
+        ),
+    }
+    snapshot = replace(
+        snapshot,
+        regions=(*snapshot.regions, incomplete_region),
+        settlements=(*snapshot.settlements, incomplete_settlement),
+        branches=tuple(updated.get(branch.id, branch) for branch in snapshot.branches),
+        visitor_statistics=tuple(
+            row for row in snapshot.visitor_statistics
+            if (row.branch_id, row.month) != (water_id, "2026-10")
+        ),
+    )
+    uow = JsonUnitOfWork(test_settings.state_file)
+    uow.write_initial_snapshot(snapshot)
+    app = create_app(test_settings)
+    app.state.clock = MutableClock(datetime.fromisoformat(DEFAULT_AS_OF_ISO))
+    with TestClient(app) as client:
+        login_as_role(client, uow, RoleCode.NETWORK_OWNER)
+        for branch_id, resource, reason in cases:
+            response = client.get(
+                "/api/v1/analytics/consumption",
+                params={"branch_id": str(branch_id), "month": "2026-10", "resource_id": resource},
+            )
+            assert response.status_code == 200, response.text
+            assert_matches_openapi("ConsumptionList", response.json())
+            [row] = response.json()["items"]
+            assert row["quantity"] is not None
+            assert row["expected"] is None and row["deviation_pct"] is None
+            assert row["comparison_reason"] == reason
 
 
 def test_leaderboard_and_methodology_and_rbac_scope_api(test_settings: Settings) -> None:

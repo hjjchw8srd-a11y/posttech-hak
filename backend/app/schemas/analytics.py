@@ -64,6 +64,7 @@ class ConsumptionDTO(StrictDTO):
     deviation_pct: str | None
     quality: QualityStatus
     reason: str | None
+    comparison_reason: str | None = None
 
 
 class ConsumptionListDTO(StrictDTO):

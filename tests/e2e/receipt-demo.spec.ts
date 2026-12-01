@@ -2,18 +2,20 @@ import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-import { changeTemporaryPassword, fillLogin } from "./support/login";
+import { changeTemporaryPassword, fillLogin, logoutFromProfile } from "./support/login";
 import { chooseSelect } from "./support/select";
 import { E2EStack, REPO_ROOT } from "./support/stack";
 
 const demo = process.env.POSTCODE_RECEIPT_DEMO_DIR;
 test.skip(!demo, "Подготовьте демо и укажите POSTCODE_RECEIPT_DEMO_DIR.");
 
-test("Владелец выдаёт пароль, сотрудник раскрывает декабрьский факт сканом", async ({ browser }) => {
+test("Декабрьская квитанция из аналитики сотрудника на компьютере и на 360 px", async ({ browser }) => {
   test.setTimeout(300_000);
   const stack = new E2EStack({ dataset: true, backendPort: 8165, frontendPort: 5215, receiptDemo: demo });
   const owner = await browser.newPage();
   const employee = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const analyticsAction = employee.locator(".feature-header")
+    .getByRole("button", { name: "Загрузить квитанцию", exact: true });
   const login = "ops-demo-900304";
   const temporary = randomUUID();
   const personal = randomUUID();
@@ -24,6 +26,9 @@ test("Владелец выдаёт пароль, сотрудник раскр�
     await stack.start();
     await owner.goto(`${stack.origin}/login`);
     await fillLogin(owner, "Владелец сети ОПС");
+    await owner.getByRole("link", { name: "Аналитика", exact: true }).click();
+    await expect(owner.getByRole("heading", { name: "Аналитика потребления и отклонений" })).toBeVisible();
+    await expect(owner.getByRole("button", { name: "Загрузить квитанцию", exact: true })).toHaveCount(0);
     await owner.getByRole("link", { name: "Управление", exact: true }).click();
     await owner.getByRole("button", { name: "Добавить сотрудника" }).click();
     await owner.getByLabel("Имя пользователя *").fill("Сотрудник для показа квитанции");
@@ -51,8 +56,40 @@ test("Владелец выдаёт пароль, сотрудник раскр�
     await expect(input).toBeFocused();
     expect(await employee.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
+    await employee.goto(`${stack.origin}/?month=2025-12`);
+    await expect(employee.getByRole("article", { name: "Выбранное отделение" }))
+      .toContainText("За выбранный месяц нет фактических показаний.");
+    await employee.locator("#map-month").fill("2025-11");
+    const comparison = employee.getByRole("link", { name: "Потребление и ориентир моего ОПС" });
+    await expect(comparison).toHaveAttribute("href", /month=2025-11/);
+    await comparison.click();
+    await expect(employee.getByText(/обезличенный ориентир отделений вашей сети/)).toBeVisible();
+    const rows = employee.getByRole("table").locator("tbody tr");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.getByRole("link", { name: "900304" })).toHaveCount(4);
+    const november = await employee.request.get(`${stack.origin}/api/v1/analytics/consumption?month=2025-11`);
+    expect(november.ok()).toBeTruthy();
+    const novemberRows = (await november.json()).items;
+    expect(novemberRows).toHaveLength(4);
+    for (const row of novemberRows) {
+      expect(row).toMatchObject({
+        branch_id: branchId, month: "2025-11", quantity: expect.any(String),
+        expected: expect.any(String), deviation_pct: expect.any(String),
+      });
+    }
+
+    await employee.locator("#analytics-month").fill("2025-12");
+    await expect(rows.getByRole("cell", { name: "Отсутствуют граничные показания периода" })).toHaveCount(4);
+    await analyticsAction.press("Enter");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("accept", ".pdf,.png,.jpg,.jpeg");
     const month = employee.getByLabel("Месяц квитанции");
-    await month.fill("2025-12");
+    await expect(month).toHaveValue("2025-12");
+    await month.fill("2025-11");
+    await analyticsAction.click();
+    await expect(input).toBeFocused();
+    await expect(month).toHaveValue("2025-12");
+    expect(await employee.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), { label: "Природный газ" });
     const snapshot = await employee.request.get(`${stack.origin}/api/v1/catalogs/resource-types?limit=100`);
     expect(snapshot.ok()).toBeTruthy();
@@ -111,6 +148,12 @@ test("Владелец выдаёт пароль, сотрудник раскр�
     const after = await (await employee.request.get(forecastRoute)).json();
     expect(after.quantity).toBe(before.quantity);
     expect(after.actual_quantity).toBe("1186.135");
+    await employee.reload();
+    await analyticsAction.click();
+    await expect(month).toHaveValue("2025-12");
+    await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), { label: "Природный газ" });
+    await expect(employee.getByLabel(/Расход за месяц, м³/)).toHaveValue("1186.135");
+    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue("9607.69");
 
     const heatLogin = "ops-demo-900001";
     await owner.getByRole("button", { name: "Добавить сотрудника" }).click();
@@ -121,11 +164,21 @@ test("Владелец выдаёт пароль, сотрудник раскр�
     const otherProfile = owner.waitForResponse((response) =>
       response.url().endsWith("/api/v1/users") && response.request().method() === "POST");
     await owner.getByRole("button", { name: "Создать пользователя" }).click();
-    expect((await otherProfile).status()).toBe(201);
-    await employee.getByRole("button", { name: "Выйти", exact: true }).click();
+    const heatEmployee = await otherProfile;
+    expect(heatEmployee.status()).toBe(201);
+    const { primary_branch_id: heatBranchId } = await heatEmployee.json();
+    expect((await employee.request.get(`${stack.origin}/api/v1/branches/${heatBranchId}`)).status()).toBe(404);
+    expect((await employee.request.get(
+      `${stack.origin}/api/v1/analytics/consumption?month=2025-11&branch_id=${heatBranchId}`,
+    )).status()).toBe(404);
+    await logoutFromProfile(employee);
     await fillLogin(employee, heatLogin, temporary);
     await changeTemporaryPassword(employee, temporary, personal);
-    await employee.getByRole("button", { name: "Загрузить квитанцию на обзоре" }).click();
+    await employee.setViewportSize({ width: 1440, height: 900 });
+    await employee.goto(`${stack.origin}/analytics?month=2025-12`);
+    await analyticsAction.click();
+    await expect(input).toBeFocused();
+    await expect(month).toHaveValue("2025-12");
     for (const [format, method] of [["png", "ocr"], ["pdf", "pdf_text"]]) {
       const scanned = employee.waitForResponse(response => response.url().endsWith("/receipts/preview"));
       await input.setInputFiles(path(900001, "heat", format));
@@ -134,8 +187,18 @@ test("Владелец выдаёт пароль, сотрудник раскр�
         resource: { value: "heat" }, unit: { value: "Гкал" },
         quantity: { value: "23.304" }, cost_rub: { value: "48223.62" },
       } });
-      await employee.getByRole("button", { name: "Отменить импорт" }).click();
+      if (format === "png") await employee.getByRole("button", { name: "Отменить импорт" }).click();
     }
+    await employee.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
+    await expect(employee.getByText("Данные квитанции сохранены.")).toBeVisible();
+    await employee.reload();
+    await analyticsAction.click();
+    await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), {
+      value: resources.find(item => item.code === "heat")!.id,
+    });
+    await expect(month).toHaveValue("2025-12");
+    await expect(employee.getByLabel(/Расход за месяц, Гкал/)).toHaveValue("23.304");
+    await expect(employee.getByLabel("Начислено, ₽")).toHaveValue("48223.62");
   } finally {
     await owner.close();
     await employee.close();

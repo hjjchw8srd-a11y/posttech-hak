@@ -1,8 +1,8 @@
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -11,7 +11,7 @@ from tests.credential_helpers import login_for
 
 from app.domain.access_scope import build_access_scope
 from app.domain.clock import FixedClock
-from app.domain.common import RoleCode, TaskStatus
+from app.domain.common import RoleCode, ServiceRequestRecord, TaskStatus
 from app.main import create_app
 from app.schemas.network_map import MapNode
 from app.seed.generator import build_seed_snapshot
@@ -145,6 +145,24 @@ def test_employee_only_own_branch_and_missing_coordinates(map_app):
         )
         search = client.get(ROOT + "/search", params={"month": "2025-12", "q": "ОПС"})
         assert all(n["id"] == str(employee.primary_branch_id) for n in search.json())
+        assert client.get(f"/api/v1/branches/{other.id}").status_code == 404
+        route = "/api/v1/analytics/consumption"
+        assert client.get(
+            route, params={"month": "2025-12", "branch_id": str(other.id)}
+        ).status_code == 404
+        consumption = client.get(route, params={"month": "2025-12"})
+        assert consumption.status_code == 200
+        rows = consumption.json()["items"]
+        assert rows and {row["branch_id"] for row in rows} == {str(employee.primary_branch_id)}
+        assert any(row["expected"] is not None and row["deviation_pct"] is not None for row in rows)
+        assert all(
+            row.keys() <= {
+                "branch_id", "resource_id", "month", "quantity", "cost_rub", "intensity_area",
+                "intensity_visitors", "expected", "deviation_pct", "quality", "reason",
+                "comparison_reason",
+            }
+            for row in rows
+        )
 
 
 def test_employee_uses_own_network_peers_without_exposing_their_branches(map_app):
@@ -408,3 +426,37 @@ def test_critical_consumption_reaches_branch_and_aggregates(map_app, tmp_path, m
     )
     assert view.counts["critical"] > 0
     assert any(node.counts["critical"] > 0 for node in view.nodes)
+
+
+def test_work_problems_are_critical_without_meter_readings(map_app, tmp_path):
+    _, uow, owner, _, _, branches, _ = map_app
+    snapshot = uow.read_snapshot()
+    overdue_branch, emergency_branch, other_branch = branches[:3]
+    overdue = replace(
+        snapshot.maintenance_tasks[0],
+        branch_id=overdue_branch.id,
+        due_at=NOW - timedelta(days=1),
+        status=TaskStatus.PLANNED,
+    )
+    emergency = ServiceRequestRecord(
+        id=uuid4(), version=1, created_at=NOW, updated_at=NOW, archived_at=None,
+        branch_id=emergency_branch.id, author_id=owner.id, title="Проверка аварийного статуса",
+        equipment_id=None, data=MappingProxyType({"priority": "emergency", "status": "new"}),
+    )
+    snapshot = replace(
+        snapshot, meter_readings=(), maintenance_tasks=(overdue,), service_requests=(emergency,),
+    )
+    scope = build_access_scope(owner, snapshot)
+    auth = AuthenticatedContext(owner, scope, None, snapshot)
+    service = NetworkMapService(uow, tmp_path)
+    nodes = {
+        node.id: node
+        for node, _, _ in service.build_branches(auth, scope, "2025-12", NOW)
+    }
+
+    assert nodes[overdue_branch.id].status == "critical"
+    assert nodes[overdue_branch.id].problems == ["Просрочена назначенная работа"]
+    assert nodes[emergency_branch.id].status == "critical"
+    assert nodes[emergency_branch.id].problems == ["Активная аварийная заявка"]
+    assert nodes[other_branch.id].status == "unknown"
+    assert "нет фактических показаний" in nodes[other_branch.id].assessment_note

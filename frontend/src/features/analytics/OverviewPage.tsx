@@ -41,7 +41,7 @@ import { MonthInput } from "./MonthInput";
 import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { useBranchDataset } from "./branchDataset";
 import { DatasetForecast } from "./DatasetForecast";
-import { ReceiptPanel } from "./ReceiptPanel";
+import { ReceiptPanel, type ReceiptUploadRequest } from "./ReceiptPanel";
 import { NetworkMapOverview } from "../networkMap/NetworkMapOverview";
 
 const LazyOverviewCharts = lazy(() => import("./OverviewCharts"));
@@ -71,12 +71,12 @@ class ChartErrorBoundary extends Component<{ children: ReactNode }, ChartErrorBo
 
 export function OverviewPage() {
   const { user } = useAuth();
-  const [uploadRequest, setUploadRequest] = useState(0);
+  const [uploadRequest, setUploadRequest] = useState<ReceiptUploadRequest>();
   return <>
     {user?.role_code === "employee" && user.primary_branch_id ? (
       <div className="state-actions">
         <button type="button" className="action-button" aria-label="Загрузить квитанцию на обзоре"
-          onClick={() => setUploadRequest((count) => count + 1)}>
+          onClick={() => setUploadRequest({})}>
           Загрузить квитанцию
         </button>
       </div>
@@ -86,7 +86,7 @@ export function OverviewPage() {
   </>;
 }
 
-export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: number } = {}) {
+export function LegacyOverviewPage({ uploadRequest }: { uploadRequest?: ReceiptUploadRequest } = {}) {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -589,6 +589,16 @@ export function LegacyOverviewPage({ uploadRequest = 0 }: { uploadRequest?: numb
         employeeDataset.isError ? <ErrorState error={employeeDataset.error} onRetry={() => void employeeDataset.refetch()} />
           : employeeDataset.data ? <DatasetForecast dataset={employeeDataset.data} month={monthParam} />
           : null
+      ) : null}
+      {employeeBranchId && isMonthValid && !resolvingDefaultMonth ? (
+        <div className="state-actions">
+          <Link
+            to={`/analytics?${new URLSearchParams({ tab: "consumption", month: monthParam, branch_id: employeeBranchId })}`}
+            className="text-action"
+          >
+            Потребление и ориентир моего ОПС
+          </Link>
+        </div>
       ) : null}
       {employeeBranchId ? <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId}
         scope={scope} resources={resourceTypes.filter(item => item.code !== "work_services")} initialMonth={monthParam}

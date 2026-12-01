@@ -56,6 +56,12 @@ export function ReceiptMonthComparison({ branchId, scope, month: fixedMonth, act
   const electricityData = data && "equipment_kwh" in data ? data : undefined;
   const deviation = data && "unit" in data ? data.deviation_quantity : electricityData?.deviation_kwh;
   const delta = deviation == null ? null : Number(deviation);
+  const expectedLabels: Record<string, string> = {
+    model: data?.is_frozen ? "Зафиксированный прогноз модели" : "Прогноз модели",
+    dataset_forecast: electricityData ? "Прогноз с учётом оборудования" : "Прогноз из датасета",
+    peer_median: "Ориентир по аналогам",
+  };
+  const expectedLabel = expectedLabels[data?.source ?? ""] ?? "Ожидаемый расход за месяц";
 
   return (
     <section aria-label="Сравнение расхода за месяц">
@@ -76,7 +82,7 @@ export function ReceiptMonthComparison({ branchId, scope, month: fixedMonth, act
           {data.dataset_forecast_quantity != null && (data.source !== "dataset_forecast" || electricityData) ? <>
             <dt>Прогноз из датасета</dt><dd>{quantity(data.dataset_forecast_quantity, unit)}</dd>
           </> : null}
-          <dt>{data.is_frozen ? "Зафиксированный прогноз модели" : "Ожидаемый расход за месяц"}</dt>
+          <dt>{expectedLabel}</dt>
           <dd>{quantity(data.quantity, unit)}</dd>
           <dt>Факт из квитанции</dt><dd>{quantity(data.actual_quantity, unit)}</dd>
           {electricityData ? <>

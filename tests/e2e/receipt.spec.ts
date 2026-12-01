@@ -1,4 +1,4 @@
-import { changeTemporaryPassword, fillLogin } from "./support/login";
+import { changeTemporaryPassword, fillLogin, logoutFromProfile } from "./support/login";
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -113,7 +113,7 @@ test("Первый расход нового ОПС сравнивается с 
   const login = async (label: string) => {
     await page.goto(`${stack.origin}/login`);
     await fillLogin(page, label);
-    await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
   };
   try {
     await stack.start();
@@ -154,7 +154,7 @@ test("Первый расход нового ОПС сравнивается с 
         region_ids: [], active: true },
     });
     expect(newEmployee.status(), await newEmployee.text()).toBe(201);
-    await page.getByRole("button", { name: "Выйти", exact: true }).click();
+    await logoutFromProfile(page);
     await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
     await fillLogin(page, employeeLogin, temporary);
     await changeTemporaryPassword(page, temporary, randomUUID());

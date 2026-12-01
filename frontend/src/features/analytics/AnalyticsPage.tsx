@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router";
 import { ApiClientError } from "../../shared/api/client";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { currentMonth } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { MonthInput } from "./MonthInput";
 import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
@@ -37,6 +38,7 @@ import {
 } from "./analyticsApi";
 import { useBranchDataset } from "./branchDataset";
 import { RecommendationCard } from "./RecommendationCard";
+import { ReceiptPanel, type ReceiptUploadRequest } from "./ReceiptPanel";
 
 type AnalyticsTabKey = "consumption" | "anomalies" | "recommendations";
 
@@ -63,6 +65,7 @@ export function AnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [uploadRequest, setUploadRequest] = useState<ReceiptUploadRequest>();
   const exportAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export function AnalyticsPage() {
   }, []);
 
   const activeTab = parseAnalyticsTab(searchParams.get("tab"));
-  const requestedMonth = searchParams.get("month");
+  const requestedMonth = searchParams.get("month")?.trim() ?? null;
   const regionParam = searchParams.get("region_id") ?? "";
   const settlementParam = searchParams.get("settlement_id") ?? "";
   const branchParam = searchParams.get("branch_id") ?? "";
@@ -127,6 +130,10 @@ export function AnalyticsPage() {
     (branchesQuery.isPending || (Boolean(datasetBranchId) && datasetCalendar.isPending));
   const monthParam = requestedMonth ?? latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
   const isMonthValid = isValidIsoMonth(monthParam);
+  const receiptMonth = isMonthValid && !resolvingDefaultMonth && monthParam <= currentMonth()
+    ? monthParam
+    : undefined;
+  const employeeBranchId = user?.role_code === "employee" ? user.primary_branch_id : null;
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
     [resourceTypesQuery.data?.items],
@@ -313,7 +320,14 @@ export function AnalyticsPage() {
           </p>
         </div>
         <div className="button-row">
-          <Link to="/analytics/benefit-demo" className="action-button benefit-calculator-link">
+          {employeeBranchId ? (
+            <button type="button" className="action-button" disabled={!receiptMonth}
+              onClick={() => setUploadRequest({ month: receiptMonth })}>
+              Загрузить квитанцию
+            </button>
+          ) : null}
+          <Link to="/analytics/benefit-demo"
+            className={employeeBranchId ? "secondary-button benefit-calculator-link" : "action-button benefit-calculator-link"}>
             Демо калькулятора выгоды
           </Link>
           <details className="action-menu">
@@ -358,6 +372,11 @@ export function AnalyticsPage() {
         <div className="alert-box alert-warning" role="status">
           {exportMessage}
         </div>
+      ) : null}
+
+      {employeeBranchId ? (
+        <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope}
+          resources={resourceTypes} initialMonth={receiptMonth} uploadRequest={uploadRequest} />
       ) : null}
 
       <section className="surface-card" aria-label="Фильтры аналитики">
@@ -618,6 +637,13 @@ export function AnalyticsPage() {
                   Ревизия: {consumptionQuery.data.revision}
                 </span>
               </div>
+              <p id="consumption-benchmark-method" className="meta-note">
+                {user.role_code === "employee"
+                  ? "В колонке «Ожидаемое» показан обезличенный ориентир отделений вашей сети. "
+                  : ""}
+                Для каждого ресурса и месяца берётся медиана удельного расхода минимум пяти
+                других сопоставимых ОПС.
+              </p>
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
@@ -629,7 +655,7 @@ export function AnalyticsPage() {
                       <th className="num-cell">Стоимость</th>
                       <th className="num-cell">На м²</th>
                       <th className="num-cell">На посетителя</th>
-                      <th className="num-cell">Ожидаемое</th>
+                      <th className="num-cell" aria-describedby="consumption-benchmark-method">Ожидаемое</th>
                       <th className="num-cell">Отклонение</th>
                       <th>Статус и причина</th>
                     </tr>
@@ -663,7 +689,11 @@ export function AnalyticsPage() {
                             {formatMetricOrMissing(row.intensity_visitors, `${unit}/посет.`)}
                           </td>
                           <td className="num-cell">
-                            {formatMetricOrMissing(row.expected, unit)}
+                            {rt?.code === "work_services" ? "Неприменимо" : (
+                              row.comparison_reason
+                                ? <span className="comparison-reason">{formatReasonLabel(row.comparison_reason)}</span>
+                                : formatMetricOrMissing(row.expected, unit)
+                            )}
                           </td>
                           <td className="num-cell">
                             {formatDeviation(row.deviation_pct)}
@@ -672,7 +702,7 @@ export function AnalyticsPage() {
                             <StatusBadge tone={QUALITY_TONES[row.quality]}>
                               {QUALITY_LABELS[row.quality]}
                             </StatusBadge>
-                            {row.reason ? (
+                            {row.reason && row.reason !== row.comparison_reason ? (
                               <div className="meta-note" style={{ marginTop: 4 }}>
                                 {formatReasonLabel(row.reason)}
                               </div>

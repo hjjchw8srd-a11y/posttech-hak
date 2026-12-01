@@ -2674,6 +2674,8 @@ export interface components {
             /** @enum {string} */
             quality: "complete" | "partial" | "insufficient";
             reason: string | null;
+            /** @description Причина отсутствия ориентира по сопоставимым отделениям */
+            comparison_reason?: string | null;
         };
         Anomaly: {
             /** Format: uuid */

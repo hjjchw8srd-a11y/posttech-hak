@@ -12,7 +12,7 @@ test.afterAll(async () => { await stack.stop(); });
 async function login(page: Page, role: string) {
   await page.goto(`${stack.origin}/login`);
   await fillLogin(page, role);
-  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
   await expect(page.locator(".map-kpis")).toBeVisible();
 }
 
@@ -82,6 +82,14 @@ test("Карта: сотрудник получает один объект, и�
     expect((await (await employee.request.get(`${stack.origin}/api/v1/network-map?month=2025-12`)).json()).branch_count).toBe(1);
     await expect(employee.getByLabel("Поиск региона, города, ОПС или сети")).toHaveCount(0);
     await expect(employee.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
+    await employee.goto(`${stack.origin}/?month=2026-11`);
+    await expect(employee.getByRole("article", { name: "Выбранное отделение" }))
+      .toContainText("За выбранный месяц нет фактических показаний.");
+    await employee.getByText("Как определяется цвет", { exact: true }).click();
+    await expect(employee.getByText(/медиану удельного расхода минимум пяти других/)).toBeVisible();
+    await employee.goto(`${stack.origin}/analytics?tab=consumption&month=2026-11`);
+    await expect(employee.getByRole("cell", { name: "Отсутствуют граничные показания периода" }).first())
+      .toBeVisible();
     await login(engineer, "Демо-инженер");
     await expect(engineer.getByText("Нет доступных рабочих вызовов", { exact: true })).toBeVisible();
     const branches = await (await engineer.request.get(`${stack.origin}/api/v1/branches?limit=100`)).json();
@@ -138,6 +146,19 @@ test("Карта: полный экран, стрелки по региону и
 test("Карточка сотрудника: период с показаниями и сравнение со своей сетью", async ({ page }) => {
   await login(page, "Сотрудник отделения");
   const month = await page.locator("#map-month").inputValue();
+  const comparison = page.getByRole("link", { name: "Потребление и ориентир моего ОПС" });
+  const comparisonUrl = new URL((await comparison.getAttribute("href"))!, stack.origin);
+  expect(comparisonUrl.searchParams.get("month")).toBe(month);
+  await comparison.click();
+  await expect(page.getByRole("tab", { name: "Потребление и удельные" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText(/обезличенный ориентир отделений вашей сети/)).toBeVisible();
+  const consumptionRows = page.getByRole("table").locator("tbody tr");
+  await expect(consumptionRows.first()).toBeVisible();
+  const branchLinks = await consumptionRows.getByRole("link").evaluateAll(links =>
+    [...new Set(links.map(link => link.getAttribute("href")))],
+  );
+  expect(branchLinks).toEqual([`/branches/${comparisonUrl.searchParams.get("branch_id")}`]);
+  await page.goBack();
   await page.getByRole("link", { name: "Перейти в отделение", exact: true }).click();
   expect(new URL(page.url()).searchParams.get("month")).toBe(month);
   const branchPath = new URL(page.url()).pathname;

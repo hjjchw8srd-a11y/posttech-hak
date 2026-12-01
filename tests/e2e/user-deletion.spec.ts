@@ -12,7 +12,7 @@ test("Владелец удаляет сотрудника после подтв
     await stack.start();
     await employee.goto(stack.origin + "/login");
     await fillLogin(employee, "Сотрудник отделения");
-    await expect(employee.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
+    await expect(employee.getByRole("button", { name: "Профиль", exact: true })).toBeVisible();
     const me = await employee.request.get(stack.origin + "/api/v1/auth/me");
     expect(me.ok()).toBeTruthy();
     const profile = await me.json();

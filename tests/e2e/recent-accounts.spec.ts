@@ -1,9 +1,9 @@
 import { expect, test } from "../../frontend/node_modules/@playwright/test";
 
-import { fillLogin } from "./support/login";
+import { fillLogin, logoutFromProfile } from "./support/login";
 import { E2EStack } from "./support/stack";
 
-test("На экране входа доступны последние аккаунты с ролями и подстановкой логина", async ({ browser }) => {
+test("Профиль трёх ролей на 360 px и недавние аккаунты после выхода", async ({ browser }) => {
   const stack = new E2EStack({ backendPort: 8167, frontendPort: 5217 });
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   try {
@@ -13,10 +13,28 @@ test("На экране входа доступны последние акка�
     await expect(recent).toHaveCount(0);
     for (const role of ["Владелец сети ОПС", "Сотрудник отделения", "Демо-инженер"]) {
       await fillLogin(page, role);
-      const logout = page.getByRole("button", { name: "Выйти", exact: true });
-      await expect(logout).toBeVisible();
-      await logout.click();
-      await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
+      const profile = page.getByRole("button", { name: "Профиль", exact: true });
+      await profile.focus();
+      await page.keyboard.press("Enter");
+      const actions = page.getByRole("group", { name: "Действия профиля" });
+      await expect(actions.getByRole("link", { name: "Пароль" })).toBeInViewport();
+      await expect(actions.getByRole("button", { name: "Выйти" })).toBeInViewport();
+      const notifications = actions.getByRole("button", { name: /Уведомления/ });
+      await page.keyboard.press("Tab");
+      await expect(notifications).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("region", { name: "Уведомления эксплуатации" })).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await expect(actions).toBeHidden();
+      await expect(profile).toBeFocused();
+
+      await profile.click();
+      await page.locator(".topbar-brand-group").click();
+      await expect(actions).toBeHidden();
+      await profile.click();
+      await actions.getByRole("link", { name: "Пароль" }).click();
+      await expect(page.getByRole("heading", { name: "Смена пароля" })).toBeVisible();
+      await logoutFromProfile(page);
     }
     // Reopen the page to verify the entries really belong to this browser.
     await page.reload();

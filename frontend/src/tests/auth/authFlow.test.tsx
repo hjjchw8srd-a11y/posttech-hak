@@ -198,6 +198,9 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     const nav = screen.getByRole("navigation", { name: "Основная навигация" });
     expect(within(nav).getByRole("link", { name: "Управление" })).toBeInTheDocument();
 
+    const profile = screen.getByRole("button", { name: "Профиль" });
+    expect(screen.queryByRole("button", { name: /Уведомления/i })).not.toBeInTheDocument();
+    await user.click(profile);
     const notifToggle = screen.getByRole("button", { name: /Уведомления/i });
     await waitFor(() => {
       expect(notifToggle).toHaveTextContent("1");
@@ -221,11 +224,13 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: "Уведомления эксплуатации" })).not.toBeInTheDocument();
-    expect(notifToggle).toHaveFocus();
+    expect(profile).toHaveFocus();
+    expect(profile).toHaveAttribute("aria-expanded", "false");
 
     const cachedBeforeLogout = queryClient.getQueryCache().getAll();
     expect(cachedBeforeLogout.length).toBeGreaterThan(0);
 
+    await user.click(profile);
     await user.click(screen.getByRole("button", { name: "Выйти" }));
     expect(await screen.findByRole("heading", { name: "Вход в систему" })).toBeInTheDocument();
 
@@ -296,6 +301,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
 
     expect(await screen.findByRole("heading", { name: "Отделения" })).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Профиль" }));
     const notifButton = screen.getByRole("button", { name: /Уведомления/i });
     await waitFor(() => {
       expect(notifButton).toHaveTextContent("1");
@@ -467,6 +473,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     const { queryClient } = renderAppWithMemoryRouter(["/branches"]);
 
     expect(await screen.findByRole("heading", { name: "Отделения" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Профиль" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Уведомления/i })).toHaveTextContent("1");
     });
@@ -504,6 +511,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     logoutBehavior = "expired-401";
     const secondRun = renderAppWithMemoryRouter(["/branches"]);
     expect(await screen.findByRole("heading", { name: "Отделения" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Профиль" }));
     await user.click(screen.getByRole("button", { name: "Выйти" }));
     expect(await screen.findByRole("heading", { name: "Вход в систему" })).toBeInTheDocument();
     expect(

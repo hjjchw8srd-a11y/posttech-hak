@@ -8,8 +8,10 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from tests.credential_helpers import login_for
 
+from app.domain.clock import FixedClock, parse_utc_datetime
 from app.domain.common import RoleCode
 from app.main import create_app
+from app.seed.config import DEFAULT_AS_OF_ISO
 from app.seed.generator import build_seed_snapshot
 from app.services.auth import SlidingWindowRateLimiter
 from app.storage.json_uow import JsonUnitOfWork
@@ -17,7 +19,8 @@ from app.storage.json_uow import JsonUnitOfWork
 
 @pytest.fixture
 def workflow_app(test_settings):
-    snapshot, _ = build_seed_snapshot()
+    clock = FixedClock(parse_utc_datetime(DEFAULT_AS_OF_ISO))
+    snapshot, _ = build_seed_snapshot(as_of=clock.now())
     owner = next(u for u in snapshot.users if u.role_code == RoleCode.NETWORK_OWNER)
     assigned = tuple(
         b.id
@@ -33,10 +36,11 @@ def workflow_app(test_settings):
         region_ids=(),
     )
     snapshot = replace(snapshot, users=(*snapshot.users, engineer))
-    uow = JsonUnitOfWork(test_settings.state_file)
+    uow = JsonUnitOfWork(test_settings.state_file, clock=clock)
     uow.write_initial_snapshot(snapshot)
     app = create_app(test_settings)
-    app.state.login_limiter = SlidingWindowRateLimiter(clock=app.state.clock, limit=1000)
+    app.state.clock = clock
+    app.state.login_limiter = SlidingWindowRateLimiter(clock=clock, limit=1000)
     snapshot = uow.read_snapshot()
     owner = next(u for u in snapshot.users if u.role_code == RoleCode.NETWORK_OWNER)
     engineer = next(u for u in snapshot.users if u.display_name == "Инженер двух ОПС")
@@ -116,9 +120,9 @@ def test_request_to_review_and_completion(workflow_app):
         assert command(client, item, "finish").status_code == 403
         item = command(client, item, "start").json()
         assert command(client, item, "submit").status_code == 422
-        item = command(
+        item = succeed(
             client, item, "wait", note="Нужны контакты", resume_at="2026-12-01T12:00:00Z"
-        ).json()
+        )
         assert item["data"]["work_status"] == "waiting"
         item = command(client, item, "resume").json()
         item = command(

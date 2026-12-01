@@ -1,4 +1,4 @@
-import { ClipboardList, Activity, BarChart3, Building2, FileDown, LayoutDashboard, Settings2, Stethoscope, Trophy, Wrench } from "lucide-react";
+import { ClipboardList, Activity, BarChart3, Building2, ChevronDown, FileDown, LayoutDashboard, Settings2, Stethoscope, Trophy, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -30,13 +30,43 @@ export function AppShell() {
   const { user, isDemoMode, logout } = useAuth();
   const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [profileView, setProfileView] = useState<"actions" | "notifications" | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const menuToggleRef = useRef<HTMLButtonElement | null>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const isProfileOpen = profileView !== null;
 
   const closeMobileNav = useCallback(() => {
     setIsMobileNavOpen(false);
   }, []);
+
+  const dismissProfile = useCallback(() => {
+    setProfileView(null);
+    profileButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !profileRef.current?.contains(event.target)) {
+        setProfileView(null);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") dismissProfile();
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [dismissProfile, isProfileOpen]);
 
   useEffect(() => {
     if (!isMobileNavOpen) {
@@ -93,6 +123,7 @@ export function AppShell() {
             aria-controls="primary-navigation"
             aria-label={isMobileNavOpen ? "Закрыть меню навигации" : "Открыть меню навигации"}
             onClick={() => {
+              setProfileView(null);
               setIsMobileNavOpen((current) => !current);
             }}
           >
@@ -109,20 +140,49 @@ export function AppShell() {
             </span>
           </div>
 
-          <NotificationsPanel user={user} />
-
-          <NavLink className="topbar-button" to="/password">Пароль</NavLink>
-
-          <button
-            type="button"
-            className="topbar-button"
-            disabled={isLoggingOut}
-            onClick={() => {
-              void handleLogout();
-            }}
-          >
-            {isLoggingOut ? "Выход…" : "Выйти"}
-          </button>
+          <div className="profile-anchor" ref={profileRef}>
+            <button
+              ref={profileButtonRef}
+              type="button"
+              className="topbar-button"
+              aria-expanded={isProfileOpen}
+              aria-controls="profile-actions"
+              onClick={() => {
+                closeMobileNav();
+                setProfileView(isProfileOpen ? null : "actions");
+              }}
+            >
+              Профиль <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            <div
+              id="profile-actions"
+              className={profileView === "notifications" ? "profile-menu profile-menu-wide" : "profile-menu"}
+              role="group"
+              aria-label="Действия профиля"
+              hidden={!isProfileOpen}
+            >
+              <NotificationsPanel
+                user={user}
+                isOpen={profileView === "notifications"}
+                onToggle={() => setProfileView(profileView === "notifications" ? "actions" : "notifications")}
+                onClose={dismissProfile}
+              />
+              <NavLink className="secondary-button profile-action" to="/password" onClick={dismissProfile}>
+                Пароль
+              </NavLink>
+              <button
+                type="button"
+                className="secondary-button profile-action"
+                disabled={isLoggingOut}
+                onClick={() => {
+                  dismissProfile();
+                  void handleLogout();
+                }}
+              >
+                {isLoggingOut ? "Выход…" : "Выйти"}
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 

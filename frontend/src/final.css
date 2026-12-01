@@ -77,7 +77,7 @@ html, body, .app-frame, .login-shell { background: var(--color-bg); color: var(-
 .app-frame .info-grid { gap: 16px 24px; }
 .app-frame .info-item dt { color: var(--color-muted); font-weight: 400; font-size: 12px; }
 .app-frame .info-item dd { font-size: 14px; font-weight: 500; margin-top: 5px; }
-.app-frame .notification-popover { border: 1px solid #e7ebf2; border-radius: 16px; box-shadow: 0 14px 45px #19263d16; }
+.app-frame .profile-menu { border: 1px solid #e7ebf2; border-radius: 16px; box-shadow: 0 14px 45px #19263d26; }
 .app-frame .notification-item { border-radius: 10px; }
 .app-frame .pagination-bar { font-size: 12px; }
 .app-frame .photo-card { background: #f6f8fb; border: 0; border-radius: 14px; }
@@ -222,7 +222,6 @@ html, body, .app-frame, .login-shell { background: var(--color-bg); color: var(-
   .overview-data-note { gap: 3px; }
   .app-frame .overview-charts .chart-canvas-box { height: 200px; }
   .app-frame .data-table td, .app-frame .data-table th { padding-left: 9px; padding-right: 9px; }
-  .app-frame .notification-popover { top: 135px; }
   .app-frame .app-nav-link { min-height: 46px; }
   .app-frame .secondary-button, .app-frame .action-button, .app-frame .danger-button, .app-frame .tab-button, .text-action { min-height: 44px; }
 }

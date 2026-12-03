@@ -18,17 +18,16 @@ async function login(page: Page, role: string) {
 
 test("Карта: иерархия, совпадающие координаты, поиск и возврат из карточки", async ({ page }) => {
   const errors: string[] = [];
+  const overviewRequests: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => overviewRequests.push(new URL(request.url()).pathname));
   await login(page, "Владелец сети ОПС");
-  await expect(page.getByRole("heading", { name: "Топ-5 отделений" })).toBeVisible();
-  await expect(page.locator(".map-rank-row")).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Расходы за месяц" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Основные проблемы" })).toBeVisible();
   await expect(page.locator(".map-pie-critical").first()).toBeVisible();
   await expect(page.locator(".map-pie-critical").first()).toHaveCSS("border-top-color", "rgb(255, 255, 255)");
-  await expect(page.locator(".map-rank-number").first()).toHaveText("1");
-  await expect(page.locator(".map-rank-score").first()).toContainText("%");
   await expect(page.getByLabel("Поиск региона, города, ОПС или сети")).toHaveCSS("border-radius", "12px");
-  await expect(page.locator("#overview-leaderboard")).toBeVisible();
-  await expect(page.locator(".chart-canvas-box svg").first()).toBeVisible();
+  expect(overviewRequests.filter(path => /^\/api\/v1\/(branches|analytics|leaderboard|network-map\/top)(?:\/|$)/.test(path))).toEqual([]);
   const magadan = page.locator('[data-region-iso="RU-MAG"]');
   await expect(magadan).toBeAttached();
   await magadan.dispatchEvent("click");
@@ -72,12 +71,20 @@ test("Карта: иерархия, совпадающие координаты,
   await page.locator(".map-pin-marker").first().click();
   await expect(page).toHaveURL(/\/branches\//);
   await page.goBack();
-  await expect(page.locator("#overview-leaderboard")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Расходы за месяц" })).toBeVisible();
   await expect(page.locator(".leaflet-control-attribution")).toHaveCount(0);
+  const month = await page.locator("#map-month").inputValue();
+  await expect(page.getByRole("link", { name: "Рейтинг", exact: true })).toBeVisible();
+  await page.goto(`${stack.origin}/rating?month=${month}`);
+  const heatRanking = page.getByText("Топ-5 отделений по теплу", { exact: true });
+  await expect(heatRanking).toBeVisible();
+  expect(overviewRequests).not.toContain("/api/v1/network-map/top");
+  await heatRanking.click();
+  await expect(page.locator(".heat-ranking-list li")).toHaveCount(5);
   expect(errors).toEqual([]);
 });
 
-test("Карта: сотрудник получает один объект, инженер — только рабочий вызов", async ({ browser }) => {
+test("Карта: сотрудник получает своё ОПС, инженер видит назначенное отделение до появления заявки", async ({ browser }) => {
   const employeeContext = await browser.newContext();
   const engineerContext = await browser.newContext();
   const employee = await employeeContext.newPage();
@@ -91,7 +98,8 @@ test("Карта: сотрудник получает один объект, и�
     await expect(employee.locator(".map-object-meta")).not.toContainText("Место:");
     expect((await (await employee.request.get(`${stack.origin}/api/v1/network-map?month=2025-12`)).json()).branch_count).toBe(1);
     await expect(employee.getByLabel("Поиск региона, города, ОПС или сети")).toHaveCount(0);
-    await expect(employee.getByText("Квитанция за месяц", { exact: true })).toBeVisible();
+    await expect(employee.getByRole("region", { name: "Квитанция за месяц" })).toHaveCount(0);
+    await expect(employee.getByRole("link", { name: "Квитанции", exact: true })).toBeVisible();
     await employee.goto(`${stack.origin}/?month=2026-11`);
     await expect(employee.getByRole("article", { name: "Выбранное отделение" }))
       .toContainText("За выбранный месяц нет фактических показаний.");
@@ -101,7 +109,10 @@ test("Карта: сотрудник получает один объект, и�
     await expect(employee.getByRole("cell", { name: "Отсутствуют граничные показания периода" }).first())
       .toBeVisible();
     await login(engineer, "Демо-инженер");
-    await expect(engineer.getByText("Нет доступных рабочих вызовов", { exact: true })).toBeVisible();
+    await expect(engineer.locator(".map-kpis")).toContainText("1 доступных ОПС");
+    await expect(engineer.locator(".leaflet-marker-icon").first()).toBeVisible();
+    await expect(engineer.getByRole("link", { name: "Техническое состояние", exact: true })).toBeVisible();
+    await expect(engineer.getByRole("link", { name: "ZONT · оборудование", exact: true })).toBeVisible();
     const branches = await (await engineer.request.get(`${stack.origin}/api/v1/branches?limit=100`)).json();
     const branch = branches.items[0];
     const response = await engineer.request.post(`${stack.origin}/api/v1/service-requests`, {
@@ -235,8 +246,20 @@ test("Карта: адаптивность, фильтры, управление
   expect(filtered.branch_count).toBeLessThan(64);
   expect(filtered.nodes.every((node: { active_requests: number }) => node.active_requests > 0)).toBe(true);
   await page.getByRole("button", { name: "Сбросить всё" }).click();
-  await expect(page.locator(".map-ranking-rows button").first()).toBeVisible();
+  await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
   await page.getByRole("button", { name: "Приблизить карту", exact: true }).click();
   await expect.poll(() => Number(new URL(page.url()).searchParams.get("map_zoom"))).toBeGreaterThan(1);
   expect(remote).toEqual([]);
+});
+
+test("Инженерные разделы закрыты для владельца", async ({ page }) => {
+  await login(page, "Владелец сети ОПС");
+  const nav = page.getByRole("navigation", { name: "Основная навигация" });
+  await expect(nav.getByRole("link", { name: "Техническое состояние" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "ZONT · оборудование" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Квитанции" })).toHaveCount(0);
+  for (const path of ["/engineering", "/monitoring", "/receipts"]) {
+    await page.goto(`${stack.origin}${path}`);
+    await expect(page.getByRole("heading", { name: "Недостаточно прав для раздела" })).toBeVisible();
+  }
 });

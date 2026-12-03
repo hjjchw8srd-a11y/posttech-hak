@@ -9,7 +9,7 @@ import { useApiClient } from "../../shared/lib/apiContext";
 import type { UserSchema } from "../../shared/lib/roles";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import type { BranchSchema, RegionSchema, SettlementSchema } from "../branches/branchesApi";
+import type { BranchOptionSchema, RegionSchema, SettlementSchema } from "../branches/branchesApi";
 import { useAuth } from "../auth/authContext";
 import { MonthInput } from "../analytics/MonthInput";
 import { formatDeviation, formatReduction } from "../analytics/analyticsApi";
@@ -54,7 +54,7 @@ interface LeaderboardSectionProps {
   mode: "compact" | "full";
   scope: QueryScopeContext;
   user: UserSchema;
-  branches: readonly BranchSchema[];
+  branches: readonly BranchOptionSchema[];
   regions: readonly RegionSchema[];
   settlements: readonly SettlementSchema[];
   resourceTypes: readonly ResourceTypeSchema[];
@@ -134,7 +134,7 @@ export function LeaderboardSection({
     if (filters.level === "country") return branches;
     const settlementIds = new Set(settlementsInRegion
       .filter(item => filters.level !== "city" || item.id === validSettlementId).map(item => item.id));
-    return branches.filter(branch => !branch.archived_at && settlementIds.has(branch.settlement_id));
+    return branches.filter(branch => settlementIds.has(branch.settlement_id));
   }, [branches, filters.level, settlementsInRegion, validSettlementId]);
 
   const effectiveCohortBranchId = useMemo(() => {

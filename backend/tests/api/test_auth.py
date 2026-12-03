@@ -83,6 +83,24 @@ def find_user_by_role(uow: JsonUnitOfWork, role_code: RoleCode) -> UUID:
     return next(item.id for item in snapshot.users if item.role_code == role_code)
 
 
+def test_demo_role_login_creates_a_session_without_entering_credentials(
+    test_settings: Settings,
+) -> None:
+    app, _, uow = build_seeded_test_app(test_settings)
+    origin = {"Origin": ALLOWED_ORIGIN}
+    with TestClient(app) as client:
+        for role in RoleCode:
+            expected_user_id = find_user_by_role(uow, role)
+            login = client.post(
+                "/api/v1/auth/demo-session", json={"role_code": role}, headers=origin
+            )
+            assert login.status_code == 200
+            assert login.json()["must_change_password"] is False
+            assert login.json()["user"]["id"] == str(expected_user_id)
+            assert client.get("/api/v1/auth/me").json()["role_code"] == role
+            assert client.delete("/api/v1/auth/session", headers=origin).status_code == 204
+
+
 def test_owner_bootstrap_password_login_cookie_errors_and_logout(test_settings: Settings) -> None:
     settings = test_settings.model_copy(update={"demo_mode": False})
     app, _, uow = build_seeded_test_app(settings)

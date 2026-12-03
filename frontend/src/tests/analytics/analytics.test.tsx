@@ -17,13 +17,14 @@ import type {
   DashboardSchema,
   RecommendationListSchema,
 } from "../../features/analytics/analyticsApi";
-import { LegacyOverviewPage as OverviewPage } from "../../features/analytics/OverviewPage";
+import { ReceiptsPage } from "../../features/analytics/ReceiptsPage";
 import type {
   BranchSchema,
   RegionSchema,
   SettlementSchema,
 } from "../../features/branches/branchesApi";
-import type { LeaderboardSchema } from "../../features/leaderboard/leaderboardApi";
+import { NetworkMapOverview } from "../../features/networkMap/NetworkMapOverview";
+import type { MapData, MapNode } from "../../features/networkMap/mapGeometry";
 import type { ResourceTypeSchema } from "../../features/resources/resourcesApi";
 import { createApiClient, type UserPayload } from "../../shared/api/client";
 import { createAppQueryClient } from "../../shared/api/queries";
@@ -177,6 +178,7 @@ function setupCommonCatalogHandlers(user = MANAGER_USER) {
         revision: 1,
       }),
     ),
+    http.get("/api/v1/branches/options", () => HttpResponse.json([BRANCH_1, BRANCH_FOREIGN])),
     http.get("/api/v1/catalogs/resource-types", () =>
       HttpResponse.json({
         items: [RESOURCE_ELEC, RESOURCE_WATER],
@@ -191,12 +193,20 @@ function setupCommonCatalogHandlers(user = MANAGER_USER) {
 
 it("loads a staff member's own forecast at the latest available month without loading the leaderboard", async () => {
   const leaderboardRequest = vi.fn(() => new HttpResponse(null, { status: 403 }));
+  const dashboard: DashboardSchema = {
+    month: "2025-12", branch_count: 1, total_cost_rub: null, known_total_rub: "0.00",
+    complete_count: 0, total_count: 1, costs: [], dynamics: [], anomalies_count: 0,
+    potential_saving_rub: null, saving_known_total_rub: "0.00", overdue_count: 0,
+    attention: [], quality: "insufficient", source_revision: 1, methodology_version: "v1",
+    is_demo: true,
+  };
   server.use(
     ...setupCommonCatalogHandlers({
       ...MANAGER_USER,
       role_code: "employee",
       primary_branch_id: BRANCH_1.id,
     }),
+    http.get("/api/v1/analytics/dataset-months", () => HttpResponse.json(["2025-11", "2025-12"])),
     http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json({
       branch_code: "OPS-0304",
       dataset_version: "2.1",
@@ -207,15 +217,14 @@ it("loads a staff member's own forecast at the latest available month without lo
         { resource: "personnel", unit: "RUB", actual: "114223.69", cost_rub: "114223.69", forecast: null, forecast_source: null },
       ],
     })),
-    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
-    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
+    http.get("/api/v1/analytics/dashboard", () => HttpResponse.json(dashboard)),
     http.get("/api/v1/leaderboard", leaderboardRequest),
   );
 
-  renderAnalyticsApp(["/"]);
+  renderAnalyticsApp(["/analytics?tab=costs"]);
   const panel = (await screen.findByRole("heading", { name: "Факт и прогноз ОПС OPS-0304" }))
     .closest("section")!;
-  expect(screen.getByLabelText("Период")).toHaveValue("2025-12");
+  expect(screen.getByLabelText("Месяц", { exact: true })).toHaveValue("2025-12");
   expect(within(panel).getByText("0 м³")).toBeInTheDocument();
   expect(within(panel).getByText("34,2 м³")).toBeInTheDocument();
   expect(within(panel).getByText("Нет прогноза")).toBeInTheDocument();
@@ -254,9 +263,6 @@ it.each([RESOURCE_ELEC, RESOURCE_WATER])("shows the receipt month's overspend fo
   };
   server.use(
     ...setupCommonCatalogHandlers({ ...MANAGER_USER, role_code: "employee", primary_branch_id: BRANCH_1.id }),
-    http.get(`/api/v1/branches/${BRANCH_1.id}/dataset`, () => HttpResponse.json(null)),
-    http.get("/api/v1/analytics/dashboard", () => new HttpResponse(null, { status: 500 })),
-    http.get("/api/v1/analytics/recommendations", () => HttpResponse.json({ items: [] })),
     http.get(`/api/v1/branches/${BRANCH_1.id}/receipts`, () => HttpResponse.json(stored ? [quote] : [])),
     http.put(`/api/v1/branches/${BRANCH_1.id}/receipts/${resource.id}`, save),
     http.get(`/api/v1/branches/${BRANCH_1.id}/electricity-expectation`, ({ request }) => expectation(request, true)),
@@ -268,14 +274,13 @@ it.each([RESOURCE_ELEC, RESOURCE_WATER])("shows the receipt month's overspend fo
     return HttpResponse.json({ items: [RESOURCE_ELEC, RESOURCE_WATER], revision: 1 });
   }));
   const user = userEvent.setup();
-  renderAnalyticsApp(["/"]);
-  await user.click(await screen.findByText("Квитанция за месяц"));
-  await user.click(screen.getByRole("button", { name: "Загрузить таблицу" }));
-  const upload = screen.getByLabelText("Файл таблицы (Excel или CSV)");
-  expect(upload).toBeDisabled();
+  renderAnalyticsApp([`/receipts?month=${month}`]);
+  await screen.findByRole("heading", { name: "Квитанции" });
+  expect(screen.queryByRole("region", { name: "Квитанция за месяц" })).not.toBeInTheDocument();
   releaseCatalog();
-  await waitFor(() => expect(upload).toBeEnabled());
-  fireEvent.change(screen.getByLabelText("Месяц квитанции"), { target: { value: month } });
+  await user.click(await screen.findByRole("button", { name: "Загрузить таблицу" }));
+  expect(screen.getByLabelText("Файл таблицы (Excel или CSV)")).toBeEnabled();
+  expect(screen.getByLabelText("Месяц квитанции")).toHaveValue(month);
   await chooseOption(user, screen.getByLabelText("Ресурс квитанции"), resource.id);
 
   const cost = await screen.findByRole("textbox", { name: "Начислено, ₽" });
@@ -300,8 +305,9 @@ function renderAnalyticsApp(initialEntries: string[]) {
   const queryClient = createAppQueryClient();
   const router = createAppRouter({
     pages: {
-      overview: <OverviewPage />,
+      overview: <NetworkMapOverview />,
       analytics: <AnalyticsPage />,
+      receipts: <ReceiptsPage />,
     },
     memoryInitialEntries: initialEntries,
   });
@@ -374,192 +380,56 @@ afterAll(() => {
 });
 
 describe("FE-04 OverviewPage and AnalyticsPage", () => {
-  it("renders dashboard KPIs without converting null to 0, renders recommendation details, respects can_open, and shows own branch outside TOP10", async () => {
-    const dashboard: DashboardSchema = {
-      month: "2026-10",
-      branch_count: 12,
-      total_cost_rub: null,
-      known_total_rub: "184500.00",
-      complete_count: 10,
-      total_count: 12,
-      costs: [
-        {
-          resource_id: RESOURCE_ELEC.id,
-          name: "Электроэнергия",
-          quantity: "15200",
-          unit: "kwh",
-          cost_rub: "91200.00",
-          known_total_rub: "91200.00",
-          quality: "complete",
-          reason: null,
-        },
-        {
-          resource_id: RESOURCE_WATER.id,
-          name: "Вода",
-          quantity: null,
-          unit: "m3",
-          cost_rub: null,
-          known_total_rub: "12300.00",
-          quality: "partial",
-          reason: "tariff_gap",
-        },
-      ],
-      dynamics: [
-        {
-          month: "2026-09",
-          cost_rub: "210000.00",
-          known_total_rub: "210000.00",
-          quality: "complete",
-        },
-        {
-          month: "2026-10",
-          cost_rub: null,
-          known_total_rub: "184500.00",
-          quality: "partial",
-        },
-      ],
-      anomalies_count: 1,
-      potential_saving_rub: null,
-      saving_known_total_rub: "3000.00",
-      overdue_count: 2,
-      attention: [
-        {
-          branch_id: BRANCH_1.id,
-          postal_code: "170001",
-          reason: "missing_boundary_reading",
-          can_open: true,
-        },
-        {
-          branch_id: BRANCH_FOREIGN.id,
-          postal_code: "180099",
-          reason: "tariff_gap",
-          can_open: false,
-        },
-      ],
-      quality: "partial",
-      source_revision: 7,
-      methodology_version: "v1",
+  it("shows a compact overview without loading statistics and rankings from other sections", async () => {
+    const unavailable = vi.fn(() => new HttpResponse(null, { status: 500 }));
+    const nodeDefaults = {
+      region_name: "", settlement_name: "", network_name: "", address: "", bounds: [],
+      counts: {}, active_requests: 0, request_ids: [], problems: [], scored_count: 0,
+      assessment_note: "", branch_count: 1,
+    };
+    const issue: MapNode = {
+      ...nodeDefaults,
+      id: BRANCH_1.id,
+      kind: "branch",
+      name: BRANCH_1.postal_code,
+      status: "critical",
+      problems: ["Просрочена назначенная работа"],
+    };
+    const data: MapData = {
+      nodes: [{ ...nodeDefaults, id: REGION_TVER.id, kind: "region", name: REGION_TVER.name, status: "critical" }],
+      networks: [],
+      branch_count: 1,
+      counts: { normal: 0, critical: 1, warning: 0, unknown: 0 },
+      missing_coordinates: 0,
+      month: "2025-12",
+      revision: 1,
       is_demo: true,
+      ranking_note: "",
+      status_note: "",
+      bounds: [],
+      usage: { known_cost_rub: null, partial_cost: false, resources: [] },
+      issues: [issue],
     };
-
-    const recommendations: RecommendationListSchema = {
-      items: [
-        {
-          id: "rec-1",
-          anomaly_key: "anom-1",
-          branch_id: BRANCH_1.id,
-          resource_id: RESOURCE_ELEC.id,
-          month: "2026-10",
-          problem: "Электроэнергия выше ожидаемого на 25%",
-          observed: "2500",
-          expected: "2000",
-          deviation_pct: "25.00",
-          hypothesis: "Возможна работа освещения вне рабочего графика.",
-          action: "Проверить расписание освещения и реле времени.",
-          potential_saving_rub: "3000.00",
-          formula: "(observed - expected) * tariff_price",
-          assumptions: [
-            "Устранение всего отклонения сверх медианы группы",
-            "Неизменная ставка тарифа 6.00 RUB",
-          ],
-          reason: null,
-          method_version: "v1",
-          source_revision: 7,
-          quality: "complete",
-        },
-      ],
-      total: 1,
-      limit: 1,
-      offset: 0,
-      revision: 7,
-    };
-
-    const top10Rows = Array.from({ length: 10 }, (_, idx) => ({
-      branch_id: `55555555-5555-4555-8555-0000000000${String(idx + 1).padStart(2, "0")}`,
-      postal_code: `17010${idx}`,
-      settlement_name: "Тверь",
-      score: `${8 + idx}.50`,
-      rank: idx + 1,
-      previous_rank: null,
-      delta_rank: null,
-      history_reason: "not_comparable_history",
-      can_open: true,
-    }));
-
-    const compactLeaderboard: LeaderboardSchema = {
-      methodology_version: "v1",
-      source_revision: 7,
-      is_demo: true,
-      scope_label: "Доступная сеть",
-      cohort_label: "Городское · 40 ч/нед. · 100–250 м²",
-      eligible_count: 14,
-      excluded_count: 0,
-      status: "complete",
-      rows: top10Rows,
-      excluded_reasons: [],
-      my_entry: {
-        branch_id: BRANCH_1.id,
-        postal_code: "170001",
-        settlement_name: "Тверь",
-        score: "19.25",
-        rank: 14,
-        previous_rank: null,
-        delta_rank: null,
-        history_reason: "not_comparable_history",
-        can_open: true,
-      },
-      my_entry_reason: null,
-      limit: 10,
-      offset: 0,
-      total: 14,
-    };
-
     server.use(
       ...setupCommonCatalogHandlers(),
-      http.get("/api/v1/analytics/dashboard", () => HttpResponse.json(dashboard)),
-      http.get("/api/v1/analytics/recommendations", () => HttpResponse.json(recommendations)),
-      http.get("/api/v1/leaderboard", () => HttpResponse.json(compactLeaderboard)),
+      http.get("/api/v1/network-map", () => HttpResponse.json(data)),
+      http.get("/api/v1/branches", unavailable),
+      http.get("/api/v1/branches/options", unavailable),
+      http.get("/api/v1/analytics/dashboard", unavailable),
+      http.get("/api/v1/analytics/recommendations", unavailable),
+      http.get("/api/v1/leaderboard", unavailable),
     );
 
-    renderAnalyticsApp(["/"]);
+    renderAnalyticsApp(["/?map_view=list"]);
 
-    expect(await screen.findByText("Обзор сети")).toBeInTheDocument();
-    expect(await screen.findByText(/Неполный итог: нет подтверждённых расходов по 2 из 12 записей/)).toBeInTheDocument();
-    expect(screen.getByText(/Известно по части рекомендаций: 3000\.00 ₽/)).toBeInTheDocument();
-    expect(screen.queryByText(/^0 ₽$/)).not.toBeInTheDocument();
-
-    const resourcesCard = screen.getByRole("heading", { name: "Расходы по категориям" }).closest("article")!;
-    const partialResource = within(resourcesCard).getByText("Вода").closest("details")!;
-    const partialSummary = partialResource.querySelector("summary")!;
-    expect(partialSummary).toHaveTextContent(/12\s300\s₽/);
-    expect(partialSummary).toHaveTextContent("Неполный итог");
-    expect(partialSummary).not.toHaveTextContent("Недостаточно данных");
-    expect(within(partialResource).getByRole("link", { name: "Проверить данные: Вода" })).toHaveAttribute(
-      "href", `/analytics?month=2026-10&resource_id=${RESOURCE_WATER.id}&tab=consumption`,
-    );
-
-    const summaryTable = await screen.findByRole("table", {
-      name: "Табличное резюме динамики расходов",
-    });
-    expect(within(summaryTable).getByText("2026-09")).toBeInTheDocument();
-    expect(within(summaryTable).getByText("Недостаточно данных")).toBeInTheDocument();
-
-    const attentionCard = screen
-      .getByRole("heading", { name: /Приоритеты внимания/ })
-      .closest("article")!;
-    const attentionLink = within(attentionCard).getByRole("link", { name: "Отделение 170001" });
-    expect(attentionLink).toHaveAttribute("href", `/branches/${BRANCH_1.id}`);
-    expect(within(attentionCard).getByText("Отделение 180099")).toBeInTheDocument();
-    expect(within(attentionCard).queryByRole("link", { name: "Отделение 180099" })).not.toBeInTheDocument();
-
-    expect(screen.getByText(/Электроэнергия выше ожидаемого на 25%/)).toBeInTheDocument();
-    expect(screen.getByText(/Возможна работа освещения вне рабочего графика/)).toBeInTheDocument();
-    expect(screen.getByText(/Как оцениваем экономию/)).toBeInTheDocument();
-    expect(screen.queryByText(/round_half_up/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Неизменная ставка тарифа 6\.00 RUB/)).toBeInTheDocument();
-
-    expect(await screen.findByText("Отдельно (вне ТОП-10)")).toBeInTheDocument();
-    expect(screen.getByText(/Место 14 из 14/)).toBeInTheDocument();
+    const usage = await screen.findByRole("region", { name: "Расходы за месяц" });
+    expect(within(usage).getByText("Нет данных")).toBeInTheDocument();
+    const problems = screen.getByRole("region", { name: "Основные проблемы" });
+    expect(within(problems).getByText("Просрочена назначенная работа")).toBeInTheDocument();
+    expect(within(problems).getByRole("link", { name: `ОПС ${BRANCH_1.postal_code}` }))
+      .toHaveAttribute("href", `/branches/${BRANCH_1.id}?month=2025-12`);
+    expect(screen.queryByRole("region", { name: "Квитанция за месяц" })).not.toBeInTheDocument();
+    expect(unavailable).not.toHaveBeenCalled();
   });
 
   it("resets settlement when region changes, shows 422 period error, renders anomalies/recommendations, and exports consumption with matching filters", async () => {

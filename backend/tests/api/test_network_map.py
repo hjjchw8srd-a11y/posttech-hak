@@ -98,6 +98,12 @@ def test_owner_hierarchy_filters_and_no_leak(map_app):
         country = data(client)
         assert country["branch_count"] == len(branches) - 1
         assert sum(country["counts"].values()) == country["branch_count"]
+        assert country["usage"] is not None
+        assert len(country["issues"]) <= 3
+        options = client.get("/api/v1/branches/options").json()
+        assert {item["id"] for item in options} == {
+            str(b.id) for b in branches if b.id != hidden.id
+        }
         region = country["nodes"][0]
         navigation = client.get(
             ROOT + "/branches", params={"month": "2025-12", "region_id": region["id"]}
@@ -126,6 +132,34 @@ def test_owner_hierarchy_filters_and_no_leak(map_app):
         assert str(hidden.id) not in str(country)
         assert data(client, status="critical")["counts"]["normal"] == 0
         assert data(client, mode="networks")["nodes"][0]["kind"] == "network"
+
+
+def test_default_map_month_uses_local_month_at_timezone_boundary(map_app, tmp_path):
+    _, uow, owner, _, _, branches, _ = map_app
+    snapshot = uow.read_snapshot()
+    eastern, western = branches[:2]
+    zones = {eastern.id: "Asia/Kamchatka", western.id: "Europe/Moscow"}
+    meters = {
+        branch_id: next(meter.id for meter in snapshot.meters if meter.branch_id == branch_id)
+        for branch_id in zones
+    }
+    reading = snapshot.meter_readings[0]
+    snapshot = replace(
+        snapshot,
+        branches=tuple(
+            replace(branch, timezone=zones.get(branch.id, branch.timezone))
+            for branch in snapshot.branches
+        ),
+        monthly_receipts=(),
+        meter_readings=(
+            replace(reading, meter_id=meters[western.id], archived_at=None,
+                    measured_at=datetime(2025, 12, 31, 15, tzinfo=UTC)),
+            replace(reading, meter_id=meters[eastern.id], archived_at=None,
+                    measured_at=datetime(2025, 12, 31, 13, tzinfo=UTC)),
+        ),
+    )
+    auth = AuthenticatedContext(owner, build_access_scope(owner, snapshot), None, snapshot)
+    assert NetworkMapService(uow, tmp_path).default_month(auth, NOW) == "2025-12"
 
 
 def test_employee_only_own_branch_and_missing_coordinates(map_app):
@@ -276,7 +310,7 @@ def test_top_ranks_current_geography_and_never_fills_with_unrated_branches(
         (node, Decimal(node.score) if node.score is not None else None, Decimal("100"))
         for node in nodes
     ]
-    monkeypatch.setattr(service, "branches", lambda *args: (auth.scope, source))
+    monkeypatch.setattr(service, "branches", lambda *args: (auth.scope, (source, ())))
     best = service.top(auth, "2025-12", NOW, region_id=local)
     assert [(node.name, node.rank, node.score) for node in best] == [
         ("901795", 1, "80"),
@@ -291,18 +325,25 @@ def test_top_ranks_current_geography_and_never_fills_with_unrated_branches(
     assert sum(node.rank is None for node in view.nodes) == 2
 
 
-def test_engineer_work_only_and_assignment_change(map_app):
-    app, uow, _, _, engineer, branches, _ = map_app
+def test_engineer_shows_assigned_branches_with_or_without_work(map_app):
+    app, uow, _, _, engineer, branches, hidden = map_app
     with TestClient(app) as client:
         login(client, engineer)
         result = data(client)
-        assert result["branch_count"] == 1
-        assert result["nodes"][0]["id"] == str(branches[0].id)
-        assert result["nodes"][0]["status"] == "critical"
-        assert len(client.get(ROOT + "/branches", params={"month": "2025-12"}).json()) == 1
+        assigned = {str(branches[0].id), str(branches[1].id)}
+        assert result["branch_count"] == 2
+        assert {item["id"] for item in result["nodes"]} == assigned
+        assert result["usage"] is None
+        with_work = next(item for item in result["nodes"] if item["id"] == str(branches[0].id))
+        assert with_work["status"] == "critical"
+        assert "Просрочена назначенная работа" in with_work["problems"]
+        map_branches = client.get(ROOT + "/branches", params={"month": "2025-12"}).json()
+        assert {item["id"] for item in map_branches} == assigned
+        options = client.get("/api/v1/branches/options").json()
+        assert {item["id"] for item in options} == assigned
         assert (
             client.get(
-                ROOT, params={"month": "2025-12", "branch_id": str(branches[1].id)}
+                ROOT, params={"month": "2025-12", "branch_id": str(hidden.id)}
             ).status_code
             == 404
         )
@@ -315,8 +356,7 @@ def test_engineer_work_only_and_assignment_change(map_app):
                 expected_version=completed.version,
             )
             tx.commit()
-        assert data(client)["branch_count"] == 0
-        assert client.get(ROOT + "/branches", params={"month": "2025-12"}).json() == []
+        assert {item["id"] for item in data(client)["nodes"]} == assigned
 
 
 def test_map_validation_and_same_coordinates(map_app):
@@ -449,10 +489,8 @@ def test_work_problems_are_critical_without_meter_readings(map_app, tmp_path):
     scope = build_access_scope(owner, snapshot)
     auth = AuthenticatedContext(owner, scope, None, snapshot)
     service = NetworkMapService(uow, tmp_path)
-    nodes = {
-        node.id: node
-        for node, _, _ in service.build_branches(auth, scope, "2025-12", NOW)
-    }
+    rows, _ = service.build_branches(auth, scope, "2025-12", NOW)
+    nodes = {node.id: node for node, _, _ in rows}
 
     assert nodes[overdue_branch.id].status == "critical"
     assert nodes[overdue_branch.id].problems == ["Просрочена назначенная работа"]

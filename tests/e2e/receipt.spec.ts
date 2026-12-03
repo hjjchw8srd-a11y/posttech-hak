@@ -36,8 +36,9 @@ for (const withOcr of [false, true]) test(withOcr
     ]);
     await page.goto(`${stack.origin}/login`);
     await fillLogin(page, "Сотрудник отделения");
-    await page.getByText("Квитанция за месяц", { exact: true }).click();
-    const panel = page.locator("details").filter({ has: page.getByText("Квитанция за месяц", { exact: true }) }).first();
+    await page.getByRole("link", { name: "Квитанции", exact: true }).click();
+    await expect(page).toHaveURL(/\/receipts/);
+    const panel = page.getByRole("region", { name: "Квитанция за месяц" });
     const month = panel.getByLabel("Месяц квитанции");
     const quantity = panel.getByRole("textbox", { name: "Расход за месяц, кВт·ч" });
     const cost = panel.getByRole("textbox", { name: "Начислено, ₽" });
@@ -158,8 +159,7 @@ test("Первый расход нового ОПС сравнивается с 
     await expect(page.getByRole("heading", { name: "Вход в систему" })).toBeVisible();
     await fillLogin(page, employeeLogin, temporary);
     await changeTemporaryPassword(page, temporary, randomUUID());
-    await page.getByRole("link", { name: "Обзор", exact: true }).click();
-    await page.getByText("Квитанция за месяц", { exact: true }).click();
+    await page.getByRole("link", { name: "Квитанции", exact: true }).click();
     await page.getByLabel("Месяц квитанции").fill("2026-10");
     await page.getByRole("textbox", { name: "Расход за месяц, кВт·ч" }).fill("9999");
     await confirmReceipt();
@@ -181,9 +181,7 @@ test("Первый расход нового ОПС сравнивается с 
     const visitorsResponse = await recordingVisitors;
     expect(visitorsResponse.status(), await visitorsResponse.text()).toBe(201);
     await expect(page.getByRole("cell", { name: "300", exact: true })).toBeVisible();
-    await page.goto(stack.origin);
-    await page.getByText("Квитанция за месяц", { exact: true }).click();
-    await page.getByLabel("Месяц квитанции").fill("2026-10");
+    await page.goto(`${stack.origin}/receipts?month=2026-10`);
     await chooseSelect(page, page.getByLabel("Ресурс квитанции"), { label: "Водоснабжение" });
     await expect(page.getByText(/Оценка по аналогам.*Период данных: 2025-10/)).toBeVisible();
   } finally {

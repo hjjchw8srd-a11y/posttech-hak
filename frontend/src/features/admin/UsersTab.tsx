@@ -13,7 +13,7 @@ import { getRoleLabel } from "../../shared/lib/roles";
 import { ConfirmDeleteDialog } from "../../shared/ui/ConfirmDeleteDialog";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import { fetchAllBranches } from "../branches/branchesApi";
+import { fetchBranchOptions } from "../branches/branchesApi";
 import {
   archiveUser,
   createUser,
@@ -64,13 +64,13 @@ export function UsersTab({ scope }: UsersTabProps) {
   });
 
   const branchesQuery = useQuery({
-    queryKey: scopedQueryKey(scope, "branches", { all: true }),
-    queryFn: ({ signal }) => fetchAllBranches(client, signal),
+    queryKey: scopedQueryKey(scope, "branches", { options: true }),
+    queryFn: ({ signal }) => fetchBranchOptions(client, signal),
   });
 
   const branchesById = useMemo(
-    () => new Map((branchesQuery.data?.items ?? []).map((item) => [item.id, item])),
-    [branchesQuery.data?.items],
+    () => new Map((branchesQuery.data ?? []).map((item) => [item.id, item])),
+    [branchesQuery.data],
   );
 
   const createMutation = useMutation({
@@ -221,7 +221,7 @@ export function UsersTab({ scope }: UsersTabProps) {
   );
 
   const users = usersQuery.data?.items.filter((item) => item.role_code !== "network_owner") ?? [];
-  const branches = branchesQuery.data?.items ?? [];
+  const branches = branchesQuery.data ?? [];
   const deleteConflict = deleteTargetChanged(deleteMutation.error);
 
   return (

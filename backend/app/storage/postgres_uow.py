@@ -8,7 +8,7 @@ from app.domain.common import ConflictError, StaleVersionError, StorageCorrupted
 from app.storage.codec import (
     COLLECTION_NAMES,
     _decode_session,
-    decode_snapshot_bytes,
+    decode_snapshot,
     snapshot_to_dict,
 )
 from app.storage.json_uow import JsonTransaction, JsonUnitOfWork
@@ -16,29 +16,24 @@ from app.storage.postgres_dataset import PostgresDatasetBase
 from app.storage.relational import (
     MODELS,
     connection,
-    encode_json,
     read_records,
     upsert_records,
 )
-from app.storage.validator import validate_snapshot
+from app.storage.validator import validate_snapshot, validate_snapshot_changes
 
 OPS_LOCK = 169170221
 
 
 def empty_snapshot():
-    return decode_snapshot_bytes(
-        encode_json(
-            {
-                "schema_version": 1,
-                "revision": 0,
-                "seed_version": 1,
-                "methodology_version": "1.0",
-                "generated_at": datetime.now(UTC),
-                "is_demo": False,
-                "collections": {name: [] for name in (*COLLECTION_NAMES, "networks")},
-            }
-        )
-    )
+    return decode_snapshot({
+        "schema_version": 1,
+        "revision": 0,
+        "seed_version": 1,
+        "methodology_version": "1.0",
+        "generated_at": datetime.now(UTC),
+        "is_demo": False,
+        "collections": {name: [] for name in (*COLLECTION_NAMES, "networks")},
+    })
 
 
 class PostgresUnitOfWork:
@@ -115,12 +110,12 @@ class PostgresUnitOfWork:
             "SELECT assigned_to_employee_id,ops_id,position FROM ops.assignments "
             "WHERE state='active' ORDER BY position,id"
         ):
-            assignments.setdefault(str(employee), []).append(str(ops_id))
+            assignments.setdefault(employee, []).append(ops_id)
         regions = {}
         for employee, region in db.execute(
             "SELECT employee_id,region_id FROM ops.employee_regions ORDER BY position"
         ):
-            regions.setdefault(str(employee), []).append(str(region))
+            regions.setdefault(employee, []).append(region)
         for row in collections["users"]:
             row.update(
                 branch_ids=assignments.get(row["id"], []),
@@ -133,17 +128,17 @@ class PostgresUnitOfWork:
         for branch, employee in db.execute(
             "SELECT ops_id,employee_id FROM ops.branch_responsibles ORDER BY position"
         ):
-            responsibles.setdefault(str(branch), []).append(str(employee))
+            responsibles.setdefault(branch, []).append(employee)
         for branch, media in db.execute(
             "SELECT ops_id,media_id FROM ops.branch_photos ORDER BY position"
         ):
-            photos.setdefault(str(branch), []).append(str(media))
+            photos.setdefault(branch, []).append(media)
         for row in collections["branches"]:
             row.update(
                 responsible_user_ids=responsibles.get(row["id"], []),
                 photo_ids=photos.get(row["id"], []),
             )
-        snapshot = decode_snapshot_bytes(encode_json(source))
+        snapshot = decode_snapshot(source)
         if self.dataset_base:
             snapshot = replace(snapshot, dataset_rounding=self.dataset_base.rounding)
         snapshot = self._refresh_auth(snapshot, db)
@@ -474,7 +469,7 @@ class PostgresUnitOfWork:
                 latest,
                 self._clock,
                 lambda _payload, candidate: self._write(db, candidate, latest),
-                lambda candidate: self._validate_candidate(candidate),
+                lambda candidate: self._validate_candidate(candidate, latest),
             )
             try:
                 yield tx
@@ -500,8 +495,8 @@ class PostgresUnitOfWork:
         )
 
     @staticmethod
-    def _validate_candidate(candidate):
-        validate_snapshot(candidate)
+    def _validate_candidate(candidate, previous):
+        validate_snapshot_changes(candidate, previous)
         return b""
 
     def import_snapshot(self, snapshot):

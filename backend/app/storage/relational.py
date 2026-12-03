@@ -137,12 +137,13 @@ def read_records(db, collection):
     columns = list(column_types(collection))
     rows = db.execute(
         f"SELECT {','.join(chr(34) + c + chr(34) for c in columns)} "
-        f"FROM {table_for(collection)} ORDER BY _position,id"
-    ).fetchall()
+        f"FROM {table_for(collection)} ORDER BY _position,id",
+        binary=True,
+    )
     omitted_nulls = {item.name for item in fields(MODELS[collection]) if item.default is None}
     return [
         {
-            key: json_value(value)
+            key: value
             for key, value in zip(columns, row, strict=True)
             if value is not None or key not in omitted_nulls
         }

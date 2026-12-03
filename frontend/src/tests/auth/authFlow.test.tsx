@@ -183,21 +183,24 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     );
 
     const user = userEvent.setup();
-    const { queryClient } = renderAppWithMemoryRouter(["/admin"]);
+    const { queryClient, router } = renderAppWithMemoryRouter(["/monitoring"]);
 
     expect(await screen.findByRole("heading", { name: "Вход в систему" })).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
 
+    await user.click(await screen.findByRole("button", { name: "Войти по логину" }));
     await user.type(await screen.findByLabelText("Логин"), ADMIN_USER.id);
     await user.type(screen.getByLabelText("Пароль"), "test-password");
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
-    expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Обзор" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
     expect(screen.queryByText(/Не является официальным сервисом Почты России/)).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Основная навигация" });
-    expect(within(nav).getByRole("link", { name: "Управление" })).toBeInTheDocument();
+    await user.click(within(nav).getByRole("link", { name: "Управление" }));
+    expect(await screen.findByRole("heading", { name: "Управление" })).toBeInTheDocument();
 
     const profile = screen.getByRole("button", { name: "Профиль" });
     expect(screen.queryByRole("button", { name: /Уведомления/i })).not.toBeInTheDocument();
@@ -241,11 +244,13 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
       .filter((q) => Array.isArray(q.queryKey) && q.queryKey[0] === ADMIN_USER.id);
     expect(adminNotificationKeys).toHaveLength(0);
 
+    await user.click(await screen.findByRole("button", { name: "Войти по логину" }));
     await user.type(await screen.findByLabelText("Логин"), EMPLOYEE_USER.id);
     await user.type(screen.getByLabelText("Пароль"), "test-password");
     await user.click(screen.getByRole("button", { name: "Войти в систему" }));
 
     expect(await screen.findByText("Демо-сотрудник 01")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
     const empNav = screen.getByRole("navigation", { name: "Основная навигация" });
     expect(within(empNav).queryByRole("link", { name: "Управление" })).not.toBeInTheDocument();
   });
@@ -388,7 +393,7 @@ describe("FE-01 authentication, role shell, notifications and cache isolation", 
     await actor.type(screen.getByLabelText("Новый пароль", { exact: true }), "новый длинный пароль для теста");
     await actor.type(screen.getByLabelText("Повторите новый пароль"), "новый длинный пароль для теста");
     await actor.click(screen.getByRole("button", { name: "Сохранить пароль" }));
-    expect(await screen.findByRole("heading", { name: "Отделения" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Обзор" })).toBeVisible();
   });
 
   it("keeps authenticated session and visible error on logout 503/429 failure until 204 retry or 401 succeeds (F1)", async () => {

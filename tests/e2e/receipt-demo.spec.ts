@@ -10,12 +10,12 @@ import { E2EStack, REPO_ROOT } from "./support/stack";
 const demo = process.env.POSTCODE_RECEIPT_DEMO_DIR;
 test.skip(!demo, "Подготовьте демо и укажите POSTCODE_RECEIPT_DEMO_DIR.");
 
-test("Декабрьская квитанция из аналитики сотрудника на компьютере и на 360 px", async ({ browser }) => {
+test("Декабрьская квитанция в разделе сотрудника на компьютере и на 360 px", async ({ browser }) => {
   test.setTimeout(300_000);
   const stack = new E2EStack({ dataset: true, backendPort: 8165, frontendPort: 5215, receiptDemo: demo });
   const owner = await browser.newPage();
   const employee = await browser.newPage({ viewport: { width: 360, height: 800 } });
-  const analyticsAction = employee.locator(".feature-header")
+  const uploadAction = employee.getByRole("region", { name: "Квитанция за месяц" })
     .getByRole("button", { name: "Загрузить квитанцию", exact: true });
   const login = "ops-demo-900304";
   const temporary = randomUUID();
@@ -36,7 +36,7 @@ test("Декабрьская квитанция из аналитики сотр
     await fillLogin(owner, "Владелец сети ОПС");
     await owner.getByRole("link", { name: "Аналитика", exact: true }).click();
     await expect(owner.getByRole("heading", { name: "Аналитика потребления и отклонений" })).toBeVisible();
-    await expect(owner.getByRole("button", { name: "Загрузить квитанцию", exact: true })).toHaveCount(0);
+    await expect(owner.getByRole("link", { name: "Квитанции", exact: true })).toHaveCount(0);
     await owner.getByRole("link", { name: "Управление", exact: true }).click();
     await owner.getByRole("button", { name: "Добавить сотрудника" }).click();
     await owner.getByLabel("Имя пользователя *").fill("Сотрудник для показа квитанции");
@@ -57,7 +57,7 @@ test("Декабрьская квитанция из аналитики сотр
     await employee.reload();
     await changeTemporaryPassword(employee, temporary, personal);
     await expect(employee.getByRole("heading", { name: "Моё отделение на карте" })).toBeVisible();
-    await expect(employee.getByRole("button", { name: "Загрузить квитанцию на обзоре" })).toHaveCount(0);
+    await expect(employee.getByRole("region", { name: "Квитанция за месяц" })).toHaveCount(0);
     const input = employee.getByLabel("Файл квитанции (PDF, PNG или JPEG)", { exact: true });
 
     await employee.goto(`${stack.origin}/?month=2025-12`);
@@ -84,14 +84,16 @@ test("Декабрьская квитанция из аналитики сотр
 
     await employee.locator("#analytics-month").fill("2025-12");
     await expect(rows.getByRole("cell", { name: "Отсутствуют граничные показания периода" })).toHaveCount(4);
-    await analyticsAction.press("Enter");
-    await expect(input).toBeFocused();
+    await expect(employee.getByRole("button", { name: "Загрузить квитанцию", exact: true })).toHaveCount(0);
+    await employee.getByRole("button", { name: "Открыть меню навигации" }).click();
+    await employee.getByRole("link", { name: "Квитанции", exact: true }).click();
+    await expect(employee).toHaveURL(/\/receipts/);
+    await uploadAction.press("Enter");
+    await expect(input).toBeVisible();
     await expect(input).toHaveAttribute("accept", ".pdf,.png,.jpg,.jpeg");
     const month = employee.getByLabel("Месяц квитанции");
-    await expect(month).toHaveValue("2025-12");
-    await month.fill("2025-11");
-    await analyticsAction.click();
-    await expect(input).toBeFocused();
+    await month.fill("2025-12");
+    await expect(employee).toHaveURL(/\/receipts\?month=2025-12$/);
     await expect(month).toHaveValue("2025-12");
     expect(await employee.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), { label: "Природный газ" });
@@ -153,7 +155,7 @@ test("Декабрьская квитанция из аналитики сотр
     expect(after.quantity).toBe(before.quantity);
     expect(after.actual_quantity).toBe(gasQuantity);
     await employee.reload();
-    await analyticsAction.click();
+    await uploadAction.click();
     await expect(month).toHaveValue("2025-12");
     await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), { label: "Природный газ" });
     await expect(employee.getByLabel(/Расход за месяц, м³/)).toHaveValue(gasQuantity);
@@ -179,9 +181,10 @@ test("Декабрьская квитанция из аналитики сотр
     await fillLogin(employee, heatLogin, temporary);
     await changeTemporaryPassword(employee, temporary, personal);
     await employee.setViewportSize({ width: 1440, height: 900 });
-    await employee.goto(`${stack.origin}/analytics?month=2025-12`);
-    await analyticsAction.click();
-    await expect(input).toBeFocused();
+    await employee.getByRole("link", { name: "Квитанции", exact: true }).click();
+    await uploadAction.click();
+    await expect(input).toBeVisible();
+    await month.fill("2025-12");
     await expect(month).toHaveValue("2025-12");
     for (const [format, method] of simulation ? [["pdf", "pdf_text"]] : [["png", "ocr"], ["pdf", "pdf_text"]]) {
       const scanned = employee.waitForResponse(response => response.url().endsWith("/receipts/preview"));
@@ -196,7 +199,7 @@ test("Декабрьская квитанция из аналитики сотр
     await employee.getByRole("button", { name: "Подтвердить данные квитанции" }).click();
     await expect(employee.getByText("Данные квитанции сохранены.")).toBeVisible();
     await employee.reload();
-    await analyticsAction.click();
+    await uploadAction.click();
     await chooseSelect(employee, employee.getByLabel("Ресурс квитанции"), {
       value: resources.find(item => item.code === "heat")!.id,
     });

@@ -3,6 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from functools import lru_cache
 from uuid import UUID
 
 from app.domain.access import resolve_scoped_branch_ids
@@ -53,6 +54,7 @@ def same_month_previous_year(month: str) -> str:
     return f"{year - 1:04d}-{mon:02d}"
 
 
+@lru_cache(maxsize=256)
 def month_period_bounds_utc(month: str, timezone_name: str) -> tuple[datetime, datetime]:
     year, mon = parse_month_ym(month)
     next_year, next_mon = (year + 1, 1) if mon == 12 else (year, mon + 1)
@@ -637,7 +639,7 @@ def build_consumption_report(
 
     active_pairs: set[tuple[UUID, UUID]] = set()
     meters_by_branch = defaultdict(list)
-    meter_branch = {}
+    meter_periods: dict[UUID, tuple[UUID, datetime, datetime]] = {}
     for meter in snapshot.meters:
         if meter.archived_at is not None:
             continue
@@ -646,18 +648,25 @@ def build_consumption_report(
         if branch is None or rt is None:
             continue
         meters_by_branch[branch.id].append(meter)
-        meter_branch[meter.id] = branch.id
         p_from, p_to = month_period_bounds_utc(month, branch.timezone)
         if _meter_overlaps(meter, p_from, p_to):
             active_pairs.add((branch.id, rt.id))
+            meter_periods[meter.id] = (branch.id, p_from, p_to)
 
     all_rows: list[ResourceConsumptionRow] = []
     branch_summaries: list[BranchMonthSummary] = []
     readings_by_branch = defaultdict(list)
-    for reading in snapshot.meter_readings:
-        bid = meter_branch.get(reading.meter_id)
-        if bid is not None:
-            readings_by_branch[bid].append(reading)
+    if meter_periods:
+        earliest = min(start for _, start, _ in meter_periods.values())
+        latest = max(end for _, _, end in meter_periods.values())
+        for reading in snapshot.meter_readings:
+            if not earliest <= reading.measured_at <= latest or reading.archived_at is not None:
+                continue
+            period = meter_periods.get(reading.meter_id)
+            if period is not None:
+                bid, p_from, p_to = period
+                if p_from <= reading.measured_at <= p_to:
+                    readings_by_branch[bid].append(reading)
     tariffs_by_branch = defaultdict(list)
     for tariff in snapshot.tariffs:
         if tariff.branch_id in branch_by_id and tariff.resource_type_id in rt_by_id:

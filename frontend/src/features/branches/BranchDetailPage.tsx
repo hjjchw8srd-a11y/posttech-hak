@@ -1,6 +1,6 @@
 import { SelectField } from "../../shared/ui/SelectField";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { EngineerMetersPanel } from "./EngineerMetersPanel";
@@ -8,6 +8,7 @@ import { ElectricEquipmentForm } from "./ElectricEquipmentForm";
 import { OwnerReceiptComparison } from "../analytics/ReceiptMonthComparison";
 import { useAuth } from "../auth/authContext";
 import { BenefitCalculator } from "../analytics/BenefitCalculator";
+import { isValidIsoMonth } from "../analytics/analyticsApi";
 import {
   ApiClientError,
   createMutationAttempt,
@@ -15,6 +16,7 @@ import {
 } from "../../shared/api/client";
 import { invalidateAnalyticsQueries, scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { previousMonth } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import {
@@ -62,6 +64,10 @@ import {
 import "./feature-layout.css";
 import { DeleteBranchDialog } from "./DeleteBranchDialog";
 import { BranchResponsibilityPanel } from "./BranchResponsibilityPanel";
+
+const ClosurePanel = lazy(async () => ({
+  default: (await import("../engineering/ClosurePanel")).ClosurePanel,
+}));
 
 type DetailTab = "meters" | "passport" | "equipment" | "resources" | "maintenance" | "analytics";
 
@@ -128,6 +134,7 @@ export function BranchDetailPage() {
   const { user, handleSessionExpired } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DetailTab>(() => searchParams.get("tab") === "equipment" ? "equipment" : "passport");
+  const [closureOpened, setClosureOpened] = useState(false);
   const [isEditingBranch, setIsEditingBranch] = useState(false);
   const [branchDraft, setBranchDraft] = useState<BranchEditDraft | null>(null);
   const [branchSaveError, setBranchSaveError] = useState<string | null>(null);
@@ -573,6 +580,8 @@ export function BranchDetailPage() {
   const region = settlement ? regionsById.get(settlement.region_id) : undefined;
   const branchType = branchTypesById.get(branchData.branch_type_id);
   const canEditBranch = canWriteBranches(user.role_code);
+  const selectedMonth = searchParams.get("month") ?? "";
+  const closureMonth = isValidIsoMonth(selectedMonth) ? selectedMonth : previousMonth();
   const isEngineer = user.role_code === "engineer";
   const canEditEquipment = canWriteEquipment(user.role_code);
   const canEditBranchValues = canWriteCustomValues(user.role_code);
@@ -602,7 +611,7 @@ export function BranchDetailPage() {
           </p>
         </div>
         <div className="button-row">
-          {(isEngineer || user.role_code === "network_owner") && <Link className="secondary-button"
+          {isEngineer && <Link className="secondary-button"
             to={`/engineering/${branchId}`}>Техническое состояние</Link>}
           <StatusBadge tone="info">Версия паспорта: {branchData.version}</StatusBadge>
           {canDeleteBranch(user.role_code, user.id, branchData) ? <button type="button" className="danger-button"
@@ -1486,6 +1495,18 @@ export function BranchDetailPage() {
           <Link to={`/analytics?${new URLSearchParams(searchParams.has("month") ? { branch_id: branchId, month: searchParams.get("month")! } : { branch_id: branchId })}`} className="table-link">
             Открыть аналитику отделения
           </Link>
+          {user.role_code === "network_owner" ? (
+            <details className="section-disclosure" onToggle={event => {
+              if (event.currentTarget.open) setClosureOpened(true);
+            }}>
+              <summary>Сравнить варианты обслуживания</summary>
+              {closureOpened ? (
+                <Suspense fallback={<LoadingState title="Открываем расчёт" />}>
+                  <ClosurePanel key={`${branchId}:${closureMonth}`} branchId={branchId} month={closureMonth} />
+                </Suspense>
+              ) : null}
+            </details>
+          ) : null}
         </>
       ) : null}
     </div>

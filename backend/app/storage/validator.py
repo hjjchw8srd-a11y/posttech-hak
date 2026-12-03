@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -739,6 +740,20 @@ def validate_snapshot(snapshot: ReadSnapshot) -> None:
         if item_media.mime != "image/jpeg":
             raise ValidationDomainError("INVALID_MEDIA", "Допустим только mime-тип image/jpeg.")
         require_strict_int(item_media.size, "INVALID_MEDIA", "Размер файла >= 0.", minimum=0)
+
+
+def validate_snapshot_changes(snapshot: ReadSnapshot, previous: ReadSnapshot) -> None:
+    # The loaded snapshot has already validated this history and its foreign keys.
+    if (
+        snapshot.meter_readings == previous.meter_readings
+        and snapshot.tariffs == previous.tariffs
+        and snapshot.visitor_statistics == previous.visitor_statistics
+        and snapshot.meters == previous.meters
+        and snapshot.branches == previous.branches
+        and snapshot.resource_types == previous.resource_types
+    ):
+        snapshot = replace(snapshot, meter_readings=(), tariffs=(), visitor_statistics=())
+    validate_snapshot(snapshot)
 
 
 def validate_snapshot_for_write(snapshot: ReadSnapshot) -> bytes:

@@ -1,29 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useCallback, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
+import { ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { useAuth } from "../auth/authContext";
 import { DatasetPeriodNotice } from "../analytics/DatasetPeriodNotice";
 import { DEFAULT_ANALYTICS_MONTH, isValidIsoMonth } from "../analytics/analyticsApi";
-import { useBranchDataset } from "../analytics/branchDataset";
+import { useDatasetMonths } from "../analytics/branchDataset";
 import "../analytics/analytics-layout.css";
 import {
-  fetchAllBranches,
+  fetchBranchOptions,
   fetchRegions,
   fetchSettlements,
 } from "../branches/branchesApi";
 import "../branches/feature-layout.css";
+import type { MapNode } from "../networkMap/mapGeometry";
 import { fetchResourceTypes } from "../resources/resourcesApi";
 import {
   LeaderboardSection,
   type LeaderboardFilterState,
 } from "./LeaderboardSection";
-import type {
-  LeaderboardDirection,
-  LeaderboardLevel,
-  LeaderboardMetric,
+import {
+  formatLeaderboardScore,
+  type LeaderboardDirection,
+  type LeaderboardLevel,
+  type LeaderboardMetric,
 } from "./leaderboardApi";
 
 function parseLevel(raw: string | null): LeaderboardLevel {
@@ -53,6 +56,7 @@ export function LeaderboardPage() {
   const client = useApiClient();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [heatRankingOpen, setHeatRankingOpen] = useState(false);
 
   const scope = useMemo(
     () => ({
@@ -75,8 +79,8 @@ export function LeaderboardPage() {
   });
 
   const branchesQuery = useQuery({
-    queryKey: scopedQueryKey(scope, "branches", { all: true }),
-    queryFn: ({ signal }) => fetchAllBranches(client, signal),
+    queryKey: scopedQueryKey(scope, "branches", { options: true }),
+    queryFn: ({ signal }) => fetchBranchOptions(client, signal),
     enabled: Boolean(user),
   });
 
@@ -86,9 +90,9 @@ export function LeaderboardPage() {
     enabled: Boolean(user),
   });
 
-  const datasetBranch = branchesQuery.data?.items.find((branch) => branch.dataset_code);
-  const datasetCalendar = useBranchDataset(datasetBranch?.id);
-  const defaultMonth = datasetCalendar.data?.months.at(-1) ?? DEFAULT_ANALYTICS_MONTH;
+  const datasetCalendar = useDatasetMonths();
+  const defaultMonth = datasetCalendar.data?.at(-1) ?? DEFAULT_ANALYTICS_MONTH;
+  const resolvingMonth = !searchParams.has("month") && datasetCalendar.isPending;
   const rawMonth = searchParams.get("month") ?? defaultMonth;
   const rawPage = Number(searchParams.get("page") ?? "1");
   const isMonthValid = isValidIsoMonth(rawMonth);
@@ -108,6 +112,20 @@ export function LeaderboardPage() {
     }),
     [rawMonth, rawPage, searchParams],
   );
+
+  const heatFilters = {
+    month: rawMonth,
+    region_id: filters.level === "country" ? undefined : filters.regionId || undefined,
+    settlement_id: filters.level === "city" ? filters.settlementId || undefined : undefined,
+    direction: filters.direction,
+  };
+  const heatRanking = useQuery({
+    queryKey: scopedQueryKey(scope, "network-map-top", heatFilters),
+    queryFn: ({ signal }) => client.request<MapNode[]>({
+      method: "GET", path: "/network-map/top", query: heatFilters, signal,
+    }),
+    enabled: user?.role_code === "network_owner" && heatRankingOpen && isMonthValid && !resolvingMonth,
+  });
 
   const handleFiltersChange = useCallback(
     (patch: Partial<LeaderboardFilterState>) => {
@@ -174,7 +192,7 @@ export function LeaderboardPage() {
 
       {isMonthValid ? <DatasetPeriodNotice
         month={rawMonth}
-        months={datasetCalendar.data?.months}
+        months={datasetCalendar.data}
         onSelect={(month) => handleFiltersChange({ month, page: 1 })}
       /> : null}
       {!isMonthValid ? (
@@ -192,19 +210,34 @@ export function LeaderboardPage() {
             </button>
           </div>
         </div>
-      ) : datasetBranch && datasetCalendar.isPending && !searchParams.has("month") ? null : (
+      ) : resolvingMonth ? <LoadingState title="Загрузка периода рейтинга" /> : <>
+        <details className="surface-card heat-ranking" onToggle={event => setHeatRankingOpen(event.currentTarget.open)}>
+          <summary>Топ-5 отделений по теплу</summary>
+          {heatRankingOpen ? <div className="disclosure-content">
+            <p className="meta-note">Расход тепла как доля ориентира для сопоставимых ОПС за выбранный период.</p>
+            {heatRanking.isPending ? <LoadingState title="Загрузка рейтинга по теплу" />
+              : heatRanking.isError ? <ErrorState error={heatRanking.error} onRetry={() => void heatRanking.refetch()} />
+              : heatRanking.data?.length ? <ul className="heat-ranking-list">
+                {heatRanking.data.map(node => <li key={node.id}>
+                  <span>{node.rank}</span>
+                  <Link className="table-link" to={`/branches/${node.id}?month=${rawMonth}`}>ОПС {node.name}</Link>
+                  <strong>{node.score == null ? "—" : `${formatLeaderboardScore(node.score)}%`}</strong>
+                </li>)}
+              </ul> : <p className="meta-note">За выбранный период отделений с оценкой нет.</p>}
+          </div> : null}
+        </details>
         <LeaderboardSection
           mode="full"
           scope={scope}
           user={user}
-          branches={branchesQuery.data?.items ?? []}
+          branches={branchesQuery.data ?? []}
           regions={regionsQuery.data?.items ?? []}
           settlements={settlementsQuery.data?.items ?? []}
           resourceTypes={resourceTypesQuery.data?.items.filter(item => item.code !== "work_services") ?? []}
           filters={filters}
           onFiltersChange={handleFiltersChange}
         />
-      )}
+      </>}
     </div>
   );
 }

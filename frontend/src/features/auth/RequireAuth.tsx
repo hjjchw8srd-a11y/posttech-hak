@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet } from "react-router";
 
 import { canAccessSection, type AppSectionKey } from "../../shared/lib/roles";
 import { ForbiddenState, LoadingState } from "../../shared/ui/StateViews";
@@ -7,7 +7,6 @@ import { useAuth } from "./authContext";
 
 export function RequireAuth() {
   const { status } = useAuth();
-  const location = useLocation();
 
   if (status === "loading") {
     return (
@@ -21,8 +20,7 @@ export function RequireAuth() {
   }
 
   if (status === "unauthenticated" || status === "password-change") {
-    const requestedPath = `${location.pathname}${location.search}`;
-    return <Navigate to="/login" replace state={{ from: requestedPath }} />;
+    return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;
@@ -41,12 +39,7 @@ export function RequireSection({ section, children }: RequireSectionProps) {
   }
 
   if (!canAccessSection(user.role_code, section)) {
-    return (
-      <ForbiddenState
-        title="Недостаточно прав для раздела"
-        message="Этот раздел доступен владельцу сети ОПС."
-      />
-    );
+    return <ForbiddenState title="Недостаточно прав для раздела" />;
   }
 
   return <>{children}</>;

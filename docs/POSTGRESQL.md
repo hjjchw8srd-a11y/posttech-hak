@@ -165,4 +165,4 @@ pwsh -File scripts/dev.ps1
 & 'C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe' -D outputs/postgres-local -m fast -w stop
 ```
 
-Файловое демо запускается отдельно командой `pwsh -File scripts/zont_demo.ps1`. Подготовка выбирает JSON, demo ZONT и каталог `outputs/zont-demo`. При импорте демонстрационного набора в PostgreSQL встроенные роли получают тот же пароль `Postcode-Demo-2026`. При запуске приложения в деморежиме общим паролем заменяются прежние пароли активных профилей со стандартными логинами `demo-owner`, `demo-engineer` и `demo-employee`. В PostgreSQL сохраняются хеши паролей Argon2id.
+Файловое демо запускается отдельно командой `pwsh -File scripts/zont_demo.ps1`. Подготовка выбирает JSON, demo ZONT и каталог `outputs/zont-demo`. При `DEMO_MODE=true` и `ZONT_MODE=demo` встроенные профили открываются через выбор роли. Сервер сверяет происхождение снимка, состояние профиля и назначение ОПС перед созданием сессии. Для отдельных учётных записей в PostgreSQL используются хеши паролей Argon2id.

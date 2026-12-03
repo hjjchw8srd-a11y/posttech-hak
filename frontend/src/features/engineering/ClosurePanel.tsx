@@ -6,6 +6,7 @@ import { ErrorState } from "../../shared/ui/StateViews";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { type BranchList, type ClosureInput, type ClosureResult, num, rub, useEngineeringClient } from "./engineeringApi";
 import { NumberField } from "./MeasuresPanel";
+import "./engineering.css";
 
 const LABELS = {
   investigate: "Нужны данные для обследования",
@@ -38,6 +39,7 @@ export function ClosurePanel({ branchId, month }: { branchId: string; month: str
   const endpoint = `/engineering/branches/${branchId}/closure-assessment`;
   const query = useQuery({
     queryKey: key("closure-destinations", { alternative }),
+    enabled: Boolean(draft.transfer),
     queryFn: ({ signal }) => client.request<BranchList>({
       method: "GET", path: "/engineering/branches", query: { q: alternative, limit: 50 }, signal,
     }),

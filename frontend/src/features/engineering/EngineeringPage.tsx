@@ -9,7 +9,6 @@ import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { MonthInput } from "../analytics/MonthInput";
 import { fetchBranchDetail } from "../branches/branchesApi";
-import { ClosurePanel } from "./ClosurePanel";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import {
   type BranchList, type Diagnosis, type Plan, type PlanInput, type Resource,
@@ -23,7 +22,7 @@ import "./engineering.css";
 
 const VIEWS = [
   ["diagnostics", "Диагностика"], ["improvements", "Улучшение ОПС"], ["measures", "Каталог и расчёт"], ["plans", "Планы"],
-  ["monitor", "Мониторинг"], ["closure", "Решения по сети"],
+  ["monitor", "Мониторинг"],
 ] as const;
 type View = typeof VIEWS[number][0];
 const PAGE_SIZE = 12;
@@ -36,7 +35,7 @@ export function EngineeringPage() {
   const [offset, setOffset] = useState(0);
   const owner = user?.role_code === "network_owner";
   const engineer = user?.role_code === "engineer";
-  const views = VIEWS.filter(([id]) => (id !== "closure" || owner) && (id !== "improvements" || engineer));
+  const views = VIEWS.filter(([id]) => id !== "improvements" || engineer);
   const list = useQuery({
     queryKey: key("engineering-branches", { filter, offset }),
     queryFn: ({ signal }) => client.request<BranchList>({
@@ -176,7 +175,6 @@ function EngineeringWorkspace({ branchId, tab, month, data, owner, engineer, par
   if (tab === "monitor") return <MonitoringPanel key={params.get("incident") ?? "overview"} branchId={branchId} month={month} data={data}
     highlighted={params.get("incident")} resource={params.get("resource") as Resource | null}
     owner={owner} onLive={() => select("monitor", currentMonth())} />;
-  if (tab === "closure") return <ClosurePanel branchId={branchId} month={month} />;
   return <DiagnosticsPanel branchId={branchId} month={month} data={data}
     onMonitor={resource => select("monitor", month, resource)}
     onImprovements={engineer ? resource => select("improvements", month, resource) : undefined}

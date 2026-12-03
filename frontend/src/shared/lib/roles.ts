@@ -7,6 +7,7 @@ export type AppSectionKey =
   | "overview"
   | "branches"
   | "readings"
+  | "receipts"
   | "requests"
   | "maintenance"
   | "engineering"
@@ -42,13 +43,11 @@ const ADMIN_SECTIONS: ReadonlySet<AppSectionKey> = new Set([
   ...STANDARD_USER_SECTIONS,
   "rating",
   "requests",
-  "engineering",
-  "monitoring",
   "admin",
 ]);
 
 export const ROLE_SECTION_ACCESS: Readonly<Record<RoleCode, ReadonlySet<AppSectionKey>>> = {
-  employee: STANDARD_USER_SECTIONS,
+  employee: new Set<AppSectionKey>([...STANDARD_USER_SECTIONS, "receipts"]),
   engineer: new Set<AppSectionKey>(["overview", "branches", "requests", "maintenance", "engineering", "monitoring"]),
   network_owner: ADMIN_SECTIONS,
 };
@@ -71,6 +70,12 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     path: "/readings",
     label: "Ресурсы и показания",
     description: "Приборы, ввод и импорт показаний, история тарифов.",
+  },
+  {
+    key: "receipts",
+    path: "/receipts",
+    label: "Квитанции",
+    description: "Ввод расхода и начислений по квитанциям отделения.",
   },
   {
     key: "requests",

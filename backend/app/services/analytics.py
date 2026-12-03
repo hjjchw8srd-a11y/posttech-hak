@@ -137,7 +137,7 @@ class AnalyticsService:
         trailing_months = self._trailing_months(month, count=6)
         dynamics: list[CostPeriodDTO] = []
         for dyn_month in trailing_months:
-            dyn_report = build_consumption_report(
+            dyn_report = report if dyn_month == month else build_consumption_report(
                 snapshot,
                 auth.scope,
                 month=dyn_month,
@@ -242,19 +242,18 @@ class AnalyticsService:
             region_id=region_id,
             settlement_id=settlement_id,
             resource_id=resource_id,
+            include_candidates=False,
         )
         branches_by_id = {b.id: b for b in snapshot.branches}
         needle = q.strip().lower() if q else ""
 
-        rows: list[ConsumptionDTO] = []
+        matching_rows = []
         for row in sliced.filtered_report.rows:
-            baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
-            expected_val = baseline.expected if baseline is not None else None
-            deviation_val = baseline.deviation_pct if baseline is not None else None
-            comparison_reason = (
-                baseline.reason if baseline is not None and expected_val is None else None
-            )
             if needle:
+                baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
+                comparison_reason = (
+                    baseline.reason if baseline and baseline.expected is None else None
+                )
                 branch = branches_by_id.get(row.branch_id)
                 haystack = " ".join(
                     part.lower()
@@ -271,6 +270,21 @@ class AnalyticsService:
                 )
                 if needle not in haystack:
                     continue
+            matching_rows.append(row)
+
+        branch_order = -1 if descending else 1
+        matching_rows.sort(
+            key=lambda row: (branch_order * row.branch_id.int, row.resource_type_id.int)
+        )
+
+        rows: list[ConsumptionDTO] = []
+        for row in matching_rows[offset : offset + limit]:
+            baseline = sliced.baselines.get((row.branch_id, row.resource_type_id))
+            expected_val = baseline.expected if baseline is not None else None
+            deviation_val = baseline.deviation_pct if baseline is not None else None
+            comparison_reason = (
+                baseline.reason if baseline is not None and expected_val is None else None
+            )
             reason = row.reason
             if reason is None and baseline and auth.scope.role_code == RoleCode.EMPLOYEE:
                 reason = "peer_wider_area_band" if baseline.wider_area_band else baseline.reason
@@ -311,16 +325,9 @@ class AnalyticsService:
                 )
             )
 
-        ordered = _sort_with_nulls_last(
-            rows,
-            value_fn=lambda item: str(item.branch_id),
-            tie_fn=lambda item: (str(item.branch_id), item.resource_id),
-            descending=descending,
-        )
-        total = len(ordered)
         return ListPage(
-            items=ordered[offset : offset + limit],
-            total=total,
+            items=rows,
+            total=len(matching_rows),
             limit=limit,
             offset=offset,
             revision=snapshot.revision,
@@ -533,6 +540,7 @@ class AnalyticsService:
         region_id: UUID | None,
         settlement_id: UUID | None,
         resource_id: str | None,
+        include_candidates: bool = True,
     ) -> _AnalyticsSlice:
         filtered_branch_ids = resolve_scoped_branch_ids(
             scope,
@@ -573,20 +581,24 @@ class AnalyticsService:
             wider_area_for=employee_branch_id,
         )
 
-        filtered_report = build_consumption_report(
-            snapshot,
-            scope,
-            month=month,
-            branch_id=branch_id,
-            region_id=region_id,
-            settlement_id=settlement_id,
-            resource_id=resource_id,
-        )
+        filtered_report = full_scoped_report
+        if peer_scope is not scope or any(
+            value is not None for value in (branch_id, region_id, settlement_id)
+        ):
+            filtered_report = build_consumption_report(
+                snapshot,
+                scope,
+                month=month,
+                branch_id=branch_id,
+                region_id=region_id,
+                settlement_id=settlement_id,
+                resource_id=resource_id,
+            )
         candidates = build_anomalies_and_recommendations(
             list(filtered_report.rows),
             baselines,
             snapshot.revision,
-        )
+        ) if include_candidates else []
         return _AnalyticsSlice(
             snapshot=snapshot,
             filtered_branch_ids=filtered_branch_ids,

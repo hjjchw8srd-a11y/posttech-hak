@@ -75,6 +75,12 @@ function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {
       element: pages.readings ?? <ModulePlaceholderPage sectionKey="readings" />,
     },
     {
+      path: "receipts",
+      element: <RequireSection section="receipts">
+        {pages.receipts ?? <ModulePlaceholderPage sectionKey="receipts" />}
+      </RequireSection>,
+    },
+    {
       path: "maintenance",
       element: pages.maintenance ?? <ModulePlaceholderPage sectionKey="maintenance" />,
     },
@@ -86,6 +92,12 @@ function buildPlaceholderChildren(pages: AppPageSlots): RouteObject[] {
       path: "engineering",
       element: <RequireSection section="engineering">
         {pages.engineering ?? <ModulePlaceholderPage sectionKey="engineering" />}
+      </RequireSection>,
+    },
+    {
+      path: "monitoring",
+      element: <RequireSection section="monitoring">
+        {pages.monitoring ?? <ModulePlaceholderPage sectionKey="monitoring" />}
       </RequireSection>,
     },
     {

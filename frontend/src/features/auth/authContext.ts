@@ -12,6 +12,7 @@ export interface AuthContextValue {
   noticeMessage: string | null;
   isDemoMode: boolean;
   login: (login: string, password: string) => Promise<SessionPayload>;
+  loginAsRole: (role: UserPayload["role_code"]) => Promise<SessionPayload>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<SessionPayload>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;

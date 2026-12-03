@@ -6,14 +6,13 @@ import { Link, useSearchParams } from "react-router";
 import { ApiClientError } from "../../shared/api/client";
 import { scopedQueryKey } from "../../shared/api/queries";
 import { useApiClient } from "../../shared/lib/apiContext";
-import { currentMonth } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/StateViews";
 import { MonthInput } from "./MonthInput";
 import { DatasetPeriodNotice } from "./DatasetPeriodNotice";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useAuth } from "../auth/authContext";
 import {
-  fetchAllBranches,
+  fetchBranchOptions,
   fetchRegions,
   fetchSettlements,
 } from "../branches/branchesApi";
@@ -26,6 +25,7 @@ import {
   DEFAULT_ANALYTICS_MONTH,
   fetchAnomalies,
   fetchConsumption,
+  fetchDashboard,
   fetchRecommendations,
   formatCurrencyValue,
   formatDeviation,
@@ -36,14 +36,14 @@ import {
   QUALITY_TONES,
   UNIT_LABELS,
 } from "./analyticsApi";
-import { useBranchDataset } from "./branchDataset";
+import { useDatasetMonths } from "./branchDataset";
 import { RecommendationCard } from "./RecommendationCard";
-import { ReceiptPanel, type ReceiptUploadRequest } from "./ReceiptPanel";
+import { CostDynamics } from "./CostDynamics";
 
-type AnalyticsTabKey = "consumption" | "anomalies" | "recommendations";
+type AnalyticsTabKey = "consumption" | "anomalies" | "recommendations" | "costs";
 
 function parseAnalyticsTab(raw: string | null): AnalyticsTabKey {
-  if (raw === "anomalies" || raw === "recommendations") {
+  if (raw === "anomalies" || raw === "recommendations" || raw === "costs") {
     return raw;
   }
   return "consumption";
@@ -65,7 +65,6 @@ export function AnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [uploadRequest, setUploadRequest] = useState<ReceiptUploadRequest>();
   const exportAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -106,8 +105,8 @@ export function AnalyticsPage() {
   });
 
   const branchesQuery = useQuery({
-    queryKey: scopedQueryKey(scope, "branches", { all: true }),
-    queryFn: ({ signal }) => fetchAllBranches(client, signal),
+    queryKey: scopedQueryKey(scope, "branches", { options: true }),
+    queryFn: ({ signal }) => fetchBranchOptions(client, signal),
     enabled: Boolean(user),
   });
 
@@ -122,17 +121,12 @@ export function AnalyticsPage() {
     () => settlementsQuery.data?.items ?? [],
     [settlementsQuery.data?.items],
   );
-  const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items]);
-  const datasetBranchId = branches.find((branch) => branch.dataset_code)?.id;
-  const datasetCalendar = useBranchDataset(datasetBranchId);
-  const latestDatasetMonth = datasetCalendar.data?.months.at(-1);
-  const resolvingDefaultMonth = requestedMonth === null &&
-    (branchesQuery.isPending || (Boolean(datasetBranchId) && datasetCalendar.isPending));
+  const branches = useMemo(() => branchesQuery.data ?? [], [branchesQuery.data]);
+  const datasetCalendar = useDatasetMonths();
+  const latestDatasetMonth = datasetCalendar.data?.at(-1);
+  const resolvingDefaultMonth = requestedMonth === null && datasetCalendar.isPending;
   const monthParam = requestedMonth ?? latestDatasetMonth ?? DEFAULT_ANALYTICS_MONTH;
   const isMonthValid = isValidIsoMonth(monthParam);
-  const receiptMonth = isMonthValid && !resolvingDefaultMonth && monthParam <= currentMonth()
-    ? monthParam
-    : undefined;
   const employeeBranchId = user?.role_code === "employee" ? user.primary_branch_id : null;
   const resourceTypes = useMemo(
     () => resourceTypesQuery.data?.items ?? [],
@@ -236,6 +230,19 @@ export function AnalyticsPage() {
     enabled: canRunQuery && activeTab === "recommendations",
   });
 
+  const costFilters = {
+    month: monthParam,
+    region_id: regionParam || undefined,
+    settlement_id: validSettlementParam || undefined,
+    branch_id: validBranchParam || undefined,
+    resource_id: resourceParam || undefined,
+  };
+  const costsQuery = useQuery({
+    queryKey: scopedQueryKey(scope, "analytics-dashboard", costFilters),
+    queryFn: ({ signal }) => fetchDashboard(client, costFilters, signal),
+    enabled: canRunQuery && activeTab === "costs",
+  });
+
   const exportConsumptionMutation = useMutation({
     mutationFn: async (format: ExportFormat) => {
       exportAbortRef.current?.abort();
@@ -295,7 +302,7 @@ export function AnalyticsPage() {
   }
 
   const activeQuery =
-    activeTab === "consumption"
+    activeTab === "costs" ? costsQuery : activeTab === "consumption"
       ? consumptionQuery
       : activeTab === "anomalies"
         ? anomaliesQuery
@@ -320,14 +327,7 @@ export function AnalyticsPage() {
           </p>
         </div>
         <div className="button-row">
-          {employeeBranchId ? (
-            <button type="button" className="action-button" disabled={!receiptMonth}
-              onClick={() => setUploadRequest({ month: receiptMonth })}>
-              Загрузить квитанцию
-            </button>
-          ) : null}
-          <Link to="/analytics/benefit-demo"
-            className={employeeBranchId ? "secondary-button benefit-calculator-link" : "action-button benefit-calculator-link"}>
+          <Link to="/analytics/benefit-demo" className="secondary-button benefit-calculator-link">
             Демо калькулятора выгоды
           </Link>
           <details className="action-menu">
@@ -374,11 +374,6 @@ export function AnalyticsPage() {
         </div>
       ) : null}
 
-      {employeeBranchId ? (
-        <ReceiptPanel key={employeeBranchId} branchId={employeeBranchId} scope={scope}
-          resources={resourceTypes} initialMonth={receiptMonth} uploadRequest={uploadRequest} />
-      ) : null}
-
       <section className="surface-card" aria-label="Фильтры аналитики">
         <div className="tab-row" role="tablist" aria-label="Разделы аналитики">
           {(
@@ -386,6 +381,7 @@ export function AnalyticsPage() {
               ["consumption", "Потребление и удельные"],
               ["anomalies", "Аномалии"],
               ["recommendations", "Рекомендации"],
+              ["costs", "Динамика расходов"],
             ] as const
           ).map(([tabKey, label]) => (
             <button
@@ -514,6 +510,7 @@ export function AnalyticsPage() {
             </SelectField>
           </div>
 
+          {activeTab !== "costs" ? <>
           <div className="field-group">
             <label htmlFor="analytics-search" className="field-label">
               Поиск
@@ -560,12 +557,13 @@ export function AnalyticsPage() {
               )}
             </SelectField>
           </div>
+          </> : null}
         </div>
       </section>
 
       {isMonthValid ? <DatasetPeriodNotice
         month={monthParam}
-        months={datasetCalendar.data?.months}
+        months={datasetCalendar.data}
         onSelect={(month) => updateParams({ month, page: "1" })}
       /> : null}
 
@@ -609,6 +607,8 @@ export function AnalyticsPage() {
             void activeQuery.refetch();
           }}
         />
+      ) : activeTab === "costs" && costsQuery.data ? (
+        <CostDynamics dashboard={costsQuery.data} employeeBranchId={employeeBranchId ?? undefined} />
       ) : totalCount === 0 ? (
         <EmptyState
           title="Записи не найдены"

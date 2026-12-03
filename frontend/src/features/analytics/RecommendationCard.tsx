@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import type { BranchSchema } from "../branches/branchesApi";
+import type { BranchOptionSchema } from "../branches/branchesApi";
 import type { ResourceTypeSchema } from "../resources/resourcesApi";
 import {
   formatCurrencyValue,
@@ -15,7 +15,7 @@ import {
 
 interface RecommendationCardProps {
   recommendation: RecommendationSchema;
-  branch?: BranchSchema;
+  branch?: Pick<BranchOptionSchema, "id" | "postal_code">;
   resourceType?: ResourceTypeSchema;
 }
 

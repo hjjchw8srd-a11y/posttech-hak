@@ -10,13 +10,15 @@ from app.api.dependencies import (
     get_write_limiter,
 )
 from app.config import Settings
-from app.domain.common import UserRecord
+from app.domain.common import NotFoundError, UserRecord
 from app.schemas.auth import (
     ChangePasswordDTO,
+    DemoLoginRequestDTO,
     LoginRequestDTO,
     SessionDTO,
     UserDTO,
 )
+from app.seed.demo_users import DEMO_ACCOUNTS, DEMO_PASSWORD
 from app.services.auth import (
     AuthenticatedContext,
     AuthService,
@@ -65,6 +67,44 @@ def post_session(
         login=payload.login,
         password=payload.password.get_secret_value(),
         client_host=client_host,
+        request_id=request.state.request_id,
+        session_ttl_hours=settings.session_ttl_hours,
+    )
+    return session_response(request, response, settings, session)
+
+
+def get_demo_login_settings(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> Settings:
+    if not settings.demo_mode or settings.zont_mode != "demo":
+        raise NotFoundError("DEMO_LOGIN_DISABLED", "Демонстрационный вход отключён.")
+    return settings
+
+
+@router.post(
+    "/auth/demo-session",
+    response_model=SessionDTO,
+    operation_id="demoLogin",
+    summary="Вход в демонстрационную роль",
+)
+def post_demo_session(
+    payload: DemoLoginRequestDTO,
+    request: Request,
+    response: Response,
+    settings: Annotated[Settings, Depends(get_demo_login_settings)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SessionDTO:
+    user_id, login = next(
+        (identifier, login)
+        for identifier, (role, login) in DEMO_ACCOUNTS.items()
+        if role == payload.role_code
+    )
+    session = auth_service.login_demo(
+        user_id=user_id,
+        role_code=payload.role_code,
+        initial_login=login,
+        initial_password=DEMO_PASSWORD,
+        client_host=request.client.host if request.client else None,
         request_id=request.state.request_id,
         session_ttl_hours=settings.session_ttl_hours,
     )

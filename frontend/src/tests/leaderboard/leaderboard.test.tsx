@@ -182,6 +182,7 @@ function setupCatalogHandlers() {
         revision: 1,
       }),
     ),
+    http.get("/api/v1/branches/options", () => HttpResponse.json([BRANCH_COHORT_1, BRANCH_COHORT_2])),
     http.get("/api/v1/catalogs/resource-types", () =>
       HttpResponse.json({
         items: [RESOURCE_ELEC, RESOURCE_WATER],

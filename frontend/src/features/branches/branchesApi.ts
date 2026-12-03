@@ -62,6 +62,12 @@ export function canWriteCustomValues(role: RoleCode): boolean {
 
 export const MAX_API_LIMIT = 100;
 
+export type BranchOptionSchema = components["schemas"]["BranchOptionDTO"];
+
+export function fetchBranchOptions(client: ApiClient, signal?: AbortSignal) {
+  return client.request<BranchOptionSchema[]>({ method: "GET", path: "/branches/options", signal });
+}
+
 export interface PaginatedResult<TItem> {
   items: TItem[];
   total: number;

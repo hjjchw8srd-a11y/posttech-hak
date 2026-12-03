@@ -24,16 +24,6 @@ export function formatRuDate(value: string): string {
   }).format(parsed);
 }
 
-export function sanitizeRedirectTarget(rawTarget: unknown): string {
-  if (typeof rawTarget !== "string" || !rawTarget.startsWith("/")) {
-    return "/";
-  }
-  if (rawTarget.startsWith("//") || rawTarget.startsWith("/login")) {
-    return "/";
-  }
-  return rawTarget;
-}
-
 function formatMonth(month: Date) {
   return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
 }

@@ -236,6 +236,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     (login: string, password: string) => establishSession(() => client.login(login, password)),
     [client, establishSession],
   );
+  const loginAsRole = useCallback(
+    (role: UserPayload["role_code"]) => establishSession(() => client.loginAsRole(role)),
+    [client, establishSession],
+  );
   const changePassword = useCallback(
     (current: string, next: string) => establishSession(() => client.changePassword(current, next)),
     [client, establishSession],
@@ -277,6 +281,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       noticeMessage,
       isDemoMode,
       login,
+      loginAsRole,
       changePassword,
       logout,
       refreshUser,
@@ -293,6 +298,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       handleSessionExpired,
       isDemoMode,
       login,
+      loginAsRole,
       logout,
       noticeMessage,
       refreshUser,

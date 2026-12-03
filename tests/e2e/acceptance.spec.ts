@@ -132,7 +132,7 @@ test.describe("INT-02 real browser E2E acceptance", () => {
     await loginByRole(page, "Владелец сети ОПС");
     await expect(page.getByText(/Демо/i).first()).toBeVisible();
     await expect(page.locator("h1.page-title")).toBeVisible();
-    await expect(page.locator(".chart-canvas-box svg").first()).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole("heading", { name: "Расходы за месяц" })).toBeVisible({ timeout: 25_000 });
 
     await captureResponsiveSnapshots(page, "overview");
 
@@ -167,8 +167,9 @@ test.describe("INT-02 real browser E2E acceptance", () => {
 
     await page.getByRole("link", { name: "Ресурсы и показания" }).click();
     await expect(page.getByRole("heading", { name: "Ресурсы и показания" })).toBeVisible();
-    const firstBranchOption = (await readOptions(page.locator("#resources-branch-filter")))[1]?.value;
-    if (firstBranchOption) await chooseSelect(page, page.locator("#resources-branch-filter"), { value: firstBranchOption });
+    await page.locator("#resources-branch-filter").fill(firstBranchPostal);
+    await page.getByRole("option").filter({ hasText: firstBranchPostal }).first().click();
+    await expect(page).toHaveURL(url => url.searchParams.has("branch_id"));
     await page.locator("#reading-filter-month").fill("2026-11");
     await expect(page.getByRole("button", { name: "Ввести показание" })).toHaveCount(0);
 
@@ -308,7 +309,7 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     const forbiddenAdmin = page.getByRole("main").getByRole("alert");
     await expect(forbiddenAdmin.getByRole("heading", { name: "Недостаточно прав для раздела", exact: true })).toBeVisible();
     await expect(forbiddenAdmin).toContainText("Доступ запрещён · 403");
-    await expect(forbiddenAdmin).toContainText("Этот раздел доступен владельцу сети ОПС.");
+    await expect(forbiddenAdmin.getByRole("link", { name: "Вернуться на главную" })).toHaveAttribute("href", "/");
 
     await page.getByRole("link", { name: "Ресурсы и показания" }).click();
     await expect(page.getByRole("button", { name: "Добавить прибор" })).toHaveCount(0);

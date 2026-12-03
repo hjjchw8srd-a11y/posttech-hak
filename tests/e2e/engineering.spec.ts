@@ -96,6 +96,14 @@ test("engineer inspects an OPS, prepares a quote, completes work and handles a b
     await owner.goto(`${stack.origin}${workPath}`);
     await owner.getByRole("button", { name: "Принять результат" }).click();
     await expect(owner.getByText("Завершена", { exact: true }).first()).toBeVisible();
+
+    const branchPath = new URL(workspace).pathname.replace("/engineering/", "/branches/");
+    await owner.goto(`${stack.origin}${branchPath}?month=2026-10`);
+    await owner.getByRole("tab", { name: "Аналитика", exact: true }).click();
+    await owner.getByText("Сравнить варианты обслуживания", { exact: true }).click();
+    await owner.getByRole("button", { name: "Проверить наличие данных" }).click();
+    await expect(owner.getByText(/Подтверждённые месяцы.*из 12/)).toBeVisible();
+
     await page.goto(`${workspace}?tab=plans`);
     await page.getByRole("button", { name: "Открыть расчёт" }).click();
     await expect(page.getByRole("heading", { name: "Эффект после выполнения" })).toBeVisible();

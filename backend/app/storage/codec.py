@@ -6,7 +6,7 @@ from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
-from app.domain.clock import format_utc_datetime, parse_utc_datetime
+from app.domain.clock import ensure_utc, format_utc_datetime, parse_utc_datetime
 from app.domain.common import (
     AnalyticKind,
     AuditRecord,
@@ -103,7 +103,9 @@ def format_decimal_str(value: Decimal) -> str:
 
 
 def parse_decimal(raw: Any, field_name: str) -> Decimal:
-    if isinstance(raw, bool) or not isinstance(raw, str) or not DECIMAL_PATTERN.match(raw):
+    if isinstance(raw, Decimal) and raw.is_finite() and -6 <= raw.as_tuple().exponent <= 0:
+        return raw
+    if not isinstance(raw, str) or not DECIMAL_PATTERN.match(raw):
         raise StorageCorruptedError("STORAGE_CORRUPTED", f"Некорректное Decimal-поле {field_name}.")
     try:
         return Decimal(raw)
@@ -115,6 +117,8 @@ def parse_decimal(raw: Any, field_name: str) -> Decimal:
 
 def parse_uuid(raw: Any, field_name: str) -> UUID:
     if not isinstance(raw, str):
+        if isinstance(raw, UUID):
+            return raw
         raise StorageCorruptedError("STORAGE_CORRUPTED", f"Некорректный UUID в поле {field_name}.")
     try:
         return UUID(raw)
@@ -131,14 +135,16 @@ def parse_optional_uuid(raw: Any, field_name: str) -> UUID | None:
 
 
 def parse_dt(raw: Any, field_name: str) -> datetime:
-    if not isinstance(raw, str):
-        raise StorageCorruptedError("STORAGE_CORRUPTED", f"Некорректная дата-время {field_name}.")
     try:
-        return parse_utc_datetime(raw)
+        if isinstance(raw, str):
+            return parse_utc_datetime(raw)
+        if isinstance(raw, datetime):
+            return ensure_utc(raw)
     except ValueError as exc:
         raise StorageCorruptedError(
             "STORAGE_CORRUPTED", f"Некорректная дата-время {field_name}."
         ) from exc
+    raise StorageCorruptedError("STORAGE_CORRUPTED", f"Некорректная дата-время {field_name}.")
 
 
 def parse_optional_dt(raw: Any, field_name: str) -> datetime | None:
@@ -149,6 +155,8 @@ def parse_optional_dt(raw: Any, field_name: str) -> datetime | None:
 
 def parse_date(raw: Any, field_name: str) -> date:
     if not isinstance(raw, str):
+        if type(raw) is date:
+            return raw
         raise StorageCorruptedError("STORAGE_CORRUPTED", f"Некорректная дата {field_name}.")
     try:
         return date.fromisoformat(raw)
@@ -636,7 +644,10 @@ def decode_snapshot_bytes(raw_bytes: bytes) -> ReadSnapshot:
             "STORAGE_CORRUPTED",
             "Файл снимка состояния повреждён (невалидный JSON UTF-8).",
         ) from exc
+    return decode_snapshot(payload)
 
+
+def decode_snapshot(payload: object) -> ReadSnapshot:
     if not isinstance(payload, dict):
         raise StorageCorruptedError(
             "STORAGE_CORRUPTED", "Корневой узел снимка должен быть объектом."

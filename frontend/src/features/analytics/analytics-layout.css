@@ -166,6 +166,47 @@
   margin-bottom: 12px;
 }
 
+.receipt-panel-content {
+  display: grid;
+  gap: 14px;
+}
+
+.cost-category,
+.heat-ranking-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cost-category-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-category-value small {
+  display: block;
+  color: var(--color-muted);
+}
+
+.heat-ranking {
+  margin-bottom: 16px;
+}
+
+.heat-ranking summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.heat-ranking-list {
+  max-width: 450px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 @media (max-width: 1024px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

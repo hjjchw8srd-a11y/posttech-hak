@@ -16,6 +16,7 @@ from app.schemas.branches import (
     BranchCreateDTO,
     BranchDTO,
     BranchListDTO,
+    BranchOptionDTO,
     BranchPatchDTO,
     BranchResponsibilityDTO,
     EquipmentCreateDTO,
@@ -94,6 +95,21 @@ def list_settlements(
         offset=page.offset,
         revision=page.revision,
     )
+
+
+@router.get(
+    "/branches/options",
+    response_model=list[BranchOptionDTO],
+    operation_id="listBranchOptions",
+    summary="Доступные отделения для фильтров",
+)
+def list_branch_options(
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.BRANCH_READ))
+    ],
+    service: Annotated[BranchesService, Depends(get_branches_service)],
+) -> list[BranchOptionDTO]:
+    return service.list_branch_options(auth)
 
 
 @router.get(

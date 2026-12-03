@@ -18,8 +18,9 @@ test("Владелец удаляет сотрудника после подтв
     const profile = await me.json();
     const path = stack.origin + "/api/v1/users/" + profile.id;
 
-    await owner.goto(stack.origin + "/admin");
+    await owner.goto(stack.origin + "/login");
     await fillLogin(owner, "Владелец сети ОПС");
+    await owner.getByRole("link", { name: "Управление", exact: true }).click();
     const deleteAction = owner.getByRole("button", { name: "Удалить " + profile.display_name, exact: true });
     const dialog = owner.getByRole("dialog");
     const confirm = dialog.getByRole("button", { name: "Подтвердить удаление", exact: true });

@@ -9,7 +9,11 @@ const roleLogins: Record<string, string> = {
 };
 
 export async function fillLogin(page: Page, loginOrRole: string, password = TEST_PASSWORD) {
-  await page.getByLabel("Логин", { exact: true }).fill(roleLogins[loginOrRole] ?? loginOrRole);
+  const accountLogin = page.getByRole("button", { name: "Войти по логину" });
+  const login = page.getByLabel("Логин", { exact: true });
+  await expect(accountLogin.or(login)).toBeVisible();
+  if (await accountLogin.isVisible()) await accountLogin.click();
+  await login.fill(roleLogins[loginOrRole] ?? loginOrRole);
   await page.getByLabel("Пароль", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Войти в систему" }).click();
 }

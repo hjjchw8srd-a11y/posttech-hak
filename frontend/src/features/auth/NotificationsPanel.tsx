@@ -162,7 +162,8 @@ export function NotificationsPanel({ user, isOpen, onToggle, onClose }: Notifica
           {telemetryNotices.data?.items.map(incident => (
             <div className="notification-item notification-item-unread" key={incident.id}>
               <StatusBadge tone={incident.severity === "critical" ? "danger" : "warning"}>Оборудование</StatusBadge>
-              <Link className="text-action" to={telemetryLink(incident)} onClick={onClose}>{incident.title}</Link>
+              <Link className="text-action" to={user.role_code === "engineer"
+                ? telemetryLink(incident) : `/branches/${incident.branch_id}`} onClick={onClose}>{incident.title}</Link>
               <p>{incident.equipment}{incident.simulated && " · Демо"}</p>
               {incident.detail && <><p>ОПС {incident.postal_code} · {incident.address}</p>
                 <p>{incident.detail.recommendation}</p>

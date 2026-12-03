@@ -50,7 +50,7 @@ it("находит ОПС за пределами первой страницы 
   );
   const auth: AuthContextValue = {
     status: "authenticated", user: account, etag: '"1"', sessionExpiresAt: null,
-    noticeMessage: null, isDemoMode: true, login: vi.fn(), changePassword: vi.fn(),
+    noticeMessage: null, isDemoMode: true, login: vi.fn(), loginAsRole: vi.fn(), changePassword: vi.fn(),
     logout: vi.fn(), refreshUser: vi.fn(), handleSessionExpired: vi.fn(), clearNotice: vi.fn(),
   };
   render(<ApiClientContext.Provider value={createApiClient()}>

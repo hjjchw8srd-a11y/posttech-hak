@@ -133,6 +133,7 @@ def test_old_password_change_assignments_and_restart(pg_settings):
     foreign = next(row for row in snapshot.branches if row.network_id != owner.network_id)
     app = create_app(pg_settings)
     app.state.clock = FixedClock(NOW)
+    app.state.uow = uow
     with TestClient(app) as client:
         body(login(client, " EXISTING-OWNER "))
         new_password = "Changed test password 2026"

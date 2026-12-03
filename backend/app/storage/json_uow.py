@@ -77,7 +77,11 @@ from app.repositories import (
 from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
 from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.postgres_credentials import PostgresCredentialStore, require_credentials_database
-from app.storage.validator import validate_snapshot, validate_snapshot_for_write
+from app.storage.validator import (
+    validate_snapshot,
+    validate_snapshot_changes,
+    validate_snapshot_for_write,
+)
 
 if TYPE_CHECKING:
     from app.storage.ops_metadata_runtime import OpsMetadataRuntime
@@ -625,10 +629,10 @@ class JsonUnitOfWork(UnitOfWork):
             self._cached = payload, loaded
             return loaded
 
-    def _encode_candidate(self, snapshot: ReadSnapshot) -> bytes:
+    def _encode_candidate(self, snapshot: ReadSnapshot, previous: ReadSnapshot) -> bytes:
         if self._dataset_base is None:
             return validate_snapshot_for_write(snapshot)
-        validate_snapshot(snapshot)
+        validate_snapshot_changes(snapshot, previous)
         overlay = self._dataset_base.overlay(snapshot)
         payload = encode_snapshot_bytes(overlay)
         decode_snapshot_bytes(payload)
@@ -689,7 +693,10 @@ class JsonUnitOfWork(UnitOfWork):
                             candidate, dataset_rounding=self._dataset_base.rounding,
                         )
 
-            tx = JsonTransaction(latest, self._clock, commit_payload, self._encode_candidate)
+            tx = JsonTransaction(
+                latest, self._clock, commit_payload,
+                lambda candidate: self._encode_candidate(candidate, latest),
+            )
             try:
                 yield tx
                 if not tx._state.closed and tx._state.dirty:

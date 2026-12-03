@@ -13,6 +13,7 @@ from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.clock import Clock
 from app.domain.common import (
     AuditRecord,
+    NotFoundError,
     ReadSnapshot,
     RoleCode,
     SessionRecord,
@@ -127,6 +128,47 @@ class AuthService:
                 or not can_sign_in(user, snap)
             ):
                 raise denied
+            result = self._issue_session(
+                tx, user, self._clock.now(), request_id, session_ttl_hours
+            )
+            tx.commit()
+        return result
+
+    def login_demo(
+        self,
+        *,
+        user_id: UUID,
+        role_code: RoleCode,
+        initial_login: str,
+        initial_password: str,
+        client_host: str | None,
+        request_id: UUID,
+        session_ttl_hours: int,
+    ) -> tuple[str, UserRecord, datetime]:
+        self._login_limiter.check_and_consume(client_host or "unknown")
+        with self._uow.transaction() as tx:
+            snapshot = tx.snapshot()
+            if not snapshot.is_demo:
+                raise NotFoundError("DEMO_LOGIN_DISABLED", "Демонстрационный вход отключён.")
+            user = next((item for item in snapshot.users if item.id == user_id), None)
+            unavailable = NotFoundError(
+                "DEMO_ROLE_UNAVAILABLE", "Демонстрационная роль недоступна."
+            )
+            if (
+                user is None or user.role_code != role_code
+                or user.must_change_password or not can_sign_in(user, snapshot)
+            ):
+                raise unavailable
+            if not user.password_hash:
+                if user.login or any(item.login == initial_login for item in snapshot.users):
+                    raise unavailable
+                user = tx.users.update(
+                    replace(
+                        user, login=initial_login, password_hash=hash_password(initial_password),
+                    ),
+                    internal_user_scope(user),
+                    expected_version=user.version,
+                )
             result = self._issue_session(
                 tx, user, self._clock.now(), request_id, session_ttl_hours
             )

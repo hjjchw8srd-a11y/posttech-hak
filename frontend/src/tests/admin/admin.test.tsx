@@ -114,9 +114,8 @@ describe("Управление сотрудниками своей сети", ()
   it.each([
     { role: "employee", branchIds: ["branch-100"] },
     { role: "engineer", branchIds: ["branch-0", "branch-100"] },
-  ] as const)("сохраняет назначенные ОПС для роли $role из списка с пагинацией", async ({ role, branchIds }) => {
+  ] as const)("сохраняет назначенные ОПС для роли $role из справочника", async ({ role, branchIds }) => {
     useProfile(ADMIN_USER);
-    const branchPages: number[] = [];
     const requests: unknown[] = [];
     const branches = Array.from({ length: 101 }, (_, index) => ({
       ...BRANCH_1,
@@ -127,20 +126,7 @@ describe("Управление сотрудниками своей сети", ()
       http.get("/api/v1/users", () =>
         HttpResponse.json({ items: [ADMIN_USER], total: 1, limit: 100, offset: 0, revision: 1 }),
       ),
-      http.get("/api/v1/branches", ({ request }) => {
-        const params = new URL(request.url).searchParams;
-        const offset = Number(params.get("offset"));
-        const limit = Number(params.get("limit"));
-        expect(limit).toBe(100);
-        branchPages.push(offset);
-        return HttpResponse.json({
-          items: branches.slice(offset, offset + limit),
-          total: branches.length,
-          limit,
-          offset,
-          revision: 1,
-        });
-      }),
+      http.get("/api/v1/branches/options", () => HttpResponse.json(branches)),
       http.post("/api/v1/users", async ({ request }) => {
         requests.push(await request.json());
         return HttpResponse.json(EMPLOYEE_USER, { status: 201 });
@@ -153,7 +139,6 @@ describe("Управление сотрудниками своей сети", ()
     await user.type(screen.getByLabelText("Логин *"), "new-profile");
     await user.type(screen.getByLabelText("Временный пароль *"), "temporary local password");
     await user.type(screen.getByLabelText("Имя пользователя *"), "Новый пользователь");
-    await waitFor(() => expect(branchPages).toEqual([0, 100]));
     if (role === "engineer") {
       await chooseOption(user, screen.getByLabelText("Роль"), "engineer");
       const branchesField = screen.getByRole("listbox", { name: "Назначенные отделения *" });

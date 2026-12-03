@@ -288,6 +288,30 @@ class BranchPatchDTO(StrictPatchDTO):
     custom_values: list[CustomValueDTO] | None = None
 
 
+class BranchOptionDTO(StrictDTO):
+    id: UUID
+    postal_code: str
+    address: str
+    settlement_id: UUID
+    area_m2: str
+    branch_type_id: UUID
+    heating_kind: HeatingKind
+    weekly_open_hours: str
+
+    @classmethod
+    def from_record(cls, record: BranchRecord) -> "BranchOptionDTO":
+        return cls(
+            id=record.id,
+            postal_code=record.postal_code,
+            address=record.address,
+            settlement_id=record.settlement_id,
+            area_m2=format_decimal_str(record.area_m2),
+            branch_type_id=record.branch_type_id,
+            heating_kind=record.heating_kind,
+            weekly_open_hours=format_decimal_str(record.weekly_open_hours),
+        )
+
+
 class BranchListDTO(StrictDTO):
     items: list[BranchDTO]
     total: int = Field(ge=0)

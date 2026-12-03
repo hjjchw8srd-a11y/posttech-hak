@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.common import ResourceUnit
+
 MapStatus = Literal["normal", "warning", "critical", "unknown"]
 MapKind = Literal["region", "settlement", "branch", "network"]
 
@@ -41,6 +43,20 @@ class MapNode(BaseModel):
     assessment_note: str = ""
 
 
+class MapResourceUsage(BaseModel):
+    resource_id: UUID
+    name: str
+    unit: ResourceUnit
+    quantity: str
+    partial: bool
+
+
+class MapUsage(BaseModel):
+    known_cost_rub: str | None
+    partial_cost: bool
+    resources: list[MapResourceUsage]
+
+
 class MapResponse(BaseModel):
     nodes: list[MapNode]
     networks: list[MapNode]
@@ -54,6 +70,8 @@ class MapResponse(BaseModel):
     ranking_note: str
     status_note: str = ""
     bounds: list[list[float]]
+    usage: MapUsage | None = None
+    issues: list[MapNode] = []
 
 
 class CoordinateImport(BaseModel):

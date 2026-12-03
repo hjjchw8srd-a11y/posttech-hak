@@ -33,6 +33,34 @@ def get_analytics_service(uow: Annotated[JsonUnitOfWork, Depends(get_uow)]) -> A
 
 
 @router.get(
+    "/analytics/dataset-months",
+    response_model=list[str],
+    operation_id="getDatasetMonths",
+    summary="Доступные месяцы поставки для аналитики",
+)
+def get_dataset_months(
+    auth: Annotated[
+        AuthenticatedContext, Depends(require_permission(PermissionAction.ANALYTICS_READ))
+    ],
+    uow: Annotated[JsonUnitOfWork, Depends(get_uow)],
+) -> list[str]:
+    base = uow.dataset_base
+    if base is None:
+        return []
+    branch = min(
+        (
+            branch for branch in auth.snapshot.branches
+            if branch.archived_at is None and auth.scope.allows_branch_id(branch.id)
+            and (branch.dataset_code or branch.id == auth.scope.primary_branch_id)
+        ),
+        key=lambda branch: (branch.postal_code, str(branch.id)),
+        default=None,
+    )
+    view = base.branch_view(branch.id) if branch is not None else None
+    return sorted(view["months"]) if view else []
+
+
+@router.get(
     "/branches/{branch_id}/dataset",
     response_model=DatasetBranchDTO | None,
     operation_id="getBranchDataset",

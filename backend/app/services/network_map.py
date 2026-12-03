@@ -1,6 +1,8 @@
 import json
+from calendar import monthrange
 from collections import Counter, defaultdict
 from dataclasses import replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -9,7 +11,12 @@ from uuid import UUID
 
 from app.domain.access import PermissionAction, authorize_role_action
 from app.domain.access_scope import build_access_scope
-from app.domain.calculations import build_consumption_report, parse_month_ym
+from app.domain.calculations import (
+    build_consumption_report,
+    format_decimal_up_to_6,
+    format_money_str,
+    parse_month_ym,
+)
 from app.domain.clock import resolve_timezone
 from app.domain.common import (
     ForbiddenError,
@@ -20,7 +27,14 @@ from app.domain.common import (
 )
 from app.domain.improvement_finance import month_at
 from app.domain.service_costs import WORK_SERVICES_ID
-from app.schemas.network_map import CoordinateImport, MapCoordinate, MapNode, MapResponse
+from app.schemas.network_map import (
+    CoordinateImport,
+    MapCoordinate,
+    MapNode,
+    MapResourceUsage,
+    MapResponse,
+    MapUsage,
+)
 from app.services.recommendations import ANOMALY_THRESHOLD_PCT, MIN_PEERS, compute_peer_baselines
 from app.storage.boiler_telemetry import BoilerTelemetryStore
 
@@ -55,6 +69,11 @@ def location_name(value):
     return value.casefold().replace("ё", "е").removeprefix("г. ").strip()
 
 
+@lru_cache(maxsize=4096)
+def local_reading_month(measured_at, timezone):
+    return measured_at.astimezone(resolve_timezone(timezone)).strftime("%Y-%m")
+
+
 def map_scope(auth):
     snapshot = auth.snapshot
     user = next(
@@ -65,23 +84,6 @@ def map_scope(auth):
         raise NotFoundError("NOT_FOUND", "Учётная запись недоступна.")
     scope = build_access_scope(user, snapshot)
     authorize_role_action(scope, PermissionAction.BRANCH_READ)
-    if user.role_code == RoleCode.ENGINEER:
-        working = {
-            r.branch_id
-            for r in snapshot.service_requests
-            if r.archived_at is None
-            and r.data.get("status") != "rejected"
-            and r.data.get("work_status") != "completed"
-            and (r.author_id == user.id or str(r.data.get("assigned_user_id")) == str(user.id))
-        }
-        working.update(
-            t.branch_id
-            for t in snapshot.maintenance_tasks
-            if t.archived_at is None
-            and t.assigned_user_id == user.id
-            and t.status in (TaskStatus.PLANNED, TaskStatus.IN_PROGRESS)
-        )
-        scope = replace(scope, allowed_branch_ids=scope.allowed_branch_ids & working)
     return scope
 
 
@@ -108,6 +110,38 @@ def node_bounds(rows):
     ]
 
 
+def summarize_usage(branch_summaries, visible_ids, resource_types):
+    quantities: defaultdict[UUID, Decimal] = defaultdict(Decimal)
+    missing_quantities = set()
+    known_total = Decimal("0.00")
+    complete = expected = 0
+    for summary in branch_summaries:
+        if summary.branch_id not in visible_ids:
+            continue
+        known_total += summary.known_total_rub
+        complete += summary.complete_count
+        expected += summary.expected_count
+        for row in summary.items:
+            if row.quantity is None:
+                missing_quantities.add(row.resource_type_id)
+            else:
+                quantities[row.resource_type_id] += row.quantity
+    return MapUsage(
+        known_cost_rub=format_money_str(known_total) if complete else None,
+        partial_cost=0 < complete < expected,
+        resources=[
+            MapResourceUsage(
+                resource_id=resource.id,
+                name=resource.name,
+                unit=resource.unit,
+                quantity=format_decimal_up_to_6(quantities[resource.id]),
+                partial=resource.id in missing_quantities,
+            )
+            for resource in resource_types if resource.id in quantities
+        ],
+    )
+
+
 class NetworkMapService:
     def __init__(self, uow, data_dir: Path, telemetry_path=None, demo_enabled=True, mode="demo",
                  telemetry_store=None):
@@ -122,21 +156,37 @@ class NetworkMapService:
 
     def default_month(self, auth, now):
         scope = map_scope(auth)
-        branches = {b.id: b for b in auth.snapshot.branches if scope.allows_branch_id(b.id)}
-        meters = {m.id: m.branch_id for m in auth.snapshot.meters if m.branch_id in branches}
+        timezones = {
+            b.id: b.timezone for b in auth.snapshot.branches if scope.allows_branch_id(b.id)
+        }
+        meters = {
+            m.id: timezones[m.branch_id] for m in auth.snapshot.meters if m.branch_id in timezones
+        }
+        current_month = now.strftime("%Y-%m")
         months = [
             r.month
             for r in auth.snapshot.monthly_receipts
-            if r.branch_id in branches and r.archived_at is None and r.month < now.strftime("%Y-%m")
+            if r.branch_id in timezones and r.archived_at is None and r.month < current_month
         ]
+        latest_reading_month = ""
+        cutoff = None
         for reading in auth.snapshot.meter_readings:
-            branch = branches.get(meters.get(reading.meter_id))
-            if branch and reading.archived_at is None and reading.measured_at <= now:
-                month = reading.measured_at.astimezone(resolve_timezone(branch.timezone)).strftime(
-                    "%Y-%m"
-                )
-                months.append(month_at(month, -1))
-        return max(months, default=month_at(now.strftime("%Y-%m"), -1))
+            if reading.archived_at is not None or reading.measured_at > now:
+                continue
+            if cutoff is not None and reading.measured_at < cutoff:
+                continue
+            timezone = meters.get(reading.meter_id)
+            if timezone is None:
+                continue
+            reading_month = local_reading_month(reading.measured_at, timezone)
+            if reading_month > latest_reading_month:
+                latest_reading_month = reading_month
+                # The next local month cannot start before this UTC day.
+                year, month = parse_month_ym(reading_month)
+                cutoff = datetime(year, month, monthrange(year, month)[1], tzinfo=UTC)
+        if latest_reading_month:
+            months.append(month_at(latest_reading_month, -1))
+        return max(months, default=month_at(current_month, -1))
 
     def branches(self, auth, month, now):
         parse_month_ym(month)
@@ -156,11 +206,11 @@ class NetworkMapService:
         with self.lock:
             if key in self.cache:
                 return scope, self.cache[key]
-            rows = self.build_branches(auth, scope, month, now)
+            result = self.build_branches(auth, scope, month, now)
             if len(self.cache) >= 8:
                 self.cache.clear()
-            self.cache[key] = rows
-            return scope, rows
+            self.cache[key] = result
+            return scope, result
 
     def build_branches(self, auth, scope, month, now):
         snapshot = auth.snapshot
@@ -348,7 +398,7 @@ class NetworkMapService:
             fact = row.quantity if row and not row.is_estimated else None
             expected = baseline.expected if baseline else None
             result.append((node, fact, expected))
-        return result
+        return result, report.branch_summaries if scope.role_code != RoleCode.ENGINEER else ()
 
     def view(
         self,
@@ -368,7 +418,7 @@ class NetworkMapService:
         include_ranking=True,
     ):
         month = month or self.default_month(auth, now)
-        scope, source = self.branches(auth, month, now)
+        scope, (source, branch_summaries) = self.branches(auth, month, now)
         if mode == "networks" and scope.role_code != RoleCode.NETWORK_OWNER:
             raise ForbiddenError("FORBIDDEN", "Рейтинг сетей доступен владельцу.")
         all_nodes = [item[0] for item in source]
@@ -445,6 +495,16 @@ class NetworkMapService:
         selected = next((n for n in visible if n.id == branch_id), None)
         if selected:
             selected = next((n for n in nodes if n.id == branch_id), selected)
+        usage = (
+            summarize_usage(
+                branch_summaries, {node.id for node in visible}, auth.snapshot.resource_types
+            )
+            if not force_branches and scope.role_code != RoleCode.ENGINEER else None
+        )
+        issues = sorted(
+            (node for node in visible if node.problems),
+            key=lambda node: (node.status != "critical", node.name, node.id),
+        )[:3] if not force_branches else []
         return MapResponse(
             nodes=nodes,
             networks=networks,
@@ -455,6 +515,8 @@ class NetworkMapService:
             month=month,
             revision=auth.snapshot.revision,
             is_demo=auth.snapshot.is_demo,
+            usage=usage,
+            issues=issues,
             ranking_note=(
                 "Территории и сети: 100 × сумма факта / сумма ориентиров, "
                 "минимум 5 оценённых ОПС (heat_leaderboard). "
@@ -462,7 +524,7 @@ class NetworkMapService:
                 "Меньше — лучше; 100% соответствует ориентиру. "
                 "Места рассчитываются заново в выбранной области после фильтров. "
                 "Отделения без достоверного ориентира не входят в топ. "
-                "Прежний рейтинг тепла на м² доступен ниже без изменения методики."
+                "Рейтинг по удельному потреблению доступен в разделе «Рейтинг»."
             ),
             status_note=(
                 f"Красный цвет означает фактический перерасход от {CRITICAL_DEVIATION_PCT}% "
@@ -551,7 +613,7 @@ class NetworkMapService:
         return result
 
     def search(self, auth, month, now, q, status=None, active_only=False, network_id=None):
-        _, source = self.branches(auth, month, now)
+        _, (source, _) = self.branches(auth, month, now)
         source = [
             (n, f, e)
             for n, f, e in source

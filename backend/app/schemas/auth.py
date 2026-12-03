@@ -38,6 +38,12 @@ class LoginRequestDTO(BaseModel):
     password: EnteredPassword
 
 
+class DemoLoginRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role_code: RoleCode
+
+
 class ChangePasswordDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

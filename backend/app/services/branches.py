@@ -28,6 +28,7 @@ from app.domain.repository import UnitOfWork
 from app.schemas.branches import (
     BranchCreateDTO,
     BranchDTO,
+    BranchOptionDTO,
     BranchPatchDTO,
     BranchResponsibilityDTO,
     EquipmentCreateDTO,
@@ -137,6 +138,17 @@ class BranchesService:
             revision=snapshot.revision,
             to_dto=SettlementDTO.from_record,
         )
+
+    def list_branch_options(self, auth: AuthenticatedContext) -> list[BranchOptionDTO]:
+        authorize_role_action(auth.scope, PermissionAction.BRANCH_READ)
+        branches = sorted(
+            (
+                branch for branch in auth.snapshot.branches
+                if branch.archived_at is None and auth.scope.allows_branch_id(branch.id)
+            ),
+            key=lambda branch: (branch.postal_code, branch.id),
+        )
+        return [BranchOptionDTO.from_record(branch) for branch in branches]
 
     def list_branches(
         self,

@@ -434,6 +434,16 @@ export class ApiClient {
     });
   }
 
+  loginAsRole(roleCode: UserPayload["role_code"]): Promise<SessionPayload> {
+    const body: components["schemas"]["DemoLogin"] = { role_code: roleCode };
+    return this.request<SessionPayload>({
+      method: "POST",
+      path: "/auth/demo-session",
+      body,
+      skipUnauthorizedHandler: true,
+    });
+  }
+
   changePassword(currentPassword: string, newPassword: string): Promise<SessionPayload> {
     return this.request<SessionPayload>({
       method: "PUT",

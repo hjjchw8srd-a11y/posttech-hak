@@ -1,0 +1,41 @@
+name: postcode-energy-control
+
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    environment:
+      DEMO_MODE: "true"
+      ZONT_MODE: demo
+      STORAGE_BACKEND: json
+      FRONTEND_ORIGIN: "http://127.0.0.1:${POSTCODE_DOCKER_PORT:-8080}"
+    volumes:
+      - demo-state:/app/state
+    ports:
+      - "127.0.0.1:${POSTCODE_DOCKER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    # FastAPI requires a loopback address. Nginx uses the same network namespace.
+    network_mode: service:backend
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+
+volumes:
+  demo-state:

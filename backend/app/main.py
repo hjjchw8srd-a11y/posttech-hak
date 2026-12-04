@@ -26,6 +26,8 @@ TELEMETRY_TICK_SECONDS = 10
 async def lifespan(application: FastAPI):
     store = store_for(application.state.settings)
     settings = application.state.settings
+    if getattr(application.state, "uow", None) is None:
+        application.state.uow = storage_for(settings, application.state.clock)
 
     def tick():
         store.tick(application.state.clock.now())
@@ -34,9 +36,7 @@ async def lifespan(application: FastAPI):
         ):
             if not hasattr(application.state, "zont_monitoring"):
                 application.state.zont_monitoring = MonitoringService(
-                    settings,
-                    getattr(application.state, "uow", None)
-                    or storage_for(settings, application.state.clock), application.state.clock,
+                    settings, application.state.uow, application.state.clock,
                 )
             application.state.zont_monitoring.run(scheduled=True)
             application.state.zont_monitoring.run(kind="analysis", scheduled=True)

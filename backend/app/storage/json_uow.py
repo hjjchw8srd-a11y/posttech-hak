@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import errno
+import json
 import os
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
@@ -74,7 +75,12 @@ from app.repositories import (
     allow_settlement,
     allow_user,
 )
-from app.storage.codec import decode_snapshot_bytes, encode_snapshot_bytes
+from app.storage.codec import (
+    decode_snapshot,
+    decode_snapshot_bytes,
+    encode_snapshot_bytes,
+    snapshot_to_dict,
+)
 from app.storage.dataset_base import DATASET_ARCHIVE_NAME, DATASET_SEED_VERSION, DatasetBase
 from app.storage.postgres_credentials import PostgresCredentialStore, require_credentials_database
 from app.storage.validator import (
@@ -633,6 +639,20 @@ class JsonUnitOfWork(UnitOfWork):
         if self._dataset_base is None:
             return validate_snapshot_for_write(snapshot)
         validate_snapshot_changes(snapshot, previous)
+        cached = self._cached
+        if cached is not None and cached[1] is previous:
+            # The cached bytes contain the validated overlay, including previous user edits.
+            stored = json.loads(cached[0])["collections"]
+            unchanged = {
+                name: () for name in stored if getattr(snapshot, name) == getattr(previous, name)
+            }
+            changes = replace(snapshot, **unchanged)
+            document = snapshot_to_dict(self._dataset_base.overlay(changes))
+            decode_snapshot(document)
+            document["collections"].update({name: stored[name] for name in unchanged})
+            return json.dumps(
+                document, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            ).encode()
         overlay = self._dataset_base.overlay(snapshot)
         payload = encode_snapshot_bytes(overlay)
         decode_snapshot_bytes(payload)

@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import NAMESPACE_DNS, UUID, uuid5
@@ -188,6 +189,34 @@ def row_unit_intensity(row: ResourceConsumptionRow, branch: BranchRecord) -> Dec
     return row.quantity / branch.area_m2
 
 
+def _branch_cohorts(
+    snapshot: ReadSnapshot, branches: Iterable[BranchRecord],
+) -> dict[UUID, CohortSignature | None]:
+    branch_types_by_id = {bt.id: bt for bt in snapshot.branch_types}
+    settlements_by_id = {s.id: s for s in snapshot.settlements}
+    regions_by_id = {r.id: r for r in snapshot.regions}
+
+    return {
+        b.id: build_branch_cohort(b, branch_types_by_id, settlements_by_id, regions_by_id)
+        for b in branches
+        if b.archived_at is None
+    }
+
+
+def employee_peer_branch_ids(snapshot: ReadSnapshot, branch: BranchRecord) -> frozenset[UUID]:
+    cohorts = _branch_cohorts(
+        snapshot, (b for b in snapshot.branches if b.network_id == branch.network_id)
+    )
+    anchor = cohorts.get(branch.id)
+    if anchor is None:
+        return frozenset({branch.id})
+    # Keep every area band so the existing wider-area fallback can select eligible peers.
+    key = anchor.comparison_key()[:-1]
+    return frozenset(
+        bid for bid, cohort in cohorts.items() if cohort and cohort.comparison_key()[:-1] == key
+    )
+
+
 def compute_peer_baselines(
     rows: list[ResourceConsumptionRow],
     snapshot: ReadSnapshot,
@@ -195,15 +224,10 @@ def compute_peer_baselines(
     wider_area_for: UUID | None = None,
 ) -> dict[tuple[UUID, UUID], PeerBaselineResult]:
     branches_by_id = {b.id: b for b in snapshot.branches}
-    branch_types_by_id = {bt.id: bt for bt in snapshot.branch_types}
-    settlements_by_id = {s.id: s for s in snapshot.settlements}
-    regions_by_id = {r.id: r for r in snapshot.regions}
-
-    cohorts_by_branch = {
-        b.id: build_branch_cohort(b, branch_types_by_id, settlements_by_id, regions_by_id)
-        for b in snapshot.branches
-        if b.archived_at is None
-    }
+    row_branches = {row.branch_id for row in rows}
+    cohorts_by_branch = _branch_cohorts(
+        snapshot, (b for b in snapshot.branches if b.id in row_branches)
+    )
 
     pool: dict[
         tuple[tuple[UUID, str, HeatingKind, Decimal, str], UUID], list[tuple[UUID, Decimal]]

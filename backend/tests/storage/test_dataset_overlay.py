@@ -86,6 +86,22 @@ def test_dataset_write_and_restore_keep_the_base_outside_json(tmp_path, monkeypa
     assert restarted.read_snapshot().tariffs[0] == original
     assert restarted.read_snapshot().meter_readings == snapshot.meter_readings
 
+    with restarted.transaction() as tx:
+        tx.tariffs.update(
+            replace(original, price_per_unit=Decimal("3.45")),
+            scope,
+            expected_version=original.version,
+        )
+    with restarted.transaction() as tx:
+        user = tx.snapshot().users[0]
+        tx.users.update(
+            replace(user, display_name="Изменённое имя"), scope, expected_version=user.version
+        )
+    persisted = JsonUnitOfWork(state, dataset_base=index).read_snapshot()
+    assert persisted.tariffs[0].price_per_unit == Decimal("3.45")
+    assert persisted.users[0].display_name == "Изменённое имя"
+    assert persisted.meter_readings == snapshot.meter_readings
+
     dataset.rename(tmp_path / "index.backup.zip")
     with pytest.raises(StorageCorruptedError) as exc:
         create_app(settings)

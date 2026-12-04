@@ -39,7 +39,7 @@ pypdfium2==5.15.2
 pytest==9.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
-pywin32==312
+pywin32==312; sys_platform == "win32"
 PyYAML==6.0.4
 referencing==0.37.0
 rfc3339-validator==0.1.4

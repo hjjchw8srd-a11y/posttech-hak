@@ -296,8 +296,11 @@ await taskRow.getByRole("button", { name: "Открыть карточку" }).c
     await page.getByRole("button", { name: "Применить" }).click();
     await expect(page.getByText("887766")).toBeVisible();
 
+    const savedBranchesUrl = page.url();
+    // Unmount polling components before deliberately stopping the API.
+    await page.goto("about:blank");
     await stack.restartBackend();
-    await page.reload();
+    await page.goto(savedBranchesUrl);
     await expect(page.getByRole("heading", { name: "Отделения" })).toBeVisible();
     await expect(page.getByText("887766")).toBeVisible();
 

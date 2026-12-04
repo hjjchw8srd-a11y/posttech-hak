@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.access_scope import AccessScope
+from app.domain.access_scope import AccessScope, build_access_scope
 from app.domain.calculations import build_consumption_report, month_period_bounds_utc
 from app.domain.common import (
     HeatingKind,
@@ -377,6 +377,37 @@ def test_seed_anomalies_deterministic_and_scope_isolation() -> None:
     )
     assert emp_dash.branch_count == 1
     assert emp_dash.anomalies_count == 0
+
+
+def test_employee_baselines_match_full_network_without_billing_unrelated_branches(monkeypatch):
+    snap, _ = build_seed_snapshot()
+    employee = next(u for u in snap.users if u.role_code == RoleCode.EMPLOYEE and u.branch_ids)
+    scope = build_access_scope(employee, snap)
+    branch = next(b for b in snap.branches if b.id == scope.primary_branch_id)
+    network = frozenset(
+        b.id for b in snap.branches if b.network_id == branch.network_id and b.archived_at is None
+    )
+    month = "2026-10"
+    reference = build_consumption_report(
+        snap, replace(scope, allowed_branch_ids=network), month=month
+    )
+    expected = compute_peer_baselines(list(reference.rows), snap, wider_area_for=branch.id)
+    scopes = []
+
+    def measured_report(snapshot, report_scope, **filters):
+        scopes.append(report_scope.allowed_branch_ids)
+        return build_consumption_report(snapshot, report_scope, **filters)
+
+    monkeypatch.setattr("app.services.analytics.build_consumption_report", measured_report)
+    result = AnalyticsService._evaluate_slice(
+        snap, scope, month=month, branch_id=branch.id, region_id=None, settlement_id=None,
+        resource_id=None,
+    )
+    assert result.filtered_branch_ids == {branch.id}
+    assert result.baselines == {
+        key: value for key, value in expected.items() if key[0] == branch.id
+    }
+    assert scopes and all(branch.id in ids and ids < network for ids in scopes)
 
 
 def test_analytics_future_period_and_reporting_protocol() -> None:

@@ -35,7 +35,12 @@ from app.schemas.network_map import (
     MapResponse,
     MapUsage,
 )
-from app.services.recommendations import ANOMALY_THRESHOLD_PCT, MIN_PEERS, compute_peer_baselines
+from app.services.recommendations import (
+    ANOMALY_THRESHOLD_PCT,
+    MIN_PEERS,
+    compute_peer_baselines,
+    employee_peer_branch_ids,
+)
 from app.storage.boiler_telemetry import BoilerTelemetryStore
 
 STATUSES = ("normal", "warning", "critical", "unknown")
@@ -250,11 +255,7 @@ class NetworkMapService:
             if own_branch and own_branch.network_id is not None:
                 peer_scope = replace(
                     scope,
-                    allowed_branch_ids=frozenset(
-                        branch.id
-                        for branch in snapshot.branches
-                        if branch.network_id == own_branch.network_id and branch.archived_at is None
-                    ),
+                    allowed_branch_ids=employee_peer_branch_ids(snapshot, own_branch),
                 )
         peer_report = (
             report

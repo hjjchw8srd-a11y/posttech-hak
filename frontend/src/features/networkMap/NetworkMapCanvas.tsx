@@ -243,7 +243,8 @@ export default function NetworkMapCanvas({ nodes, bounds, focusKey, selectedId, 
       if (!first?.coordinate) continue;
       const point: L.LatLngExpression = [first.coordinate.latitude, longitude(first.coordinate.longitude)];
       const groupKey = group.map(node => node.id).sort().join(":");
-      if (group.length > 1 && first.kind === "branch" && (map.getZoom() >= 11 || expanded === groupKey)) {
+      const previewInGroup = first.id === preview?.id;
+      if (group.length > 1 && first.kind === "branch" && (previewInGroup || map.getZoom() >= 11 || expanded === groupKey)) {
         const ordered = [...group].sort((a, b) => a.id.localeCompare(b.id));
         const center = map.latLngToLayerPoint(L.latLng(point));
         const offsets = spiderOffsets(ordered.length);

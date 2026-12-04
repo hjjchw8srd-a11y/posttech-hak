@@ -46,6 +46,7 @@ from app.services.recommendations import (
     PeerBaselineResult,
     build_anomalies_and_recommendations,
     compute_peer_baselines,
+    employee_peer_branch_ids,
 )
 
 
@@ -563,11 +564,7 @@ class AnalyticsService:
             if own_branch.network_id is not None:
                 peer_scope = replace(
                     scope,
-                    allowed_branch_ids=frozenset(
-                        branch.id
-                        for branch in snapshot.branches
-                        if branch.network_id == own_branch.network_id and branch.archived_at is None
-                    ),
+                    allowed_branch_ids=employee_peer_branch_ids(snapshot, own_branch),
                 )
         full_scoped_report = build_consumption_report(
             snapshot,

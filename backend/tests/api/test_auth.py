@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import jsonschema
@@ -29,7 +30,7 @@ from app.seed.credentials import configure_owner
 from app.seed.generator import build_seed_snapshot
 from app.services.auth import LOGIN_RATE_LIMIT, hash_session_token
 from app.storage.codec import encode_snapshot_bytes
-from app.storage.json_uow import JsonUnitOfWork
+from app.storage.json_uow import JsonUnitOfWork, decode_and_validate_snapshot
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 OPENAPI_PATH = PROJECT_ROOT / "contracts" / "openapi.json"
@@ -81,6 +82,29 @@ def build_seeded_test_app(
 def find_user_by_role(uow: JsonUnitOfWork, role_code: RoleCode) -> UUID:
     snapshot = uow.read_snapshot()
     return next(item.id for item in snapshot.users if item.role_code == role_code)
+
+
+def test_json_requests_share_snapshot_and_observe_external_logout(test_settings: Settings) -> None:
+    app, _, _ = build_seeded_test_app(test_settings)
+    origin = {"Origin": ALLOWED_ORIGIN}
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/v1/auth/demo-session", json={"role_code": "engineer"}, headers=origin
+        )
+        assert login.status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 200
+        with patch(
+            "app.storage.json_uow.decode_and_validate_snapshot", wraps=decode_and_validate_snapshot
+        ) as decode:
+            assert client.get("/api/v1/auth/me").status_code == 200
+            assert decode.call_count == 0
+
+        other_app = create_app(test_settings)
+        other_app.state.clock = app.state.clock
+        with TestClient(other_app) as second:
+            second.cookies.update(client.cookies)
+            assert second.delete("/api/v1/auth/session", headers=origin).status_code == 204
+        assert client.get("/api/v1/auth/me").status_code == 401
 
 
 def test_demo_role_login_creates_a_session_without_entering_credentials(
